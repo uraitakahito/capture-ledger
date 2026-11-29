@@ -319,6 +319,76 @@ jobs:
         env:
           CAPTURE_LEDGER_TEST_IDP_ENDPOINT: http://localhost:4566
 
+  # capture-ledger の authzdesk のクライアントを、本物の authzdesk に当てる (src/tools/authzdesk-smoke.ts。CAPTURE-509)。
+  # 単体の試験の authzdesk は言われた答えを返す代役なので、許す・許さないを本物が決めるのを見るのはここだけ。
+  # 使い捨ての OpenFGA (memory) と authzdesk を docker で起こし、model は authzdesk の v0.1.0 の fga/model.fga。
+  # 段取りは authzdesk の repo の ci/smoke-image.sh と同じ形。
+  #
+  # **arm64 の runner で走らせる。** authzdesk の image は arm64 だけ (Apple silicon で動かすため)。fga も arm64 の物を入れる
+  # (check job の Install OpenFGA CLI は amd64 の v0.7.19 なので、ここでは使えない)。版と checksum は authzdesk の ci.yml と同じ。
+  # authzdesk は Host が 127.0.0.1・localhost の要求だけを受けるので、runner から 127.0.0.1 に出したポートで訊く。
+  authzdesk:
+    name: authzdesk に当てる
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    env:
+      FGA_VERSION: 0.8.2
+      FGA_SHA256: 53466aa8fa3bcdf00aa118aabb90c81aedc178501169f53df167aac4e4638e3a
+      AUTHZDESK_IMAGE: ghcr.io/uraitakahito/authzdesk:v0.1.0
+      OPENFGA_IMAGE: openfga/openfga:v1.10.2@sha256:5f53b133cb310f9014c4f85b702ce488b8fbd625933b86de0c54365e9f5e9139
+      CAPTURE_LEDGER_AUTHZDESK_URL: http://127.0.0.1:18855
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: fga を入れる (版と checksum を固定)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/fga.tar.gz" \
+            "https://github.com/openfga/cli/releases/download/v${FGA_VERSION}/fga_${FGA_VERSION}_linux_arm64.tar.gz"
+          echo "${FGA_SHA256}  $RUNNER_TEMP/fga.tar.gz" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/fga.tar.gz" -C /usr/local/bin fga
+      - name: OpenFGA を起こし、authzdesk の model で store を作る
+        run: |
+          docker network create authzdesk-smoke-net
+          docker run -d --name authzdesk-smoke-openfga --network authzdesk-smoke-net -p 127.0.0.1:18856:8080 \
+            "$OPENFGA_IMAGE" run --playground-enabled=false
+          for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:18856/healthz && break; sleep 1; done
+          curl -fsSL -o "$RUNNER_TEMP/model.fga" https://raw.githubusercontent.com/uraitakahito/authzdesk/v0.1.0/fga/model.fga
+          fga store create --api-url http://127.0.0.1:18856 --name authzdesk-smoke --model "$RUNNER_TEMP/model.fga" \
+            > "$RUNNER_TEMP/store.json"
+          {
+            echo "STORE_ID=$(jq -er .store.id "$RUNNER_TEMP/store.json")"
+            echo "MODEL_ID=$(jq -er .model.authorization_model_id "$RUNNER_TEMP/store.json")"
+          } >> "$GITHUB_ENV"
+      # OIDC の変数は渡さない (画面のサインインは出ないが、判定の API は動く)
+      - name: authzdesk を起こして、webcapture を登録する
+        run: |
+          docker run -d --name authzdesk-smoke --network authzdesk-smoke-net -p 127.0.0.1:18855:8080 \
+            -e AUTHZDESK_OPENFGA_URL=http://authzdesk-smoke-openfga:8081 \
+            -e AUTHZDESK_OPENFGA_STORE_ID="$STORE_ID" -e AUTHZDESK_OPENFGA_MODEL_ID="$MODEL_ID" \
+            "$AUTHZDESK_IMAGE"
+          for _ in $(seq 1 60); do curl -fsS "$CAPTURE_LEDGER_AUTHZDESK_URL/healthz" && break; sleep 1; done
+          docker exec authzdesk-smoke /authzdesk app add webcapture --subjects people
+          docker exec authzdesk-smoke /authzdesk tenant add webcapture/acme --groups idp:acme
+          docker exec authzdesk-smoke /authzdesk area add webcapture/acme/robots-exemptions
+          docker exec authzdesk-smoke /authzdesk manager add webcapture/acme user:idp/smoke-manager --by ci
+          # 鍵は stdout に 1 行だけ出る (案内は stderr)。字を出さずに次の step へ渡す
+          key=$(docker exec authzdesk-smoke /authzdesk key issue webcapture)
+          test -n "$key"
+          echo "::add-mask::$key"
+          echo "CAPTURE_LEDGER_AUTHZDESK_KEY=$key" >> "$GITHUB_ENV"
+      - name: authzdesk の判定をクライアントで読む
+        run: pnpm run authzdesk:smoke
+      - if: failure()
+        run: |
+          docker logs authzdesk-smoke 2>&1 | tail -50 || true
+          docker logs authzdesk-smoke-openfga 2>&1 | tail -50 || true
+
   # 本番の image が建ち、起動することを見る。ほかに建てる物が無い —— `dev:up` は API を host で動かす。
   # 起動は、必須の環境変数の文で止まることで見る。本物の依存 (OpenFGA・OpenSearch) は要らない。
   # 手本は wacz-validator の image.yml。建てる物が無いと、腐っても誰も気づかない

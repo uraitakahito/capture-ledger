@@ -161,6 +161,7 @@
     "check:overrides": "pnpm run build:tools && node dist/tools/check-overrides.js",
     "clean": "rm -rf dist",
     "check:ci-parity": "pnpm run build:tools && node dist/tools/check-ci-parity.js",
+    "authzdesk:smoke": "pnpm run build:tools && node dist/tools/authzdesk-smoke.js",
     "check:store-name": "sh .upstream/seaweedfs/scripts/check-store-name.sh crawler-storage",
     "store:wipe": "sh .upstream/seaweedfs/scripts/wipe.sh browserhive"
   },
