@@ -7,16 +7,19 @@ import {
 } from "../src/api/robots-exemptions.js";
 import type { Identity } from "../src/config/identity.js";
 import type { ExemptionRow } from "../src/exemptions/store.js";
+import type { Authzdesk, AuthzItem, AuthzQuestion } from "../src/authz/authzdesk.js";
 import { recordingDb } from "./recording-db.js";
 
 /**
  * robots.txt の例外のエンドポイント (`src/api/robots-exemptions.ts`) の検査。
  *
- * DB は Kysely に SQL を組ませて記録する代役 (`recording-db.ts`)、OpenFGA は訊かれた問いを記録する代役。だから
- * 「断る時は SQL を出さない」「admin を、正しい組織に、contextual tuple なしで訊く」を、組んだ SQL と問いで言える。
+ * DB は Kysely に SQL を組ませて記録する代役 (`recording-db.ts`)、authzdesk は訊かれた問いを記録する代役。だから
+ * 「断る時は SQL を出さない」「編集 (`can_edit`) を、正しい組織の区分に、確かめた主体で訊く」を、組んだ SQL と問いで言える。
  *
- * **ここの fga は、言われた答えを返すだけ。** 見ているのは経路 (どの問いを訊き、答えでどう分かれるか) で、
- * 「submitter は admin ではない」のような認可そのものは `fga/model.fga.yaml` の assertion が本物のモデルで見る。
+ * **ここの authzdesk は、言われた答えを返すだけ** (偽物で作った許し・断りは、本物の判定の証拠にならない。
+ * tasks/lessons.md)。見ているのは経路 (どの問いを訊き、答えでどう分かれるか) と、「判定できなかった」を
+ * 403 とも空の一覧とも違う 503 で返すこと。「閲覧だけでは編集できない」のような認可そのものは、authzdesk の repo の
+ * `fga/model.fga.yaml` の assertion が本物のモデルで見る。
  * 同時の登録が 1 本だけ通るかは、CI の `src/tools/robots-exemptions-smoke.ts` が本物の Postgres で見る。
  */
 const NOW = new Date("2026-11-28T03:00:00.000Z");
@@ -65,37 +68,60 @@ const body = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** authzdesk の代役の答え。関数なら問いごとに項目の答えを決め、物なら呼び全体を「判定できなかった」にする。 */
+type Desk =
+  | ((question: AuthzQuestion) => AuthzItem["kind"])
+  | { state: "unavailable" | "overloaded" | "unconfigured" };
+
 interface Options {
   /** 名乗り。null は名乗り無し。 */
   identity?: Identity | null;
   identityMode?: RobotsExemptionsRouteDeps["identityMode"];
-  /** fga の答え。関数なら、問いの relation ごとに決める。 */
-  allowed?: boolean | ((relation: string, object: string) => boolean);
+  /** authzdesk の答え。既定はみな許す。 */
+  desk?: Desk;
   rows?: readonly (readonly object[])[];
   payload?: object;
 }
 
-const call = async (method: "GET" | "POST", url: string, options: Options = {}) => {
-  const { db, queries } = recordingDb(options.rows ?? []);
-  const asked: { request: Record<string, unknown>; options: unknown }[] = [];
-  const allowed = options.allowed ?? true;
-  const fga = {
-    check: (request: Record<string, string>, checkOptions: unknown) => {
-      asked.push({ request, options: checkOptions });
-      return Promise.resolve({
-        allowed:
-          typeof allowed === "function"
-            ? allowed(request["relation"]!, request["object"]!)
-            : allowed,
-      });
+/** 訊かれた問い。どの道 (1 件か一括か) で訊いたかも残す。 */
+interface Asked {
+  via: "check" | "checkBatch";
+  questions: AuthzQuestion[];
+}
+
+const fakeAuthzdesk = (desk: Desk) => {
+  const asked: Asked[] = [];
+  const itemOf = (question: AuthzQuestion): AuthzItem => {
+    if (typeof desk !== "function") throw new Error("unreachable");
+    const kind = desk(question);
+    return kind === "error" ? { kind, code: "errors.unavailable" } : { kind };
+  };
+  const authzdesk: Authzdesk = {
+    check: (question) => {
+      asked.push({ via: "check", questions: [question] });
+      return Promise.resolve(
+        typeof desk === "function" ? { state: "ok", item: itemOf(question) } : desk,
+      );
+    },
+    checkBatch: (questions) => {
+      asked.push({ via: "checkBatch", questions: [...questions] });
+      return Promise.resolve(
+        typeof desk === "function" ? { state: "ok", items: questions.map(itemOf) } : desk,
+      );
     },
   };
+  return { authzdesk, asked };
+};
+
+const call = async (method: "GET" | "POST", url: string, options: Options = {}) => {
+  const { db, queries } = recordingDb(options.rows ?? []);
+  const { authzdesk, asked } = fakeAuthzdesk(options.desk ?? (() => "allowed"));
   // 本物の server.ts と同じ設定 (知らない鍵を、削らずに拒む)
   const app = Fastify({ ajv: { customOptions: { removeAdditional: false } } });
   const identity = options.identity === undefined ? alice : options.identity;
   registerRobotsExemptionsRoute(app, {
     db,
-    fga: fga as unknown as RobotsExemptionsRouteDeps["fga"],
+    authzdesk,
     resolveIdentity: () => Promise.resolve(identity ?? undefined),
     identityMode: options.identityMode ?? "jwt",
     now: () => NOW,
@@ -108,6 +134,26 @@ const call = async (method: "GET" | "POST", url: string, options: Options = {}) 
   });
   await app.close();
   return { res, queries, asked };
+};
+
+/** 編集の問い 1 つ (登録・取り消しが訊く物)。 */
+const editOf = (org: string): Asked => ({
+  via: "check",
+  questions: [
+    {
+      subject: "user:idp/alice-sub",
+      relation: "can_edit",
+      area: `webcapture/${org}/robots-exemptions`,
+    },
+  ],
+});
+
+const NO_EDIT = { error: "no permission to edit robots exemptions" };
+const UNAVAILABLE = { error: "authorization service unavailable", code: "authzUnavailable" };
+const OVERLOADED = { error: "authorization service overloaded", code: "authzOverloaded" };
+const UNCONFIGURED = {
+  error: "authorization service is not configured",
+  code: "authzUnconfigured",
 };
 
 const WRITES = [
@@ -123,7 +169,7 @@ describe("robots.txt の例外のエンドポイントの認可", () => {
     ["POST", "/api/robots-exemptions", {}],
     ["POST", "/api/robots-exemptions/7/revoke", undefined],
   ] as const)(
-    "名乗りが無ければ 401 で、SQL も OpenFGA への問いも出さない: %s %s %j",
+    "名乗りが無ければ 401 で、SQL も authzdesk への問いも出さない: %s %s %j",
     async (method, url, payload) => {
       const { res, queries, asked } = await call(method, url, {
         identity: null,
@@ -160,12 +206,12 @@ describe("robots.txt の例外のエンドポイントの認可", () => {
     expect(asked).toEqual([]);
   });
 
-  it("名乗りの組織でない orgId の登録は 403 で、OpenFGA に訊かない", async () => {
+  it("名乗りの組織でない orgId の登録は 403 で、authzdesk に訊かない (IdP の組の門が先)", async () => {
     const { res, queries, asked } = await call("POST", "/api/robots-exemptions", {
       payload: body({ orgId: "contoso" }),
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "not an organization admin" });
+    expect(res.json()).toEqual(NO_EDIT);
     expect(queries).toEqual([]);
     expect(asked).toEqual([]);
   });
@@ -178,33 +224,63 @@ describe("robots.txt の例外のエンドポイントの認可", () => {
     expect(asked).toEqual([]);
   });
 
-  it("admin でなければ登録は 403。関係 admin を本文の組織に、contextual tuple なしで訊く", async () => {
+  it("編集を許されていなければ登録は 403。can_edit を本文の組織の区分に、確かめた主体で訊く", async () => {
     const { res, queries, asked } = await call("POST", "/api/robots-exemptions", {
-      // 始めてよい者 (can_submit) でも、admin でなければ通らない
-      allowed: (relation) => relation !== "admin",
+      // 閲覧 (can_view) を許されていても、編集でなければ通らない
+      desk: (question) => (question.relation === "can_view" ? "allowed" : "denied"),
       payload: body(),
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "not an organization admin" });
+    expect(res.json()).toEqual(NO_EDIT);
     expect(queries).toEqual([]);
-    expect(asked).toEqual([
-      {
-        request: { user: "user:alice-sub", relation: "admin", object: "organization:acme" },
-        options: { consistency: "HIGHER_CONSISTENCY" },
-      },
-    ]);
-    // 所属の申告を渡すと、検査が申告で満たせる (tasks/lessons.md)
-    expect(asked[0]!.request).not.toHaveProperty("contextualTuples");
-    expect(asked[0]!.request).not.toHaveProperty("context");
+    // 問いは主体・関係・区分だけ (所属の申告を渡すと、検査が申告で満たせる。tasks/lessons.md)
+    expect(asked).toEqual([editOf("acme")]);
   });
 
-  it("admin の検査は、本文の検査より先 (admin でない者に、本文のどこが駄目かを言わない)", async () => {
+  it("編集の検査は、本文の検査より先 (許されていない者に、本文のどこが駄目かを言わない)", async () => {
     const { res } = await call("POST", "/api/robots-exemptions", {
-      allowed: false,
+      desk: () => "denied",
       payload: body({ userAgent: "Mozilla/5.0" }),
     });
     expect(res.statusCode).toBe(403);
   });
+
+  it.each([
+    [{ state: "unavailable" }, UNAVAILABLE, undefined],
+    [{ state: "overloaded" }, OVERLOADED, "1"],
+    [{ state: "unconfigured" }, UNCONFIGURED, undefined],
+  ] as const)(
+    "authzdesk が判定できなければ、登録は 403 でなく 503 で、書かない: %j",
+    async (desk, answer, retryAfter) => {
+      const { res, queries } = await call("POST", "/api/robots-exemptions", {
+        desk,
+        payload: body(),
+      });
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toEqual(answer);
+      expect(res.headers["retry-after"]).toBe(retryAfter);
+      expect(queries).toEqual([]);
+    },
+  );
+
+  it.each([
+    [{ state: "unavailable" }, UNAVAILABLE, undefined],
+    [{ state: "overloaded" }, OVERLOADED, "1"],
+    [{ state: "unconfigured" }, UNCONFIGURED, undefined],
+  ] as const)(
+    "authzdesk が判定できなければ、取り消しは 403 でなく 503 で、書かない: %j",
+    async (desk, answer, retryAfter) => {
+      const { res, queries } = await call("POST", "/api/robots-exemptions/7/revoke", {
+        desk,
+        rows: [[rowOf()]],
+      });
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toEqual(answer);
+      expect(res.headers["retry-after"]).toBe(retryAfter);
+      // 行を引いた 1 本だけ (取り消しの update は出さない)
+      expect(queries).toHaveLength(1);
+    },
+  );
 });
 
 describe("POST /api/robots-exemptions", () => {
@@ -216,7 +292,7 @@ describe("POST /api/robots-exemptions", () => {
     });
     expect(res.statusCode).toBe(201);
     expect(res.json()).toEqual(answerOf(row, "active"));
-    expect(asked).toHaveLength(1);
+    expect(asked).toEqual([editOf("acme")]);
 
     expect(queries.map(({ sql }) => sql.split(" ")[0])).toEqual([
       "begin",
@@ -242,14 +318,14 @@ describe("POST /api/robots-exemptions", () => {
     ]);
   });
 
-  it("名乗りの 2 つ目の組織にも登録できる (admin はその組織で訊く)", async () => {
+  it("名乗りの 2 つ目の組織にも登録できる (編集はその組織の区分で訊く)", async () => {
     const { res, asked } = await call("POST", "/api/robots-exemptions", {
       identity: { subject: "alice-sub", organizations: ["acme", "contoso"] },
       rows: [[], [], [rowOf({ orgId: "contoso", createdByName: null })]],
       payload: body({ orgId: "contoso" }),
     });
     expect(res.statusCode).toBe(201);
-    expect(asked[0]!.request).toMatchObject({ relation: "admin", object: "organization:contoso" });
+    expect(asked).toEqual([editOf("contoso")]);
   });
 
   it.each([
@@ -327,7 +403,7 @@ describe("POST /api/robots-exemptions", () => {
 });
 
 describe("GET /api/robots-exemptions", () => {
-  it("呼び手が始めてよい組織の行だけを引き、状態を付けて返す", async () => {
+  it("呼び手が閲覧を許された組織の行だけを引き、状態を付けて返す (一括で 1 度だけ訊く)", async () => {
     const active = rowOf({ id: "9" });
     const expired = rowOf({ id: "8", expiresAt: new Date("2026-11-27T00:00:00.000Z") });
     const revoked = rowOf({
@@ -338,8 +414,8 @@ describe("GET /api/robots-exemptions", () => {
     });
     const { res, queries, asked } = await call("GET", "/api/robots-exemptions", {
       identity: { subject: "alice-sub", organizations: ["acme", "contoso", "globex"] },
-      // contoso では始められない
-      allowed: (_relation, object) => object !== "organization:contoso",
+      // contoso は閲覧を許されていない
+      desk: (question) => (question.area.includes("/contoso/") ? "denied" : "allowed"),
       // 24 時間で外した枚数は、行と一緒に引く (`listExemptions`)
       rows: [[{ ...active, usedLast24h: 3 }, { ...expired, usedLast24h: 0 }, revoked]],
     });
@@ -351,11 +427,16 @@ describe("GET /api/robots-exemptions", () => {
         { ...answerOf(revoked, "revoked"), usedLast24h: 0 },
       ],
     });
-    // 訊くのは can_submit (読むのに admin は要らない)。contextual tuple は送らない
-    expect(asked.map(({ request }) => request)).toEqual([
-      { user: "user:alice-sub", relation: "can_submit", object: "organization:acme" },
-      { user: "user:alice-sub", relation: "can_submit", object: "organization:contoso" },
-      { user: "user:alice-sub", relation: "can_submit", object: "organization:globex" },
+    // 訊くのは can_view (読むのに編集は要らない)。名乗りの組織ごとに 1 問、一括で
+    expect(asked).toEqual([
+      {
+        via: "checkBatch",
+        questions: ["acme", "contoso", "globex"].map((org) => ({
+          subject: "user:idp/alice-sub",
+          relation: "can_view",
+          area: `webcapture/${org}/robots-exemptions`,
+        })),
+      },
     ]);
     expect(queries).toHaveLength(1);
     expect(queries[0]!.sql).toContain('where "org_id" in ($2, $3)');
@@ -367,12 +448,39 @@ describe("GET /api/robots-exemptions", () => {
     ]);
   });
 
-  it("始めてよい組織が無ければ 200 の空で、SQL を出さない", async () => {
-    const { res, queries } = await call("GET", "/api/robots-exemptions", { allowed: false });
+  it("閲覧を許された組織が無ければ 200 の空で、SQL を出さない", async () => {
+    const { res, queries } = await call("GET", "/api/robots-exemptions", {
+      desk: () => "denied",
+    });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ exemptions: [] });
     expect(queries).toEqual([]);
   });
+
+  it("どれか 1 つの項目でも判定できなければ、空の一覧でなく 503 で、SQL を出さない", async () => {
+    const { res, queries } = await call("GET", "/api/robots-exemptions", {
+      identity: { subject: "alice-sub", organizations: ["acme", "contoso"] },
+      desk: (question) => (question.area.includes("/contoso/") ? "error" : "allowed"),
+    });
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toEqual(UNAVAILABLE);
+    expect(queries).toEqual([]);
+  });
+
+  it.each([
+    [{ state: "unavailable" }, UNAVAILABLE, undefined],
+    [{ state: "overloaded" }, OVERLOADED, "1"],
+    [{ state: "unconfigured" }, UNCONFIGURED, undefined],
+  ] as const)(
+    "authzdesk が判定できなければ、一覧は空でなく 503: %j",
+    async (desk, answer, retryAfter) => {
+      const { res, queries } = await call("GET", "/api/robots-exemptions", { desk });
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toEqual(answer);
+      expect(res.headers["retry-after"]).toBe(retryAfter);
+      expect(queries).toEqual([]);
+    },
+  );
 
   it("機械の主体とヘッダの経路でも、読むのは通る", async () => {
     const machine = await call("GET", "/api/robots-exemptions", {
@@ -397,26 +505,21 @@ describe("POST /api/robots-exemptions/:id/revoke", () => {
     const { res, queries, asked } = await revoke({ rows: [[rowOf()], [revoked]] });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual(answerOf(revoked, "revoked"));
-    // admin は、行の組織で訊く
-    expect(asked).toEqual([
-      {
-        request: { user: "user:alice-sub", relation: "admin", object: "organization:acme" },
-        options: { consistency: "HIGHER_CONSISTENCY" },
-      },
-    ]);
+    // 編集は、行の組織の区分で訊く
+    expect(asked).toEqual([editOf("acme")]);
     expect(queries).toHaveLength(2);
     expect(queries[1]!.sql).toContain('update "robots_exemptions"');
     expect(queries[1]!.parameters).toEqual([NOW.toISOString(), "alice-sub", "alice", "7", NOW]);
   });
 
-  it("無い行は 404 で、OpenFGA に訊かない", async () => {
+  it("無い行は 404 で、authzdesk に訊かない", async () => {
     const { res, asked } = await revoke({ rows: [[]] });
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: "not found" });
     expect(asked).toEqual([]);
   });
 
-  it("名乗りの組織に無い行は、在っても 404 (無い行と同じ答え) で、OpenFGA に訊かず、書かない", async () => {
+  it("名乗りの組織に無い行は、在っても 404 (無い行と同じ答え) で、authzdesk に訊かず、書かない", async () => {
     const { res, queries, asked } = await revoke({ rows: [[rowOf({ orgId: "contoso" })]] });
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: "not found" });
@@ -424,18 +527,14 @@ describe("POST /api/robots-exemptions/:id/revoke", () => {
     expect(queries).toHaveLength(1);
   });
 
-  it("自分の組織の行でも、admin でなければ 403 で、書かない", async () => {
+  it("自分の組織の行でも、編集を許されていなければ 403 で、書かない", async () => {
     const { res, queries, asked } = await revoke({
-      allowed: (relation) => relation !== "admin",
+      desk: (question) => (question.relation === "can_view" ? "allowed" : "denied"),
       rows: [[rowOf()]],
     });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "not an organization admin" });
-    expect(asked[0]!.request).toEqual({
-      user: "user:alice-sub",
-      relation: "admin",
-      object: "organization:acme",
-    });
+    expect(res.json()).toEqual(NO_EDIT);
+    expect(asked).toEqual([editOf("acme")]);
     expect(queries).toHaveLength(1);
   });
 
