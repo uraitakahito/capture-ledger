@@ -186,8 +186,9 @@ tests:
         assertions:
           can_submit: false
 
-  # robots.txt の例外 (`api/robots-exemptions.ts`) の登録と取り消しは、`can_submit` ではなく関係 `admin` を
-  # 直に訊く。下の 3 本は、その問いそのもの。`admin` に submitter や member への経路を足すと赤くなる。
+  # 下の 3 本は、v0.121.0 までは robots.txt の例外 (`api/robots-exemptions.ts`) の登録と取り消しの守りだった
+  # (`can_submit` ではなく関係 `admin` を直に訊いていた)。今は authzdesk が決める (CAPTURE-509)。関係 `admin`
+  # そのものの試験として残す。`admin` に submitter や member への経路を足すと赤くなる。
   - name: 組織の admin は admin の関係を持つ
     tuples:
       - user: user:erin

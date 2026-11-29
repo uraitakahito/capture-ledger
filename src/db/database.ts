@@ -721,7 +721,7 @@ export type RobotsExemptionScope = "seeds" | "links";
 export type RobotsExemptionAppliesTo = "all" | "human";
 
 /**
- * robots.txt の例外 1 つ (`046`・t-6bc6。`exemptions/store.ts`)。組織の admin が登録し、行は消さない (取り消しは
+ * robots.txt の例外 1 つ (`046`・t-6bc6。`exemptions/store.ts`)。編集を許された人（authzdesk）が登録し、行は消さない (取り消しは
  * `revokedAt` を立てる)。クロールは、段を起こすたびに効く行をここから引く (`exemptions/dispatch.ts`・`047`)。
  */
 export interface RobotsExemptionsTable {

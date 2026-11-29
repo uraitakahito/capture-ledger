@@ -27,7 +27,8 @@
  *
  * 判定できなければ、権限が無いとは言わずに `{ state: "unavailable" | "overloaded" | "unconfigured" }` だけを返す
  * (組織の 1 つでも項目の誤りなら unavailable)。それでも `/api/me` は 200 —— ほかの欄は authzdesk に依らない。
- * 書き込みは機械の主体とヘッダの経路を route が先に断るので、ここで `edit: true` でも、その者は登録できない。
+ * 機械の主体は訊かずに、どの組織も `view: false`・`edit: false` (authzdesk に機械の主体の型が無い)。
+ * 書き込みはヘッダの経路を route が先に断るので、ここで `edit: true` でも、その経路では登録できない。
  */
 import type { FastifyInstance } from "fastify";
 import type { OpenFgaClient } from "@openfga/sdk";
@@ -58,6 +59,15 @@ const robotsExemptionsAccess = async (
   authzdesk: Authzdesk,
   identity: Identity,
 ): Promise<RobotsExemptionsAccess> => {
+  // 機械の主体は訊かない (authzdesk に機械の主体の型が無い。`api/robots-exemptions.ts` の一覧と同じ)
+  if (identity.machine === true) {
+    return {
+      state: "ok",
+      organizations: Object.fromEntries(
+        identity.organizations.map((org) => [org, { view: false, edit: false }]),
+      ),
+    };
+  }
   if (identity.organizations.length === 0) return { state: "ok", organizations: {} };
   const subject = userSubjectOf(identity);
   const answer = await authzdesk.checkBatch(

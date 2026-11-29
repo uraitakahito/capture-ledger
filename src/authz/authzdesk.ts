@@ -101,10 +101,16 @@ const wire = ({ subject, relation, area }: AuthzQuestion): AuthzQuestion => ({
   area,
 });
 
-/** 設定の無い配備のクライアント。訊かずに `unconfigured` と答える (OpenFGA の admin に戻らない)。 */
+/**
+ * 設定の無い配備のクライアント。訊かずに `unconfigured` と答える (OpenFGA の admin に戻らない)。
+ * 問いの無い一括は、設定の有る物と同じく空で答える (`Authzdesk` の注)。
+ */
 export const unconfiguredAuthzdesk: Authzdesk = {
   check: () => Promise.resolve({ state: "unconfigured" }),
-  checkBatch: () => Promise.resolve({ state: "unconfigured" }),
+  checkBatch: (questions) =>
+    Promise.resolve(
+      questions.length === 0 ? { state: "ok", items: [] } : { state: "unconfigured" },
+    ),
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>

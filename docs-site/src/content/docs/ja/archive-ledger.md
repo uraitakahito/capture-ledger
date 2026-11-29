@@ -644,8 +644,9 @@ curl -s -H "authorization: Bearer $TOKEN" http://127.0.0.1:7070/api/me
 `robotsExemptions` は、名乗りの組織ごとに、authzdesk が [robots.txt の例外](#robotstxt-の例外)を見る（`view`）・
 編集する（`edit`）のを許しているか。例外のエンドポイントと同じ問いを、1 度の一括で訊く:
 `{"state":"ok","organizations":{"acme":{"view":true,"edit":false}}}`。authzdesk が判定できなければ
-`{"state":"unavailable"}`（か `"overloaded"`・`"unconfigured"`）だけになり、`/api/me` は 200 のまま答える。機械の主体と
-ヘッダの経路は、`edit` が何であっても書き込みのエンドポイントが断る。
+`{"state":"unavailable"}`（か `"overloaded"`・`"unconfigured"`）だけになり、`/api/me` は 200 のまま答える。機械の主体には
+authzdesk に訊かず、どの組織も `{"view":false,"edit":false}`。ヘッダの経路は、`edit` が何であっても書き込みの
+エンドポイントが断る。
 
 ### 誰が・どこから始めたかを残す
 
@@ -1199,7 +1200,7 @@ curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:7070/api/robots-
 
 例外を見る・編集する権限は、OpenFGA ではなく、権限管理のサービス **authzdesk**（別の repo）が決めます（CAPTURE-509）。capture-ledger は使い手 `webcapture` として、区分 `webcapture/<組織>/robots-exemptions` について、主体 `user:idp/<sub>`（確かめたトークンの `sub`）で訊きます。送るのは主体・関係・区分だけで、呼び手の所属の申告は渡しません。
 
-- **読む**（`GET`）のは、名乗りの組織のうち、authzdesk がその区分の `can_view` を許した組織の者です。名乗りの組織を 1 度の一括で訊き、許された組織の行だけが返ります。そういう組織が無ければ空の一覧が返ります。
+- **読む**（`GET`）のは、名乗りの組織のうち、authzdesk がその区分の `can_view` を許した組織の者です。名乗りの組織を 1 度の一括で訊き、許された組織の行だけが返ります。そういう組織が無ければ空の一覧が返ります。**機械の主体には authzdesk に訊かずに空の一覧**を返します（組織を持たない呼び手も同じ）。authzdesk の主体は人（`user:idp/<sub>`）だけなので、機械に例外を読ませるには、先に authzdesk に機械の主体の型が要ります。
 - **登録と取り消し**は、authzdesk がその組織の区分の `can_edit` を許した者で、人だけです。authzdesk に訊く前に、組織が名乗りの組織にあること（IdP の組の門）を見て、機械の主体とヘッダの経路を断ります。
 
 authzdesk の側では、`can_view` は区分の `viewer`・`editor` と組の `manager`、`can_edit` は区分の `editor` と組の `manager` が持ちます。付けるのは authzdesk の側（登録の命令と API）で、`fga:grant` ではありません。

@@ -7,7 +7,7 @@ import {
   userSubjectOf,
   type AuthzQuestion,
 } from "../src/authz/authzdesk.js";
-import { createAuthzdesk } from "../src/config/authzdesk.js";
+import { authzdeskEnvProblems, createAuthzdesk } from "../src/config/authzdesk.js";
 
 /**
  * authzdesk (権限管理のサービス) のクライアント (`src/authz/authzdesk.ts`)。
@@ -279,6 +279,24 @@ describe("設定が無い", () => {
     expect(await unconfiguredAuthzdesk.checkBatch([VIEW_ACME])).toEqual({ state: "unconfigured" });
     expect(calls).toEqual([]);
   });
+
+  it("設定の無いクライアントも、問いの無い一括は空で答える (Authzdesk の約束)", async () => {
+    expect(await unconfiguredAuthzdesk.checkBatch([])).toEqual({ state: "ok", items: [] });
+  });
+
+  it.each([["127.0.0.1:8805"], ["ftp://127.0.0.1:8805"], ["not a url"]])(
+    "宛先が http(s) の URL でなければ unconfigured で、起動の記録がその変数を名指す: %s",
+    async (url) => {
+      vi.stubEnv("CAPTURE_LEDGER_AUTHZDESK_URL", url);
+      vi.stubEnv("CAPTURE_LEDGER_AUTHZDESK_KEY", KEY);
+      const calls = answering(200, { allowed: true });
+      expect(await createAuthzdesk().check(EDIT_ACME)).toEqual({ state: "unconfigured" });
+      expect(calls).toEqual([]);
+      expect(authzdeskEnvProblems()).toEqual([
+        "CAPTURE_LEDGER_AUTHZDESK_URL is not an http(s) URL",
+      ]);
+    },
+  );
 
   it.each([
     [{}],

@@ -11,16 +11,38 @@
 import { optional } from "./env.js";
 import { authzdeskAt, unconfiguredAuthzdesk, type Authzdesk } from "../authz/authzdesk.js";
 
-/** 足りない変数の名。両方あれば空。起動の記録が名指すのに使う。 */
-export const missingAuthzdeskEnv = (): string[] =>
-  [
-    optional("CAPTURE_LEDGER_AUTHZDESK_URL", "") === "" ? ["CAPTURE_LEDGER_AUTHZDESK_URL"] : [],
-    optional("CAPTURE_LEDGER_AUTHZDESK_KEY", "") === "" ? ["CAPTURE_LEDGER_AUTHZDESK_KEY"] : [],
+/** 宛先が http: か https: の URL か。読めない字 (`127.0.0.1:8805` のように scheme が無い物も) は false。 */
+const isHttpUrl = (value: string): boolean => {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * 設定の問題。無い変数と、宛先が URL として読めないこと。どれも無ければ空。起動の記録が名指すのに使う。
+ * 読めない宛先は、無いのと同じく unconfigured にする (毎回の要求で届かないと言うより、起動で名指すほうが直せる)。
+ */
+export const authzdeskEnvProblems = (): string[] => {
+  const base = optional("CAPTURE_LEDGER_AUTHZDESK_URL", "");
+  return [
+    base === ""
+      ? ["CAPTURE_LEDGER_AUTHZDESK_URL is not set"]
+      : isHttpUrl(base)
+        ? []
+        : ["CAPTURE_LEDGER_AUTHZDESK_URL is not an http(s) URL"],
+    optional("CAPTURE_LEDGER_AUTHZDESK_KEY", "") === ""
+      ? ["CAPTURE_LEDGER_AUTHZDESK_KEY is not set"]
+      : [],
   ].flat();
+};
 
 export const createAuthzdesk = (): Authzdesk => {
-  const base = optional("CAPTURE_LEDGER_AUTHZDESK_URL", "");
-  const key = optional("CAPTURE_LEDGER_AUTHZDESK_KEY", "");
-  if (base === "" || key === "") return unconfiguredAuthzdesk;
-  return authzdeskAt({ base, key });
+  if (authzdeskEnvProblems().length > 0) return unconfiguredAuthzdesk;
+  return authzdeskAt({
+    base: optional("CAPTURE_LEDGER_AUTHZDESK_URL", ""),
+    key: optional("CAPTURE_LEDGER_AUTHZDESK_KEY", ""),
+  });
 };

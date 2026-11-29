@@ -728,8 +728,9 @@ keeps ([Recording who started it, and from where](#recording-who-started-it-and-
 `robotsExemptions` says, per organization of the caller, whether authzdesk lets them view (`view`) and edit
 (`edit`) [exemptions from robots.txt](#exemptions-from-robotstxt) — the same questions the exemption routes ask, in one batch:
 `{"state":"ok","organizations":{"acme":{"view":true,"edit":false}}}`. When authzdesk cannot decide, it is only
-`{"state":"unavailable"}` (or `"overloaded"`, `"unconfigured"`) and `/api/me` still answers 200. Machine identities
-and the header path are refused by the write routes whatever `edit` says.
+`{"state":"unavailable"}` (or `"overloaded"`, `"unconfigured"`) and `/api/me` still answers 200. For a machine identity
+authzdesk is not asked: every organization is `{"view":false,"edit":false}`. The header path is refused by the write
+routes whatever `edit` says.
 
 ### Recording who started it, and from where
 
@@ -1329,7 +1330,7 @@ The `error` of a 403 is a fixed phrase.
 
 Who may view and edit exemptions is decided by **authzdesk**, the permission service (a separate repository), not by OpenFGA (CAPTURE-509). capture-ledger asks it as the app `webcapture`, about the area `webcapture/<org>/robots-exemptions`, with the subject `user:idp/<sub>` (the verified token's `sub`). It sends only the subject, the relation and the area — never the caller's claimed membership.
 
-- **Reading** (`GET`) is for callers that authzdesk gives `can_view` on the area of one of their organizations. All of the caller's organizations are asked in one batch; only the allowed organizations' rows come back, and with none the list is empty.
+- **Reading** (`GET`) is for callers that authzdesk gives `can_view` on the area of one of their organizations. All of the caller's organizations are asked in one batch; only the allowed organizations' rows come back, and with none the list is empty. **Machine identities get an empty list without authzdesk being asked**, and so does a caller with no organizations: authzdesk's subjects are people only (`user:idp/<sub>`), so letting machines read exemptions would first need a machine subject type in authzdesk.
 - **Registering and revoking** is for people that authzdesk gives `can_edit` on the area of that organization. Before authzdesk is asked, the organization must be one of the caller's organizations (the IdP group gate), and machine identities and the header path are refused.
 
 On authzdesk, `can_view` goes to the area's `viewer` and `editor` and to the tenant's `manager`; `can_edit` goes to the area's `editor` and to the tenant's `manager`. Grant them on authzdesk (its registration commands and API), not with `fga:grant`.

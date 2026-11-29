@@ -39,7 +39,7 @@ import { createReplayBundleSigner } from "../replay-bundle/sign.js";
 import { writeReplayBundle } from "../replay-bundle/write.js";
 import { createTsCompile } from "../config/ts-compile.js";
 import { claudeBudgetUsd, createClaude } from "../config/claude.js";
-import { createAuthzdesk, missingAuthzdeskEnv } from "../config/authzdesk.js";
+import { authzdeskEnvProblems, createAuthzdesk } from "../config/authzdesk.js";
 import { derivationStoreOf } from "../derivations/store.js";
 import { registerSearchRoutes } from "./search.js";
 import { registerChangeRoutes } from "./changes.js";
@@ -146,10 +146,10 @@ const start = async (options: ServerOptions): Promise<void> => {
   // robots.txt の例外の権限を訊く先 (CAPTURE-509)。宛先か鍵が無ければ、例外のエンドポイントは 503 で断る
   // (OpenFGA の admin には戻らない)。API は起こす —— 例外のほかは authzdesk に依らない
   const authzdesk = createAuthzdesk();
-  const authzdeskMissing = missingAuthzdeskEnv();
-  if (authzdeskMissing.length > 0) {
+  const authzdeskProblems = authzdeskEnvProblems();
+  if (authzdeskProblems.length > 0) {
     logger.warn(
-      { missing: authzdeskMissing },
+      { problems: authzdeskProblems },
       "authzdesk is not configured — robots exemption endpoints answer 503 (authzUnconfigured)",
     );
   }

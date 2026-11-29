@@ -235,6 +235,29 @@ describe("GET /api/me の robotsExemptions (authzdesk)", () => {
     expect(res.json()).toMatchObject({ robotsExemptions: { state: "unavailable" } });
   });
 
+  it("機械の主体は authzdesk に訊かず、どの組織も view・edit とも false", async () => {
+    const res = await me({
+      fga: fga as unknown as MeRouteDeps["fga"],
+      authzdesk: untouchable as unknown as Authzdesk,
+      resolveIdentity: () =>
+        Promise.resolve({
+          subject: "client-id",
+          organizations: ["acme", "contoso"],
+          machine: true,
+        }),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      robotsExemptions: {
+        state: "ok",
+        organizations: {
+          acme: { view: false, edit: false },
+          contoso: { view: false, edit: false },
+        },
+      },
+    });
+  });
+
   it("authzdesk の設定が無ければ state: unconfigured", async () => {
     const res = await asMe(unconfiguredAuthzdesk);
     expect(res.statusCode).toBe(200);

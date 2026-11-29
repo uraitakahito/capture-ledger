@@ -4,7 +4,7 @@
  *
  * | エンドポイント | 誰が | 返すもの |
  * | --- | --- | --- |
- * | `GET /api/robots-exemptions` | 名乗りの組織のうち、authzdesk が閲覧 (`can_view`) を許した組織の者 | その組織の行 (効いている・切れた・取り消した) と、行ごとの 24 時間で外した枚数 |
+ * | `GET /api/robots-exemptions` | 名乗りの組織のうち、authzdesk が閲覧 (`can_view`) を許した組織の者 (人だけ。機械の主体は訊かずに空) | その組織の行 (効いている・切れた・取り消した) と、行ごとの 24 時間で外した枚数 |
  * | `POST /api/robots-exemptions` | 本文の `orgId` が名乗りの組織にあり、authzdesk がその組織の編集 (`can_edit`) を許した者 (人だけ) | 登録した行 (201) |
  * | `POST /api/robots-exemptions/:id/revoke` | その行の組織が名乗りの組織にあり、authzdesk がその組織の編集 (`can_edit`) を許した者 (人だけ) | 取り消した行 (200) |
  *
@@ -27,6 +27,9 @@
  *      deps で渡す
  *   4. **組織が名乗りの組織にあるか** (IdP の組の門): 登録は 403、取り消しは 404 (下の「在ることを漏らさない」)。
  *      一覧は名乗りの組織だけを訊く
+ *
+ * 一覧は、**機械の主体には訊かずに 200 の空**を返す。authzdesk の主体の型は人 (`user:idp/<sub>`) だけで、機械を
+ * 書けない。機械に例外を読ませるなら、authzdesk に機械の主体の型を足してから。
  *
  * 断りの 403 は、訳を決まった句で返す (名乗りは通っているので、何が足りないかを言ってよい。画面が句を訳す)。
  *
@@ -185,6 +188,11 @@ export const registerRobotsExemptionsRoute = (
   app.get("/api/robots-exemptions", async (request, reply) => {
     const identity = await resolveIdentity(request);
     if (!identity) return unauthorized(reply);
+    // 機械の主体は authzdesk に訊かない (authzdesk の主体は人 `user:idp/<sub>` だけで、機械の型が無い。訊けば
+    // client の ID を人の sub として訊くことになる)。組織が無ければ訊く物が無い。どちらも 200 の空
+    if (identity.machine === true || identity.organizations.length === 0) {
+      return reply.code(200).send({ exemptions: [] });
+    }
 
     const subject = userSubjectOf(identity);
     const answer = await authzdesk.checkBatch(

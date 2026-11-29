@@ -482,17 +482,34 @@ describe("GET /api/robots-exemptions", () => {
     },
   );
 
-  it("機械の主体とヘッダの経路でも、読むのは通る", async () => {
-    const machine = await call("GET", "/api/robots-exemptions", {
+  it("機械の主体は authzdesk に訊かず、SQL も出さずに 200 の空 (authzdesk に機械の主体の型が無い)", async () => {
+    const { res, queries, asked } = await call("GET", "/api/robots-exemptions", {
       identity: { subject: "client-id", organizations: ["acme"], machine: true },
-      rows: [[]],
     });
-    expect(machine.res.statusCode).toBe(200);
-    const header = await call("GET", "/api/robots-exemptions", {
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ exemptions: [] });
+    expect(asked).toEqual([]);
+    expect(queries).toEqual([]);
+  });
+
+  it("組織を持たない呼び手は、authzdesk に訊かずに 200 の空 (設定が無くても)", async () => {
+    const { res, queries, asked } = await call("GET", "/api/robots-exemptions", {
+      identity: { subject: "alice-sub", organizations: [] },
+      desk: { state: "unconfigured" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ exemptions: [] });
+    expect(asked).toEqual([]);
+    expect(queries).toEqual([]);
+  });
+
+  it("ヘッダの経路でも、読むのは通る", async () => {
+    const { res, asked } = await call("GET", "/api/robots-exemptions", {
       identityMode: "header",
       rows: [[]],
     });
-    expect(header.res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(200);
+    expect(asked).toHaveLength(1);
   });
 });
 
