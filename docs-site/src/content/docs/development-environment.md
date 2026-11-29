@@ -240,7 +240,13 @@ without `dev:up`. capture-scheduler's `pnpm run doctor` checks the port (`host�
 Asking Claude for fixes (`POST /api/crawls/:id/inline/:name/fix`) also needs an Anthropic Console API key
 in `CAPTURE_LEDGER_ANTHROPIC_API_KEY`. Put it in `.env` only and never commit it; the SDK's own
 `ANTHROPIC_API_KEY` is not read. With the key but without the ts-compile address the API refuses to start,
-so start it through `dev:up` (or write the address too). `pnpm run fix:eval` measures the fixer on a fixed set of broken samples
+so start it through `dev:up` (or write the address too).
+
+[Exemptions from robots.txt](/capture-ledger/archive-ledger/#who-may-register) ask **authzdesk** (a separate repository;
+in dev it runs on the host at `127.0.0.1:8805`) who may view and edit them. Write its address in
+`CAPTURE_LEDGER_AUTHZDESK_URL` and the app key of `webcapture` (authzdesk's `key issue webcapture`) in
+`CAPTURE_LEDGER_AUTHZDESK_KEY` — the key in `.env` only, never committed. Without either the API still starts, and
+the exemption routes answer 503 (`authzUnconfigured`). `pnpm run fix:eval` measures the fixer on a fixed set of broken samples
 against the real ts-compile-service and Claude — **it spends money** (it prints the cost of each sample
 and the total) and CI never runs it. `pnpm run change:eval` measures the summaries of changes since last
 time on sample diffs (made-up text and a few lines of the Prime Minister's Office top page) — two Claude
@@ -459,7 +465,7 @@ something, revisit the gate (`src/api/scope.ts`). A machine token is obtained by
 only closes the row — it does not stop the crawl, and the flow keeps running — so `ai` does not get it.
 Registering and revoking [exemptions from robots.txt](/capture-ledger/archive-ledger/#exemptions-from-robotstxt)
 (`POST /api/robots-exemptions` and `POST /api/robots-exemptions/:id/revoke`) are not open to `ai` either. A machine token
-with the wide scope (`crawl`) passes the gate, but the route refuses a machine identity with 403 (only a person who is an admin registers and revokes).
+with the wide scope (`crawl`) passes the gate, but the route refuses a machine identity with 403 (only a person whom authzdesk lets edit registers and revokes).
 
 **Stopping it takes three steps.** Cognito has no way to stop a machine token before it expires.
 

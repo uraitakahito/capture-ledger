@@ -39,6 +39,7 @@ import { createReplayBundleSigner } from "../replay-bundle/sign.js";
 import { writeReplayBundle } from "../replay-bundle/write.js";
 import { createTsCompile } from "../config/ts-compile.js";
 import { claudeBudgetUsd, createClaude } from "../config/claude.js";
+import { authzdeskEnvProblems, createAuthzdesk } from "../config/authzdesk.js";
 import { derivationStoreOf } from "../derivations/store.js";
 import { registerSearchRoutes } from "./search.js";
 import { registerChangeRoutes } from "./changes.js";
@@ -142,17 +143,27 @@ const start = async (options: ServerOptions): Promise<void> => {
   // 機械のトークンの scope で、届いてよい route を絞る (CAPTURE-450)。route より先に掛ける
   registerScopeGate(app, resolveIdentity);
   registerRoutes(app, { db, fga, s3, resolveIdentity });
-  registerMeRoute(app, { fga, resolveIdentity });
+  // robots.txt の例外の権限を訊く先 (CAPTURE-509)。宛先か鍵が無ければ、例外のエンドポイントは 503 で断る
+  // (OpenFGA の admin には戻らない)。API は起こす —— 例外のほかは authzdesk に依らない
+  const authzdesk = createAuthzdesk();
+  const authzdeskProblems = authzdeskEnvProblems();
+  if (authzdeskProblems.length > 0) {
+    logger.warn(
+      { problems: authzdeskProblems },
+      "authzdesk is not configured — robots exemption endpoints answer 503 (authzUnconfigured)",
+    );
+  }
+  registerMeRoute(app, { fga, authzdesk, resolveIdentity });
   // 型の検査のクライアント (ts-compile-service を host の loopback で)。クロールと capture scripts のエンドポイントの両方が使う
   const tsCompile = createTsCompile();
   // 何が走るかを、**頼む前に**訊けるエンドポイント。webhook の設定が無い配備でも出す ——
   // 登録済みの capture scripts が無いことは、クロールを始められるかどうかとは別の問いなので。
   registerScriptsRoute(app, { db, fga, resolveIdentity, ...(tsCompile && { tsCompile }) });
   // robots.txt の例外 (`046`)。表を読み書きするだけなので、webhook の無い配備でも出す。名乗りの経路を渡すのは、
-  // ヘッダの経路では登録と取り消しを断るため (そこでは主体が申告なので、admin の検査が申告で満たせる)
+  // ヘッダの経路では登録と取り消しを断るため (そこでは主体が申告なので、編集の権限の検査が申告で満たせる)
   registerRobotsExemptionsRoute(app, {
     db,
-    fga,
+    authzdesk,
     resolveIdentity,
     identityMode: identity.mode,
     now: () => new Date(),
