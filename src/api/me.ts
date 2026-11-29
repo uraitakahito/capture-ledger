@@ -18,19 +18,69 @@
  *
  * クロールのエンドポイントと違い、webhook が無くても出す。名前と組織は、どの配備でも名乗りの
  * 食い違いを調べる手がかりになる。
+ *
+ * ## robots.txt の例外の権限 (`robotsExemptions`。CAPTURE-509)
+ *
+ * 名乗りの組織ごとに、例外を見られるか (`view`) と登録・取り消しできるか (`edit`)。例外のエンドポイント
+ * (`api/robots-exemptions.ts`) と同じ問い (`can_view`・`can_edit` を `webcapture/<組織>/robots-exemptions` に) を、
+ * authzdesk に 1 度の一括で訊く。画面が、押せないボタンを先に隠すため。
+ *
+ * 判定できなければ、権限が無いとは言わずに `{ state: "unavailable" | "overloaded" | "unconfigured" }` だけを返す
+ * (組織の 1 つでも項目の誤りなら unavailable)。それでも `/api/me` は 200 —— ほかの欄は authzdesk に依らない。
+ * 書き込みは機械の主体とヘッダの経路を route が先に断るので、ここで `edit: true` でも、その者は登録できない。
  */
 import type { FastifyInstance } from "fastify";
 import type { OpenFgaClient } from "@openfga/sdk";
-import type { IdentityResolver } from "./identity.js";
+import type { Identity, IdentityResolver } from "./identity.js";
 import { maySubmit, unauthorized } from "./authorization.js";
+import {
+  robotsExemptionsArea,
+  userSubjectOf,
+  type Authzdesk,
+  type AuthzRelation,
+} from "../authz/authzdesk.js";
 
 export interface MeRouteDeps {
   fga: OpenFgaClient;
+  /** robots.txt の例外の権限を訊く先 (`config/authzdesk.ts`)。 */
+  authzdesk: Authzdesk;
   resolveIdentity: IdentityResolver;
 }
 
+type RobotsExemptionsAccess =
+  | { state: "ok"; organizations: Record<string, { view: boolean; edit: boolean }> }
+  | { state: "unavailable" | "overloaded" | "unconfigured" };
+
+const RELATIONS = ["can_view", "can_edit"] as const satisfies readonly AuthzRelation[];
+
+/** 名乗りの組織ごとの、例外の閲覧と編集。組織が無ければ訊かずに空。 */
+const robotsExemptionsAccess = async (
+  authzdesk: Authzdesk,
+  identity: Identity,
+): Promise<RobotsExemptionsAccess> => {
+  if (identity.organizations.length === 0) return { state: "ok", organizations: {} };
+  const subject = userSubjectOf(identity);
+  const answer = await authzdesk.checkBatch(
+    identity.organizations.flatMap((org) =>
+      RELATIONS.map((relation) => ({ subject, relation, area: robotsExemptionsArea(org) })),
+    ),
+  );
+  if (answer.state !== "ok") return { state: answer.state };
+  if (answer.items.some((item) => item.kind === "error")) return { state: "unavailable" };
+  const allowed = (index: number) => answer.items[index]?.kind === "allowed";
+  return {
+    state: "ok",
+    organizations: Object.fromEntries(
+      identity.organizations.map((org, index) => [
+        org,
+        { view: allowed(index * 2), edit: allowed(index * 2 + 1) },
+      ]),
+    ),
+  };
+};
+
 export const registerMeRoute = (app: FastifyInstance, deps: MeRouteDeps): void => {
-  const { fga, resolveIdentity } = deps;
+  const { fga, authzdesk, resolveIdentity } = deps;
 
   app.get("/api/me", async (request, reply) => {
     const identity = await resolveIdentity(request);
@@ -43,6 +93,7 @@ export const registerMeRoute = (app: FastifyInstance, deps: MeRouteDeps): void =
       name: identity.name ?? null,
       client: identity.client ?? null,
       machine: identity.machine === true,
+      robotsExemptions: await robotsExemptionsAccess(authzdesk, identity),
     });
   });
 };

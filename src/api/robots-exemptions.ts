@@ -4,35 +4,48 @@
  *
  * | エンドポイント | 誰が | 返すもの |
  * | --- | --- | --- |
- * | `GET /api/robots-exemptions` | 名乗りの組織のうち、始めてよい (`can_submit`) 組織の者 | その組織の行 (効いている・切れた・取り消した) と、行ごとの 24 時間で外した枚数 |
- * | `POST /api/robots-exemptions` | 本文の `orgId` の admin (人だけ) | 登録した行 (201) |
- * | `POST /api/robots-exemptions/:id/revoke` | その行の組織の admin (人だけ) | 取り消した行 (200) |
+ * | `GET /api/robots-exemptions` | 名乗りの組織のうち、authzdesk が閲覧 (`can_view`) を許した組織の者 | その組織の行 (効いている・切れた・取り消した) と、行ごとの 24 時間で外した枚数 |
+ * | `POST /api/robots-exemptions` | 本文の `orgId` が名乗りの組織にあり、authzdesk がその組織の編集 (`can_edit`) を許した者 (人だけ) | 登録した行 (201) |
+ * | `POST /api/robots-exemptions/:id/revoke` | その行の組織が名乗りの組織にあり、authzdesk がその組織の編集 (`can_edit`) を許した者 (人だけ) | 取り消した行 (200) |
  *
  * 取り消しも POST にする (capture-workbench の中継の書き込みは POST だけ。`api/schedules.ts` と同じ)。
  *
- * ## 登録と取り消しは、人の admin だけ
+ * ## 権限は authzdesk が決める (CAPTURE-509)
  *
- * 行は「robots.txt が断っていても撮る」を許す。だから `can_submit` (始めてよい者) より狭く、組織の関係 `admin` を
- * 直に訊く (`isOrganizationAdmin`。保存された tuple だけで決まる)。さらに 2 つを、admin を訊く前に断る。
+ * 閲覧と編集は、権限管理のサービス authzdesk (`authz/authzdesk.ts`) に、区分 `webcapture/<組織>/robots-exemptions`
+ * について訊く。主体は確かめた身元の `user:idp/<sub>`。付けるのは authzdesk の側 (区分の `viewer`・`editor`、
+ * 組の `manager`)。**OpenFGA の関係 `admin` は、もう例外の編集を許さない** (クロールを始める `can_submit` などには
+ * 今も効く)。クロールが例外を使うか (`exemptions/eligibility.ts` の `can_submit`) は変えていない。
  *
- *   - **機械の主体** (client credentials のトークン): 例外を足すのは人の判断で、道具に任せない。狭い scope
- *     (`crawl.start`) は門 (`api/scope.ts`) が先に断り、ここは広い scope の機械を断る
- *   - **ヘッダで名乗る経路** (`CAPTURE_LEDGER_DEV_IDENTITY=1`): 主体そのものが呼び手の申告で、そのポートに届く者は
- *     admin の主体を名乗れる。admin の検査が申告で満たせてしまう。名乗りの経路は `server.ts` が deps で渡す
+ * 訊く前に、手前の門を順に通す。どれも authzdesk に訊かずに断る:
+ *
+ *   1. 名乗り (401)
+ *   2. 書き込みだけ: **機械の主体** (403。client credentials のトークン): 例外を足すのは人の判断で、道具に
+ *      任せない。狭い scope (`crawl.start`) は門 (`api/scope.ts`) が先に断り、ここは広い scope の機械を断る
+ *   3. 書き込みだけ: **ヘッダで名乗る経路** (403。`CAPTURE_LEDGER_DEV_IDENTITY=1`): 主体そのものが呼び手の申告で、
+ *      そのポートに届く者は編集を許された主体を名乗れる。検査が申告で満たせてしまう。名乗りの経路は `server.ts` が
+ *      deps で渡す
+ *   4. **組織が名乗りの組織にあるか** (IdP の組の門): 登録は 403、取り消しは 404 (下の「在ることを漏らさない」)。
+ *      一覧は名乗りの組織だけを訊く
  *
  * 断りの 403 は、訳を決まった句で返す (名乗りは通っているので、何が足りないかを言ってよい。画面が句を訳す)。
  *
+ * ## 判定できなかった時は 503
+ *
+ * authzdesk が答えない・混んでいる・設定が無い時は、許さない (403) とも、見てよい組織が無い (200 の空) とも
+ * 違う答えにする: 503 で、本文の `code` が `authzUnavailable`・`authzOverloaded` (`Retry-After: 1`)・
+ * `authzUnconfigured`。一覧は、組織の 1 つでも項目の誤りなら 503 (見えない組織を黙って落とさない)。
+ *
  * ## 在ることを漏らさない
  *
- * 取り消しで、呼び手の名乗りの組織に無い行は 404 (無い行と同じ答え)。自分の組織の行で admin でない時だけ 403。
+ * 取り消しで、呼び手の名乗りの組織に無い行は 404 (無い行と同じ答え)。自分の組織の行で編集を許されていない時だけ 403。
  *
  * ## 本文の検査
  *
  * schema は欄の型と知らない鍵だけを見て、`required` を書かない (`CRAWL_BODY_SCHEMA` と同じ訳: schema の検査は
- * 名乗りより先に走るので、書くと名乗らない `{}` が 401 でなく 400 になる)。中身は名乗りと admin を見た後に
+ * 名乗りより先に走るので、書くと名乗らない `{}` が 401 でなく 400 になる)。中身は名乗りと編集の権限を見た後に
  * `checkExemption` が見て、欄の名前と訳を返す。
  */
-import type { OpenFgaClient } from "@openfga/sdk";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Kysely } from "kysely";
 
@@ -47,14 +60,21 @@ import {
 } from "../exemptions/store.js";
 import { checkExemption, type ExemptionRequest } from "../exemptions/validate.js";
 import { createChildLogger } from "../logger.js";
-import { isOrganizationAdmin, submittableOrganizations, unauthorized } from "./authorization.js";
+import {
+  robotsExemptionsArea,
+  userSubjectOf,
+  type Authzdesk,
+  type AuthzUndecided,
+} from "../authz/authzdesk.js";
+import { unauthorized } from "./authorization.js";
 import type { Identity, IdentityResolver } from "./identity.js";
 
 const log = createChildLogger({ module: "api" });
 
 export interface RobotsExemptionsRouteDeps {
   db: Kysely<Database>;
-  fga: OpenFgaClient;
+  /** 閲覧と編集を訊く先。設定の無い配備では、訊かずに `unconfigured` と答える物 (`config/authzdesk.ts`)。 */
+  authzdesk: Authzdesk;
   resolveIdentity: IdentityResolver;
   /** どの名乗り方で起きたか (`selectIdentity` の `mode`)。ヘッダの経路では、登録と取り消しを断る。 */
   identityMode: "jwt" | "header" | "deny";
@@ -68,7 +88,24 @@ interface CreateBody extends ExemptionRequest {
 /** 断りの句。capture-workbench が訳す鍵にするので、字を変える時は向こうの訳の表と揃える。 */
 const MACHINE = { error: "machine identities cannot manage robots exemptions" } as const;
 const HEADER = { error: "robots exemptions are not available with header identities" } as const;
-const NOT_ADMIN = { error: "not an organization admin" } as const;
+/**
+ * 編集を許されていない (本文の `orgId` が名乗りの組織に無い時も同じ句)。CAPTURE-509 で `not an organization admin` から
+ * 替えた。**capture-workbench の訳の表も、この句に直すこと** (向こうは旧い句を鍵にしている)。
+ */
+const NO_EDIT = { error: "no permission to edit robots exemptions" } as const;
+
+/** authzdesk が判定できなかった時の 503 の本文。`code` で、許さない (403) と分けて読める。 */
+const UNDECIDED = {
+  unavailable: { error: "authorization service unavailable", code: "authzUnavailable" },
+  overloaded: { error: "authorization service overloaded", code: "authzOverloaded" },
+  unconfigured: { error: "authorization service is not configured", code: "authzUnconfigured" },
+} as const;
+
+/** 判定できなかったことを 503 で返す。混んでいる時だけ、少し待てば通りうるので `Retry-After` を付ける。 */
+const undecided = (reply: FastifyReply, { state }: AuthzUndecided): FastifyReply => {
+  if (state === "overloaded") void reply.header("retry-after", "1");
+  return reply.code(503).send(UNDECIDED[state]);
+};
 
 /** 行 1 つの答え。一覧・登録・取り消しで同じ形にする。 */
 const answerOf = (row: ExemptionRow, now: Date) => ({
@@ -96,11 +133,11 @@ export const registerRobotsExemptionsRoute = (
   app: FastifyInstance,
   deps: RobotsExemptionsRouteDeps,
 ): void => {
-  const { db, fga, resolveIdentity, identityMode } = deps;
+  const { db, authzdesk, resolveIdentity, identityMode } = deps;
 
   /**
    * 書き込みの手前の 3 つ: 名乗り (401)・機械の主体 (403)・ヘッダの経路 (403)。通らなければ答えを送って null を返す。
-   * admin は、組織が決まってから呼ぶ側が訊く (登録は本文の組織、取り消しは行の組織)。
+   * 編集の権限は、組織が決まってから呼ぶ側が訊く (登録は本文の組織、取り消しは行の組織)。
    */
   const human = async (request: FastifyRequest, reply: FastifyReply): Promise<Identity | null> => {
     const identity = await resolveIdentity(request);
@@ -119,13 +156,54 @@ export const registerRobotsExemptionsRoute = (
     return identity;
   };
 
-  /** 呼び手が始めてよい組織の行だけ。そういう組織が無ければ 200 の空 (`GET /api/schedules` と同じ答え方)。 */
+  /**
+   * その組織の例外の編集 (`can_edit`) を訊き、許されなければ答え (403 か 503) を送って false を返す。
+   * 組織が名乗りの組織にあることは、呼ぶ側が先に見ておく (IdP の組の門)。
+   */
+  const mayEdit = async (identity: Identity, orgId: string, reply: FastifyReply) => {
+    const answer = await authzdesk.check({
+      subject: userSubjectOf(identity),
+      relation: "can_edit",
+      area: robotsExemptionsArea(orgId),
+    });
+    if (answer.state !== "ok") {
+      await undecided(reply, answer);
+      return false;
+    }
+    if (answer.item.kind !== "allowed") {
+      // 1 件の道は項目の誤りを返さない (`authz/authzdesk.ts`)。在っても許さない
+      await reply.code(403).send(NO_EDIT);
+      return false;
+    }
+    return true;
+  };
+
+  /**
+   * 呼び手が閲覧を許された組織の行だけ。そういう組織が無ければ 200 の空 (`GET /api/schedules` と同じ答え方)。
+   * 判定できなければ 503 (空と区別する)。
+   */
   app.get("/api/robots-exemptions", async (request, reply) => {
     const identity = await resolveIdentity(request);
     if (!identity) return unauthorized(reply);
 
+    const subject = userSubjectOf(identity);
+    const answer = await authzdesk.checkBatch(
+      identity.organizations.map((org) => ({
+        subject,
+        relation: "can_view" as const,
+        area: robotsExemptionsArea(org),
+      })),
+    );
+    if (answer.state !== "ok") return undecided(reply, answer);
+    if (answer.items.some((item) => item.kind === "error")) {
+      return undecided(reply, { state: "unavailable" });
+    }
+    const viewable = identity.organizations.filter(
+      (_, index) => answer.items[index]?.kind === "allowed",
+    );
+
     const now = deps.now();
-    const rows = await listExemptions(db, await submittableOrganizations(fga, identity), now);
+    const rows = await listExemptions(db, viewable, now);
     return reply.code(200).send({
       // `usedLast24h` は、この行で 24 時間の内に robots.txt を外した頁の数 (`daily_limit` と比べる数。外して撮りに行き、
       // 撮れなかった頁も含む)。一覧だけが持つ
@@ -159,12 +237,10 @@ export const registerRobotsExemptionsRoute = (
       const identity = await human(request, reply);
       if (identity === null) return reply;
 
-      // 組織は本文で名指させる (名乗りの 1 つ目に頼らない)。名乗りに無い組織は、admin を訊かずに同じ句で断る
+      // 組織は本文で名指させる (名乗りの 1 つ目に頼らない)。名乗りに無い組織は、authzdesk に訊かずに同じ句で断る
       const { orgId = "", ...fields } = request.body;
-      if (!identity.organizations.includes(orgId)) return reply.code(403).send(NOT_ADMIN);
-      if (!(await isOrganizationAdmin(fga, identity.subject, orgId))) {
-        return reply.code(403).send(NOT_ADMIN);
-      }
+      if (!identity.organizations.includes(orgId)) return reply.code(403).send(NO_EDIT);
+      if (!(await mayEdit(identity, orgId, reply))) return reply;
 
       const now = deps.now();
       const checked = checkExemption(fields, now);
@@ -232,9 +308,7 @@ export const registerRobotsExemptionsRoute = (
       if (current === undefined || !identity.organizations.includes(current.orgId)) {
         return notFound();
       }
-      if (!(await isOrganizationAdmin(fga, identity.subject, current.orgId))) {
-        return reply.code(403).send(NOT_ADMIN);
-      }
+      if (!(await mayEdit(identity, current.orgId, reply))) return reply;
 
       const now = deps.now();
       const revoked = await revokeExemption(

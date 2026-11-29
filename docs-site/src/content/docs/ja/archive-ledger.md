@@ -641,6 +641,12 @@ curl -s -H "authorization: Bearer $TOKEN" http://127.0.0.1:7070/api/me
 404 にせず、`canSubmit: false` と答える。`name`・`client`・`machine` は、クロールの行に残るのと同じ物
 （[誰が・どこから始めたかを残す](#誰がどこから始めたかを残す)）。
 
+`robotsExemptions` は、名乗りの組織ごとに、authzdesk が [robots.txt の例外](#robotstxt-の例外)を見る（`view`）・
+編集する（`edit`）のを許しているか。例外のエンドポイントと同じ問いを、1 度の一括で訊く:
+`{"state":"ok","organizations":{"acme":{"view":true,"edit":false}}}`。authzdesk が判定できなければ
+`{"state":"unavailable"}`（か `"overloaded"`・`"unconfigured"`）だけになり、`/api/me` は 200 のまま答える。機械の主体と
+ヘッダの経路は、`edit` が何であっても書き込みのエンドポイントが断る。
+
 ### 誰が・どこから始めたかを残す
 
 `POST /api/crawls` は、始めた主体（`requested_by`。認可に使う ID）のほかに、読むための写しを 3 つ行に残す。
@@ -723,7 +729,7 @@ curl http://localhost:7070/api/crawls/9072b625-…
 1 ページが相手には数十本のバーストに見える。2000ms はそれを踏まえた値で、robots.txt の
 `Crawl-delay` が長ければそちらが勝つ —— 相手が言っている値をこちらの都合で縮めない。
 
-robots.txt が断ったページは見送る。組織の admin が登録した[例外の行](#robotstxt-の例外)に当たるページだけは
+robots.txt が断ったページは見送る。組織に登録した[例外の行](#robotstxt-の例外)に当たるページだけは
 撮るが、そのときも robots.txt は読み、`Crawl-delay` は効き、外したページの在るホストの間隔は 2000ms より
 詰めない。行ごとに、24 時間と 1 クロールの枚数の上限がある。
 
@@ -1075,7 +1081,7 @@ WACZ は `can_view` で絞りますが、失敗した取り込みには WACZ が
 
 ## robots.txt の例外
 
-クロールは robots.txt に従います（[相手に負荷をかけないために](#相手に負荷をかけないために)）。それでも撮る必要のあるページ —— 公開の投稿を証拠として残す、など —— のために、組織の admin が「このホストのこの path の型は、robots.txt が断っていても撮る」を、理由・期限・名乗る User-Agent と一緒に登録できます。行は [`robots_exemptions`](/capture-ledger/ja/databases/robots-exemptions/) に残ります。
+クロールは robots.txt に従います（[相手に負荷をかけないために](#相手に負荷をかけないために)）。それでも撮る必要のあるページ —— 公開の投稿を証拠として残す、など —— のために、その組織の例外の編集を許された者（authzdesk が決めます。[誰が登録できるか](#誰が登録できるか)）が「このホストのこの path の型は、robots.txt が断っていても撮る」を、理由・期限・名乗る User-Agent と一緒に登録できます。行は [`robots_exemptions`](/capture-ledger/ja/databases/robots-exemptions/) に残ります。
 
 :::note[v0.117.0 から、行がクロールに効きます]
 v0.116.0 が入れたのは表と API だけでした。v0.117.0 から、capture-ledger は段を起こすたびに効く行を引き、flow の引数 `robots_exemptions` で渡します（[クロールへの効き方](#クロールへの効き方)）。robots.txt と path の型で判じるのは capture-scheduler の flow なので、**例外を判じる版の capture-scheduler が要ります**。入力を持たない古い flow は引数を黙って捨て、行を登録していても、今までどおり robots.txt に従います。
@@ -1172,36 +1178,52 @@ curl -X POST -H "Authorization: Bearer $TOKEN" http://127.0.0.1:7070/api/robots-
 
 行は `id`（字）・`orgId`・`host`・`pathPattern`・`scope`・`appliesTo`・`userAgent`・`reason`・`dailyLimit`・`linkLimit`・`createdBy`・`createdByName`・`createdAt`・`expiresAt`・`revokedAt`・`revokedBy`・`revokedByName`・`state` を持ちます。`state` は `active`（効いている）・`expired`（期限が過ぎた）・`revoked`（取り消した）のどれかです。一覧の行だけが `usedLast24h` を持ちます。24 時間の内に、その行で robots.txt を外したページの数で、`dailyLimit` と比べる数です（外して撮りに行き、撮れなかったページも含みます）。
 
-| 答え | いつ                                                                                                                                                      |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 401  | 名乗りが無い                                                                                                                                              |
-| 403  | 登録・取り消しを、機械の主体が頼んだ／ヘッダで名乗る経路で頼んだ／その組織の admin でない者が頼んだ（訳は下の句）                                         |
-| 400  | 本文の中身が駄目。`{ "error": "<訳>", "field": "<欄の名前>" }` で、最初に見つけた 1 つを返す。知らない鍵も 400                                            |
-| 404  | 取り消しで、行が無い。呼び手の名乗りの組織に無い行も同じ答え（在ることを漏らしません）                                                                    |
-| 409  | 登録が、効いている行と重なる（同じ path の型。答えに行の `id`）／名乗りが違う（答えに今の `userAgent`）。取り消しで、もう取り消してある／期限が過ぎている |
+| 答え | いつ                                                                                                                                                        |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401  | 名乗りが無い                                                                                                                                                |
+| 403  | 登録・取り消しを、機械の主体が頼んだ／ヘッダで名乗る経路で頼んだ／authzdesk がその組織の例外の編集を許していない者が頼んだ（訳は下の句）                    |
+| 400  | 本文の中身が駄目。`{ "error": "<訳>", "field": "<欄の名前>" }` で、最初に見つけた 1 つを返す。知らない鍵も 400                                              |
+| 404  | 取り消しで、行が無い。呼び手の名乗りの組織に無い行も同じ答え（在ることを漏らしません）                                                                      |
+| 503  | authzdesk が判定できなかった（下）。403 とも空の一覧とも違う: `code` が `authzUnavailable`・`authzOverloaded`（`Retry-After: 1` 付き）・`authzUnconfigured` |
+| 409  | 登録が、効いている行と重なる（同じ path の型。答えに行の `id`）／名乗りが違う（答えに今の `userAgent`）。取り消しで、もう取り消してある／期限が過ぎている   |
 
 403 の `error` は決まった句です。
 
-| 句                                                           | 意味                                                                              |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| `not an organization admin`                                  | その組織の admin でない（本文の `orgId` が名乗りの組織に無い時も同じ句）          |
-| `machine identities cannot manage robots exemptions`         | 機械の主体（client credentials のトークン）は登録・取り消しができない             |
-| `robots exemptions are not available with header identities` | ヘッダで名乗る経路（`CAPTURE_LEDGER_DEV_IDENTITY=1`）では登録・取り消しができない |
+| 句                                                           | 意味                                                                                                                                                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no permission to edit robots exemptions`                    | authzdesk が、その組織の例外の編集を許していない（本文の `orgId` が名乗りの組織に無い時も同じ句）。v0.121.0 までは `not an organization admin` だった。capture-workbench の訳の表も合わせる |
+| `machine identities cannot manage robots exemptions`         | 機械の主体（client credentials のトークン）は登録・取り消しができない                                                                                                                       |
+| `robots exemptions are not available with header identities` | ヘッダで名乗る経路（`CAPTURE_LEDGER_DEV_IDENTITY=1`）では登録・取り消しができない                                                                                                           |
 
 ### 誰が登録できるか
 
-- **読む**（`GET`）のは、名乗りの組織のうち、クロールを始めてよい（`can_submit`）組織の者です。その組織の行だけが返り、そういう組織が無ければ空の一覧が返ります。
-- **登録と取り消し**は、その組織の **admin** で、人だけです。`can_submit` より狭く、OpenFGA に保存した関係 `admin` を直に訊きます（所属の申告は一緒に渡しません）。
+例外を見る・編集する権限は、OpenFGA ではなく、権限管理のサービス **authzdesk**（別の repo）が決めます（CAPTURE-509）。capture-ledger は使い手 `webcapture` として、区分 `webcapture/<組織>/robots-exemptions` について、主体 `user:idp/<sub>`（確かめたトークンの `sub`）で訊きます。送るのは主体・関係・区分だけで、呼び手の所属の申告は渡しません。
 
-admin は、次の命令で付けます。
+- **読む**（`GET`）のは、名乗りの組織のうち、authzdesk がその区分の `can_view` を許した組織の者です。名乗りの組織を 1 度の一括で訊き、許された組織の行だけが返ります。そういう組織が無ければ空の一覧が返ります。
+- **登録と取り消し**は、authzdesk がその組織の区分の `can_edit` を許した者で、人だけです。authzdesk に訊く前に、組織が名乗りの組織にあること（IdP の組の門）を見て、機械の主体とヘッダの経路を断ります。
 
-```sh
-pnpm run fga:grant admin <user> <org>
-```
+authzdesk の側では、`can_view` は区分の `viewer`・`editor` と組の `manager`、`can_edit` は区分の `editor` と組の `manager` が持ちます。付けるのは authzdesk の側（登録の命令と API）で、`fga:grant` ではありません。
 
-`<user>` は呼び出し元の主体（JWT ならトークンの `sub`）です。admin は `can_submit` も持つので、付けるとその人はその組織のクロールも始められます。
+:::caution[OpenFGA の `admin` は、もう例外の編集を許しません]
+v0.121.0 までは、登録と取り消しは OpenFGA の組織の関係 `admin`（`pnpm run fga:grant admin <user> <org>` で付ける）を、読むのは `can_submit` を訊いていました。このエンドポイントは、どちらももう訊きません。`admin` はほかでは今も効きます —— `can_submit` を含むので、admin はその組織のクロールを今も始められます。クロールが渡された例外を使えるかも、今までどおり `can_submit` で決まります（[クロールへの効き方](#クロールへの効き方)）。
+:::
 
-機械の主体とヘッダの経路を断るのは、次の訳です。例外を足すのは人の判断で、道具に任せません（AI の担当の狭い scope は、[scope の門](/capture-ledger/ja/development-environment/)が先に断ります）。ヘッダの経路では主体そのものが呼び手の申告なので、admin の主体を名乗れば検査が通ってしまいます。手元で登録を試す時は、JWT の経路（Floci）で名乗ります。
+authzdesk が判定できない時 —— 2 秒の内に答えない・503（`errors.unavailable`・`errors.overloaded`）を返す・capture-ledger の鍵を断る・一括の項目の 1 つが誤りで返る —— は、403 でも空の一覧でもなく 503 で答えます。
+
+| `code`              | いつ                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------- |
+| `authzUnavailable`  | authzdesk が答えない・OpenFGA に届かない・思わない答えを返した（鍵の誤りもここ。記録に残す） |
+| `authzOverloaded`   | authzdesk が混んでいる（`errors.overloaded`）。答えに `Retry-After: 1` を付ける              |
+| `authzUnconfigured` | `CAPTURE_LEDGER_AUTHZDESK_URL` か `CAPTURE_LEDGER_AUTHZDESK_KEY` が無い                      |
+
+| 変数                           | 中身                                                                                                                 |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `CAPTURE_LEDGER_AUTHZDESK_URL` | authzdesk の宛先（dev は `http://127.0.0.1:8805`。authzdesk は Host が `127.0.0.1`・`localhost` の要求だけを受ける） |
+| `CAPTURE_LEDGER_AUTHZDESK_KEY` | 使い手 `webcapture` の鍵（authzdesk の `key issue webcapture` が出す）。秘密: `.env` にだけ書き、commit しない       |
+
+**2 つで 1 組です。** どちらかが無くても API は起き（起動の記録がそう言います）、例外のエンドポイントは 503 `authzUnconfigured` で答えます —— OpenFGA の `admin` には戻りません。
+
+機械の主体とヘッダの経路を断るのは、次の訳です。例外を足すのは人の判断で、道具に任せません（AI の担当の狭い scope は、[scope の門](/capture-ledger/ja/development-environment/)が先に断ります）。ヘッダの経路では主体そのものが呼び手の申告なので、編集を許された者の主体を名乗れば検査が通ってしまいます。手元で登録を試す時は、JWT の経路（Floci）で名乗ります。
 
 ## 全文検索
 

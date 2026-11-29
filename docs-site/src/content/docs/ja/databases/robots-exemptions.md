@@ -1,9 +1,9 @@
 ---
 title: robots_exemptions
-description: robots.txt の例外。組織の admin が、ホストと path の型ごとに「robots.txt が断っていても撮る」を理由・期限・名乗る User-Agent と一緒に登録する。
+description: robots.txt の例外。authzdesk がその組織の例外の編集を許した者が、ホストと path の型ごとに「robots.txt が断っていても撮る」を理由・期限・名乗る User-Agent と一緒に登録する。
 ---
 
-**robots.txt の例外が 1 行です。** 組織の admin が「このホストのこの path の型は、robots.txt が断っていても撮る」を登録します（`046`）。登録・取り消しの手続きと、誰が登録できるかは [robots.txt の例外](/capture-ledger/ja/archive-ledger/#robotstxt-の例外)に書きました。
+**robots.txt の例外が 1 行です。** authzdesk がその組織の例外の編集（`webcapture/<組織>/robots-exemptions` の `can_edit`）を許した者が「このホストのこの path の型は、robots.txt が断っていても撮る」を登録します（`046`）。登録・取り消しの手続きと、誰が登録できるかは [robots.txt の例外](/capture-ledger/ja/archive-ledger/#robotstxt-の例外)に書きました。
 
 クロールは、段を起こすたびに、その段に効く行をこの表から引いて flow へ渡します（`047`・`src/exemptions/dispatch.ts`）。どのクロールに・どの行が当たるかは[クロールへの効き方](/capture-ledger/ja/archive-ledger/#クロールへの効き方)に書きました。
 
@@ -14,7 +14,7 @@ description: robots.txt の例外。組織の admin が、ホストと path の�
 | 列                                            | 中身                                                                                                                   |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `id`                                          | 連番（bigserial）。API は字で返す                                                                                      |
-| `org_id`                                      | 登録の本文で名指した組織。その組織の admin だけが登録できる                                                            |
+| `org_id`                                      | 登録の本文で名指した組織。authzdesk がその組織の区分の `can_edit` を許した者だけが登録できる                           |
 | `host`                                        | `url.host` の形（小文字・punycode・既定でないポートは残る）。`crawl_pages.host` と同じ語彙。wildcard は持たない        |
 | `path_pattern`                                | robots.txt と同じ書き方の path の型（`*` と末尾の `$`）。既定は `/`（ホストの全て）                                    |
 | `scope`                                       | `seeds`（起点だけ）か `links`（辿ったリンクも）。CHECK                                                                 |

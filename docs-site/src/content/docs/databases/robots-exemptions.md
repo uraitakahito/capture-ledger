@@ -1,9 +1,9 @@
 ---
 title: robots_exemptions
-description: Exemptions from robots.txt. An organization admin registers, per host and path pattern, "capture this even where robots.txt disallows it", with a reason, an expiry and the User-Agent to announce.
+description: Exemptions from robots.txt. Someone authzdesk lets edit the organization's exemptions registers, per host and path pattern, "capture this even where robots.txt disallows it", with a reason, an expiry and the User-Agent to announce.
 ---
 
-**One row is one exemption from robots.txt.** An organization admin registers "capture this path pattern on this host even where robots.txt disallows it" (`046`). How to register and revoke, and who may, is in [Exemptions from robots.txt](/capture-ledger/archive-ledger/#exemptions-from-robotstxt).
+**One row is one exemption from robots.txt.** Someone authzdesk lets edit the organization's exemptions (`can_edit` on `webcapture/<org>/robots-exemptions`) registers "capture this path pattern on this host even where robots.txt disallows it" (`046`). How to register and revoke, and who may, is in [Exemptions from robots.txt](/capture-ledger/archive-ledger/#exemptions-from-robotstxt).
 
 Each time a crawl starts a level, it looks up the rows in effect for that level in this table and hands them to the flow (`047`, `src/exemptions/dispatch.ts`). Which rows apply to which crawl is in [How rows reach a crawl](/capture-ledger/archive-ledger/#how-rows-reach-a-crawl).
 
@@ -14,7 +14,7 @@ Each time a crawl starts a level, it looks up the rows in effect for that level 
 | Column                                        | What it holds                                                                                                                                                  |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`                                          | A serial number (bigserial). The API returns it as a string                                                                                                    |
-| `org_id`                                      | The organization named in the request body. Only an admin of that organization can register                                                                    |
+| `org_id`                                      | The organization named in the request body. Only someone authzdesk gives `can_edit` on that organization's area can register                                   |
 | `host`                                        | The `url.host` form (lower case, punycode, a non-default port kept); the same vocabulary as `crawl_pages.host`. No wildcards                                   |
 | `path_pattern`                                | A path pattern written the way robots.txt writes one (`*` and a trailing `$`). Defaults to `/` (the whole host)                                                |
 | `scope`                                       | `seeds` (seeds only) or `links` (followed links too). CHECK                                                                                                    |

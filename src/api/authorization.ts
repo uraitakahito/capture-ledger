@@ -32,8 +32,7 @@ export const unauthorized = (reply: FastifyReply): FastifyReply =>
 
 /**
  * 名乗りの組織のうち、取り込みを始めてよい (`can_submit`) 組織。`maySubmit` の検査そのもので、**写しではない** ——
- * `maySubmit` はこれが空でないかを見る。組織ごとの物 (robots.txt の例外の一覧) は、ここで残った組織だけを引く。
- * contextual tuple を送らない訳は、下の `maySubmit` の注。
+ * `maySubmit` はこれが空でないかを見る。contextual tuple を送らない訳は、下の `maySubmit` の注。
  */
 export const submittableOrganizations = async (
   fga: OpenFgaClient,
@@ -81,26 +80,6 @@ export const submittableOrganizations = async (
  */
 export const maySubmit = async (fga: OpenFgaClient, identity: Identity): Promise<boolean> =>
   (await submittableOrganizations(fga, identity)).length > 0;
-
-/**
- * この主体が、その組織の admin か。robots.txt の例外の登録と取り消しが訊く (`api/robots-exemptions.ts`)。
- *
- * 関係 `admin` を**直に**訊く (`can_submit` は submitter も通すので使わない)。`maySubmit` と同じく
- * **contextual tuple を送らない** —— 判断材料は保存された tuple だけ。組織は呼び手が本文で名指すので、
- * 所属の申告を一緒に渡すと「言った者に訊く」形になる。付けるのは `pnpm run fga:grant admin <主体> <組織>`。
- */
-export const isOrganizationAdmin = async (
-  fga: OpenFgaClient,
-  subject: string,
-  orgId: string,
-): Promise<boolean> => {
-  const { allowed } = await fga.check(
-    { user: `user:${subject}`, relation: "admin", object: `organization:${orgId}` },
-    // 取り消しが即座に効くべき側。外した admin に、例外を登録させない。
-    { consistency: ConsistencyPreference.HigherConsistency },
-  );
-  return allowed === true;
-};
 
 /**
  * 機械（M2M のトークン）の組織。**トークンには載らない**（Cognito の client credentials の

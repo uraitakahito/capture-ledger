@@ -230,7 +230,12 @@ capture-scheduler の `windmill:bootstrap` がほかの行と一緒に渡し（c
 Claude に直し方を訊くエンドポイント（`POST /api/crawls/:id/inline/:name/fix`）には、Anthropic の Console の API の鍵も
 要ります（`CAPTURE_LEDGER_ANTHROPIC_API_KEY`）。`.env` にだけ書き、commit しません。SDK が自分で読む
 `ANTHROPIC_API_KEY` は読みません。鍵があって ts-compile の宛先が無いと API は起動で止まるので、`dev:up` で
-起こします（`dev:up` を使わないなら、宛先も書く）。`pnpm run fix:eval` は、決めた見本（型の誤りのある TS）を本物の
+起こします（`dev:up` を使わないなら、宛先も書く）。
+
+[robots.txt の例外](/capture-ledger/ja/archive-ledger/#誰が登録できるか)を誰が見て・編集してよいかは、**authzdesk**（別の repo。dev では
+host の `127.0.0.1:8805` で動く）に訊きます。宛先を `CAPTURE_LEDGER_AUTHZDESK_URL` に、使い手 `webcapture` の鍵（authzdesk の
+`key issue webcapture` が出す）を `CAPTURE_LEDGER_AUTHZDESK_KEY` に書きます。鍵は `.env` にだけ書き、commit しません。
+どちらかが無くても API は起き、例外のエンドポイントは 503（`authzUnconfigured`）で答えます。`pnpm run fix:eval` は、決めた見本（型の誤りのある TS）を本物の
 ts-compile-service と Claude で直させて測ります。**お金が掛かります**（見本ごとと合計の費用を出します）。
 CI では走りません。`pnpm run change:eval` は、前回からの変化の要約を見本の差分（作った文と首相官邸の数行）で
 測ります（Claude を 2 回。同じくお金が掛かり、CI では走りません）。
@@ -437,7 +442,7 @@ route を scope で絞ります（`src/api/scope.ts`。人のトークンとヘ�
 機械の token は、`crawl` か `crawl.start` を頼んで取ります。どちらも持たない token は、`GET` でも 403 です。行を締める `POST /api/crawls/:id/failed` は、クロールを止める route ではない
 （flow は走り続ける）ので、`ai` には開きません。[robots.txt の例外](/capture-ledger/ja/archive-ledger/#robotstxt-の例外)の登録と取り消し
 （`POST /api/robots-exemptions`・`POST /api/robots-exemptions/:id/revoke`）も `ai` には開きません。広い scope（`crawl`）の機械の token は門を通りますが、
-route が機械の主体を 403 で断ります（登録と取り消しは、人の admin だけ）。
+route が機械の主体を 403 で断ります（登録と取り消しは、authzdesk が編集を許した人だけ）。
 
 **止め方は 3 段です。** Cognito には、機械の token を期限の前に止める手段がありません。
 

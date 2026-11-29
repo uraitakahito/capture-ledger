@@ -725,6 +725,12 @@ A crawl route's 404 cannot tell "not allowed" from "no such route". This one ans
 `canSubmit: false` instead of 404. `name`, `client` and `machine` are the same values a crawl row
 keeps ([Recording who started it, and from where](#recording-who-started-it-and-from-where)).
 
+`robotsExemptions` says, per organization of the caller, whether authzdesk lets them view (`view`) and edit
+(`edit`) [exemptions from robots.txt](#exemptions-from-robotstxt) — the same questions the exemption routes ask, in one batch:
+`{"state":"ok","organizations":{"acme":{"view":true,"edit":false}}}`. When authzdesk cannot decide, it is only
+`{"state":"unavailable"}` (or `"overloaded"`, `"unconfigured"`) and `/api/me` still answers 200. Machine identities
+and the header path are refused by the write routes whatever `edit` says.
+
 ### Recording who started it, and from where
 
 Besides the subject that started it (`requested_by`, the ID used for authorization), `POST /api/crawls`
@@ -818,7 +824,7 @@ a burst of dozens from the far side. 2000 ms is chosen against that, and a
 not ours to shorten.
 
 A page robots.txt disallows is skipped. Only a page that matches an
-[exemption row](#exemptions-from-robotstxt) registered by an organization admin is captured anyway, and
+[exemption row](#exemptions-from-robotstxt) registered for the organization is captured anyway, and
 even then robots.txt is read, `Crawl-delay` holds, and the delay on a host with an exempted page never
 goes below 2000 ms. Each row has a limit per 24 hours and per crawl.
 
@@ -1205,7 +1211,7 @@ nothing can be taken out of it afterwards.
 
 ## Exemptions from robots.txt
 
-Crawls obey robots.txt ([Not overloading the other end](#not-overloading-the-other-end)). For pages that still have to be captured — keeping a public post as evidence, say — an organization admin can register "capture this path pattern on this host even where robots.txt disallows it", with a reason, an expiry and the User-Agent to announce. The rows live in [`robots_exemptions`](/capture-ledger/databases/robots-exemptions/).
+Crawls obey robots.txt ([Not overloading the other end](#not-overloading-the-other-end)). For pages that still have to be captured — keeping a public post as evidence, say — someone the organization lets edit exemptions (decided by authzdesk; see [Who may register](#who-may-register)) can register "capture this path pattern on this host even where robots.txt disallows it", with a reason, an expiry and the User-Agent to announce. The rows live in [`robots_exemptions`](/capture-ledger/databases/robots-exemptions/).
 
 :::note[From v0.117.0, rows take effect on crawls]
 v0.116.0 added the table and the API only. From v0.117.0, capture-ledger looks up the rows in effect each time it starts a level and hands them to the flow as the `robots_exemptions` argument ([How rows reach a crawl](#how-rows-reach-a-crawl)). The flow in capture-scheduler is what judges a page against robots.txt and the path pattern, so **this needs a capture-scheduler version that judges exemptions**. An older flow has no such input and drops the argument silently: rows may be registered, and crawls still obey robots.txt as before.
@@ -1305,33 +1311,49 @@ A row carries `id` (a string), `orgId`, `host`, `pathPattern`, `scope`, `applies
 | Answer | When                                                                                                                                                                                                                         |
 | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 401    | No identity                                                                                                                                                                                                                  |
-| 403    | Registering or revoking was asked by a machine identity, over the header identity path, or by someone who is not an admin of that organization (the phrases are below)                                                       |
+| 403    | Registering or revoking was asked by a machine identity, over the header identity path, or by someone authzdesk does not let edit that organization's exemptions (the phrases are below)                                     |
 | 400    | The body is wrong. `{ "error": "<why>", "field": "<field name>" }` names the first problem found. An unknown key is a 400 too                                                                                                |
 | 404    | Revoking a row that does not exist. A row outside the caller's organizations gets the same answer (its existence is not revealed)                                                                                            |
+| 503    | authzdesk could not decide (below). Not the same as 403 or as an empty list: `code` is `authzUnavailable`, `authzOverloaded` (with `Retry-After: 1`) or `authzUnconfigured`                                                  |
 | 409    | Registering overlaps a row in effect (same path pattern; the answer carries that row's `id`) or uses a different User-Agent (the answer carries the current `userAgent`). Revoking a row already revoked, or already expired |
 
 The `error` of a 403 is a fixed phrase.
 
-| Phrase                                                       | Meaning                                                                                                              |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| `not an organization admin`                                  | Not an admin of that organization (the same phrase when the body's `orgId` is not one of the caller's organizations) |
-| `machine identities cannot manage robots exemptions`         | A machine identity (a client credentials token) cannot register or revoke                                            |
-| `robots exemptions are not available with header identities` | Registering and revoking are not available over the header identity path (`CAPTURE_LEDGER_DEV_IDENTITY=1`)           |
+| Phrase                                                       | Meaning                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `no permission to edit robots exemptions`                    | authzdesk does not let the caller edit that organization's exemptions (the same phrase when the body's `orgId` is not one of the caller's organizations). Up to v0.121.0 this was `not an organization admin`; capture-workbench's translation table has to follow |
+| `machine identities cannot manage robots exemptions`         | A machine identity (a client credentials token) cannot register or revoke                                                                                                                                                                                          |
+| `robots exemptions are not available with header identities` | Registering and revoking are not available over the header identity path (`CAPTURE_LEDGER_DEV_IDENTITY=1`)                                                                                                                                                         |
 
 ### Who may register
 
-- **Reading** (`GET`) is for callers with `can_submit` (may start crawls) in one of their organizations. Only those organizations' rows come back; with no such organization the list is empty.
-- **Registering and revoking** is for an **admin** of that organization, and for people only. This is narrower than `can_submit`: the relation `admin` stored in OpenFGA is asked directly (the caller's claimed membership is not passed along).
+Who may view and edit exemptions is decided by **authzdesk**, the permission service (a separate repository), not by OpenFGA (CAPTURE-509). capture-ledger asks it as the app `webcapture`, about the area `webcapture/<org>/robots-exemptions`, with the subject `user:idp/<sub>` (the verified token's `sub`). It sends only the subject, the relation and the area — never the caller's claimed membership.
 
-Grant admin with:
+- **Reading** (`GET`) is for callers that authzdesk gives `can_view` on the area of one of their organizations. All of the caller's organizations are asked in one batch; only the allowed organizations' rows come back, and with none the list is empty.
+- **Registering and revoking** is for people that authzdesk gives `can_edit` on the area of that organization. Before authzdesk is asked, the organization must be one of the caller's organizations (the IdP group gate), and machine identities and the header path are refused.
 
-```sh
-pnpm run fga:grant admin <user> <org>
-```
+On authzdesk, `can_view` goes to the area's `viewer` and `editor` and to the tenant's `manager`; `can_edit` goes to the area's `editor` and to the tenant's `manager`. Grant them on authzdesk (its registration commands and API), not with `fga:grant`.
 
-`<user>` is the caller's subject (with a JWT, the token's `sub`). An admin also has `can_submit`, so granting it lets that person start the organization's crawls too.
+:::caution[OpenFGA's `admin` no longer grants exemption editing]
+Up to v0.121.0, registering and revoking asked OpenFGA's relation `admin` on the organization (granted with `pnpm run fga:grant admin <user> <org>`), and reading asked `can_submit`. Neither is asked by these routes any more. `admin` still matters elsewhere — it includes `can_submit`, so an admin may still start the organization's crawls — and whether a crawl may use the exemptions it is given is still decided by `can_submit` ([How rows reach a crawl](#how-rows-reach-a-crawl)).
+:::
 
-Machine identities and the header path are refused for these reasons. Adding an exemption is a person's decision and is not left to a tool (the narrow scope of an AI agent is refused earlier, by [the scope gate](/capture-ledger/development-environment/)). On the header path the subject itself is the caller's claim, so naming an admin's subject would pass the check. To try registering locally, use the JWT path (Floci).
+When authzdesk cannot decide — it does not answer within 2 seconds, it answers 503 (`errors.unavailable`, `errors.overloaded`), it rejects capture-ledger's key, or one item of the batch comes back as an error — the routes answer 503, never 403 or an empty list:
+
+| `code`              | When                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `authzUnavailable`  | authzdesk did not answer, could not reach OpenFGA, or answered unexpectedly (a bad key is logged here) |
+| `authzOverloaded`   | authzdesk is busy (`errors.overloaded`). The answer carries `Retry-After: 1`                           |
+| `authzUnconfigured` | `CAPTURE_LEDGER_AUTHZDESK_URL` or `CAPTURE_LEDGER_AUTHZDESK_KEY` is not set                            |
+
+| Variable                       | Meaning                                                                                                     |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `CAPTURE_LEDGER_AUTHZDESK_URL` | authzdesk's address (`http://127.0.0.1:8805` in dev; authzdesk accepts only a `127.0.0.1`/`localhost` Host) |
+| `CAPTURE_LEDGER_AUTHZDESK_KEY` | The app key of `webcapture` (authzdesk's `key issue webcapture`). Secret: `.env` only, never committed      |
+
+**The two go together.** With either missing, the API still starts (and says so in its log), and the exemption routes answer 503 `authzUnconfigured` — they do not fall back to OpenFGA's `admin`.
+
+Machine identities and the header path are refused for these reasons. Adding an exemption is a person's decision and is not left to a tool (the narrow scope of an AI agent is refused earlier, by [the scope gate](/capture-ledger/development-environment/)). On the header path the subject itself is the caller's claim, so naming the subject of someone who may edit would pass the check. To try registering locally, use the JWT path (Floci).
 
 ## Full-text search
 

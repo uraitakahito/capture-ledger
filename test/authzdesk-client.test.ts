@@ -41,7 +41,7 @@ const answering = (status: number, body: unknown) => {
   return calls;
 };
 
-const failing = (err: unknown) => {
+const failing = (err: Error) => {
   const calls: Call[] = [];
   vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
     calls.push({ url, init });
@@ -57,7 +57,9 @@ const hanging = () => {
     (_url: string, init: RequestInit) =>
       new Promise((_resolve, reject) => {
         init.signal?.addEventListener("abort", () => {
-          reject(init.signal?.reason ?? new Error("aborted"));
+          // AbortSignal.timeout の reason は DOMException (TimeoutError)。Error でなければ包む
+          const reason: unknown = init.signal?.reason;
+          reject(reason instanceof Error ? reason : new Error("aborted", { cause: reason }));
         });
       }),
   );
@@ -140,7 +142,7 @@ describe("check (POST /api/check)", () => {
     },
   );
 
-  it("届かない (口が閉じている) は判定できなかった", async () => {
+  it("届かない (ポートが閉じている) は判定できなかった", async () => {
     failing(new TypeError("fetch failed", { cause: new Error("connect ECONNREFUSED") }));
     expect(await client().check(EDIT_ACME)).toEqual({ state: "unavailable" });
   });
