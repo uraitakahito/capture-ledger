@@ -28,6 +28,7 @@ jobs:
   # ここで呼ぶのは `openapi:diff` のほう。sync を通してから比べると、ずれを自分で直して
   # しまって必ず緑になる (実際にその形で書いて、反証したら素通りした)。
   contract-sync:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: Contract sync check
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -84,6 +85,7 @@ jobs:
         run: pnpm run check:store-name
 
   check:
+    # main の ruleset の必須の check (CAPTURE-522)。name が無いので job の id の check が名。id か name を変える時は ruleset も替える
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -287,6 +289,7 @@ jobs:
   # Floci (と、その先の Cognito) が形を変えても緑のまま —— それを見るのはここだけ。
   # image は docker-compose.yml の idp と同じ digest にする (amd64 も同じ index に在る)。
   idp:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: Floci のトークンを確かめる
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -328,6 +331,7 @@ jobs:
   # (check job の Install OpenFGA CLI は amd64 の v0.7.19 なので、ここでは使えない)。版と checksum は authzdesk の ci.yml と同じ。
   # authzdesk は Host が 127.0.0.1・localhost の要求だけを受けるので、runner から 127.0.0.1 に出したポートで訊く。
   authzdesk:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: authzdesk に当てる
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
@@ -397,6 +401,7 @@ jobs:
   # 手本は wacz-validator の image.yml。建てる物が無いと、腐っても誰も気づかない
   # (scripts/prod-smoke.sh はそれで壊れたまま残り、消した)。
   image:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: The image builds and starts
     runs-on: ubuntu-latest
     timeout-minutes: 10
