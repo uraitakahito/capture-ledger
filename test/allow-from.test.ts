@@ -54,12 +54,20 @@ describe("parseAllowFrom", () => {
     expect(isAllowedPeer(allow, "10.0.0.6")).toBe(false);
   });
 
-  it.each(["192.168.64.0/33", "192.168.64/22", "gateway", "192.168.64.0/22/1", "10.0.0.1/x"])(
-    "書き誤り %s は起動で落とす",
-    (raw) => {
-      expect(() => parseAllowFrom(raw)).toThrow(/CAPTURE_LEDGER_API_ALLOW_FROM/);
-    },
-  );
+  it.each([
+    "192.168.64.0/33",
+    "192.168.64/22",
+    "gateway",
+    "192.168.64.0/22/1",
+    "10.0.0.1/x",
+    // 末尾の切れた貼り付け。数に直すと /0 になり、全てを通してしまう
+    "192.168.64.0/",
+    "192.168.64.0/ 22",
+    "192.168.64.0/0x16",
+    "192.168.64.0/1e1",
+  ])("書き誤り %s は起動で落とす", (raw) => {
+    expect(() => parseAllowFrom(raw)).toThrow(/CAPTURE_LEDGER_API_ALLOW_FROM/);
+  });
 });
 
 describe("guardPeers", () => {

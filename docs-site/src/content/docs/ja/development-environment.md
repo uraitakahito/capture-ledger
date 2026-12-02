@@ -274,7 +274,8 @@ Chromium は 2 台とも **headless** です。描画を見たいときは、ロ
 
 イメージは全てのアドレスで待ちます（`ENV CAPTURE_LEDGER_API_HOST=0.0.0.0`）。container の中の `127.0.0.1` は container 自身の
 loopback で、publish したポートからは届かないからです。誰が届くかは publish で決めます —— `-p 127.0.0.1:7070:7070` なら host の
-loopback だけです。
+loopback だけです。起動ログは「どこからでも受ける」と warn を出しますが、container の中からは publish が見えないためです。
+中でも絞るなら、`CAPTURE_LEDGER_API_ALLOW_FROM` に container のネットワークを書きます。
 
 `dev:up` はこのイメージを使いません。API を host で動かすからです。取り込みの経路は、`pnpm run dev:up` と
 capture-scheduler の `pnpm run smoke`・`pnpm run test:e2e` で確かめます。

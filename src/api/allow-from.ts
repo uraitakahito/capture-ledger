@@ -49,12 +49,19 @@ export const parseAllowFrom = (raw: string | undefined): AllowFrom | undefined =
   for (const range of ranges) {
     const [address = "", prefixText, ...rest] = range.split("/");
     const kind = family(address);
-    const prefix = prefixText === undefined ? undefined : Number(prefixText);
+    // **数字だけを数として読む。** `Number("")` は 0 なので、末尾の切れた `192.168.64.0/` が
+    // `/0` (全ての番地) として通り、warn も消えてしまう。` 22`・`0x16`・`1e1` も同じ。
+    const prefix =
+      prefixText === undefined
+        ? undefined
+        : /^\d{1,3}$/.test(prefixText)
+          ? Number(prefixText)
+          : NaN;
     const max = kind === "ipv4" ? 32 : 128;
     if (
       kind === undefined ||
       rest.length > 0 ||
-      (prefix !== undefined && (!Number.isInteger(prefix) || prefix < 0 || prefix > max))
+      (prefix !== undefined && (Number.isNaN(prefix) || prefix > max))
     ) {
       throw new Error(
         `CAPTURE_LEDGER_API_ALLOW_FROM: "${range}" is not an address or a CIDR range (e.g. 192.168.64.0/22)`,
