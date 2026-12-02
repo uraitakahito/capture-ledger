@@ -73,18 +73,6 @@ allowBuilds:
 # 1 件ごとに、なぜ越えられないかと、外す条件を書く。
 auditConfig:
   ignoreGhsas:
-    # minimatch: globparts の増幅による DoS。修正は 11.0.1 (2026-10-27) からで、10 系・5 系には無い。
-    # 残る要求元は、openapi-typescript 7.13 の下の @redocly/openapi-core 1.34 ("5.1.9" ちょうど) だけ
-    # (eslint・@eslint/config-array は ^11.0.5、@typescript-eslint/typescript-estree は 8.73.0 から
-    # ^11.0.1 を求め、lockfile は 11.0.8。CAPTURE-507 で 2026-12-02 に確かめた)。
-    # @redocly/openapi-core は minimatch を関数として呼ぶ (5 系の CommonJS の形) が、10 系から先は
-    # 関数ではなく名前付きの書き出しの入れ物なので、override で 11 にすると呼んだところで落ちる。
-    # devDependencies の道具 (型の生成) で、本番イメージ (`pnpm install --prod`) には入らない。
-    # 読むパターンも、この repo の設定だけ。
-    # 外す条件: @redocly/openapi-core (か openapi-typescript) が 11.0.1 以上を要求する版を出したとき
-    # (そのとき update で直る)。
-    # 確かめ方: pnpm why minimatch -r
-    - GHSA-g3hv-75wg-m249
     # picomatch: 単一の枝を繰り返す extglob (`+(*)` など) の ReDoS (high)。
     # 勧告の範囲は <= 4.0.7 で 2 系も含み、直った版はまだ無い (2026-11-18 の時点で npm の
     # 最新は 4.0.7。直しの PR は micromatch/picomatch の #265〜#273 で未 merge)。上げる先が
