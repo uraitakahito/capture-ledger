@@ -17,7 +17,8 @@ import {
  * 許可が無くても 404 にせず、`canSubmit: false` として答えること。
  *
  * robots.txt の例外の権限 (`robotsExemptions`) も同じ: authzdesk は言われた答えを返す代役で、見るのは
- * 例外のエンドポイントと同じ問い (`can_view`・`can_edit` を組織の区分に) を 1 度の一括で訊くことと、
+ * 例外のエンドポイントと同じ問い (`can_view`・`can_edit` を組織の区分に) と、authzdesk の区分の画面を開けるかの問い
+ * (`can_manage`。CAPTURE-522) を 1 度の一括で訊くことと、
  * 判定できなかった時に「権限が無い」と言わずにそう言うこと。
  */
 const TOUCHED = "fga に訊いた";
@@ -105,7 +106,17 @@ describe("GET /api/me", () => {
       name: null,
       client: null,
       machine: false,
-      robotsExemptions: { state: "ok", organizations: { acme: { view: false, edit: false } } },
+      robotsExemptions: {
+        state: "ok",
+        organizations: {
+          acme: {
+            view: false,
+            edit: false,
+            manage: false,
+            area: "webcapture/acme/robots-exemptions",
+          },
+        },
+      },
     });
   });
 
@@ -184,11 +195,11 @@ describe("GET /api/me の robotsExemptions (authzdesk)", () => {
       resolveIdentity: () => Promise.resolve(alice),
     });
 
-  it("組織ごとの閲覧と編集を、1 度の一括で訊いて返す", async () => {
+  it("組織ごとの閲覧と編集と管理を、1 度の一括で訊いて返し、区分の名を添える", async () => {
     const { authzdesk, asked } = deskAnswering((questions) => ({
       state: "ok",
       items: questions.map((question) => ({
-        // acme は閲覧も編集も、contoso は閲覧だけ
+        // acme は閲覧も編集も管理も、contoso は閲覧だけ
         kind:
           question.area.includes("/acme/") || question.relation === "can_view"
             ? "allowed"
@@ -200,12 +211,20 @@ describe("GET /api/me の robotsExemptions (authzdesk)", () => {
     expect(res.json()).toMatchObject({
       robotsExemptions: {
         state: "ok",
-        organizations: { acme: { view: true, edit: true }, contoso: { view: true, edit: false } },
+        organizations: {
+          acme: { view: true, edit: true, manage: true, area: "webcapture/acme/robots-exemptions" },
+          contoso: {
+            view: true,
+            edit: false,
+            manage: false,
+            area: "webcapture/contoso/robots-exemptions",
+          },
+        },
       },
     });
     expect(asked).toEqual([
       ["acme", "contoso"].flatMap((org) =>
-        (["can_view", "can_edit"] as const).map((relation) => ({
+        (["can_view", "can_edit", "can_manage"] as const).map((relation) => ({
           subject: "user:idp/alice-sub",
           relation,
           area: `webcapture/${org}/robots-exemptions`,
@@ -235,7 +254,26 @@ describe("GET /api/me の robotsExemptions (authzdesk)", () => {
     expect(res.json()).toMatchObject({ robotsExemptions: { state: "unavailable" } });
   });
 
-  it("機械の主体は authzdesk に訊かず、どの組織も view・edit とも false", async () => {
+  it("管理だけを許された組織は manage: true (閲覧と編集とは別に読む)", async () => {
+    const { authzdesk } = deskAnswering((questions) => ({
+      state: "ok",
+      items: questions.map((question) => ({
+        kind: question.relation === "can_manage" ? "allowed" : "denied",
+      })),
+    }));
+    const res = await asMe(authzdesk);
+    expect(res.json()).toMatchObject({
+      robotsExemptions: {
+        state: "ok",
+        organizations: {
+          acme: { view: false, edit: false, manage: true },
+          contoso: { view: false, edit: false, manage: true },
+        },
+      },
+    });
+  });
+
+  it("機械の主体は authzdesk に訊かず、どの組織も view・edit・manage とも false (区分の名は添える)", async () => {
     const res = await me({
       fga: fga as unknown as MeRouteDeps["fga"],
       authzdesk: untouchable as unknown as Authzdesk,
@@ -251,8 +289,18 @@ describe("GET /api/me の robotsExemptions (authzdesk)", () => {
       robotsExemptions: {
         state: "ok",
         organizations: {
-          acme: { view: false, edit: false },
-          contoso: { view: false, edit: false },
+          acme: {
+            view: false,
+            edit: false,
+            manage: false,
+            area: "webcapture/acme/robots-exemptions",
+          },
+          contoso: {
+            view: false,
+            edit: false,
+            manage: false,
+            area: "webcapture/contoso/robots-exemptions",
+          },
         },
       },
     });

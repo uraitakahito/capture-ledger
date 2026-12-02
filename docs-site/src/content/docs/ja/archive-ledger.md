@@ -642,10 +642,13 @@ curl -s -H "authorization: Bearer $TOKEN" http://127.0.0.1:7070/api/me
 （[誰が・どこから始めたかを残す](#誰がどこから始めたかを残す)）。
 
 `robotsExemptions` は、名乗りの組織ごとに、authzdesk が [robots.txt の例外](#robotstxt-の例外)を見る（`view`）・
-編集する（`edit`）のを許しているか。例外のエンドポイントと同じ問いを、1 度の一括で訊く:
-`{"state":"ok","organizations":{"acme":{"view":true,"edit":false}}}`。authzdesk が判定できなければ
+編集する（`edit`）のを許しているかと、区分を管理する（`manage`。authzdesk の区分の画面 `/area?name=<区分>` が 403 を決めるのと
+同じ `can_manage`。今は組の管理者）か。例外のエンドポイントと同じ問いに `can_manage` を足して、1 度の一括で訊く。`area` は
+authzdesk の区分の名で、いつも載る:
+`{"state":"ok","organizations":{"acme":{"view":true,"edit":false,"manage":false,"area":"webcapture/acme/robots-exemptions"}}}`。
+authzdesk が判定できなければ
 `{"state":"unavailable"}`（か `"overloaded"`・`"unconfigured"`）だけになり、`/api/me` は 200 のまま答える。機械の主体には
-authzdesk に訊かず、どの組織も `{"view":false,"edit":false}`。ヘッダの経路は、`edit` が何であっても書き込みの
+authzdesk に訊かず、どの組織も `view`・`edit`・`manage` とも `false`（`area` は載る）。ヘッダの経路は、`edit` が何であっても書き込みの
 エンドポイントが断る。
 
 ### 誰が・どこから始めたかを残す

@@ -28,6 +28,7 @@ jobs:
   # ここで呼ぶのは `openapi:diff` のほう。sync を通してから比べると、ずれを自分で直して
   # しまって必ず緑になる (実際にその形で書いて、反証したら素通りした)。
   contract-sync:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: Contract sync check
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -84,6 +85,7 @@ jobs:
         run: pnpm run check:store-name
 
   check:
+    # main の ruleset の必須の check (CAPTURE-522)。name が無いので job の id の check が名。id か name を変える時は ruleset も替える
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -287,6 +289,7 @@ jobs:
   # Floci (と、その先の Cognito) が形を変えても緑のまま —— それを見るのはここだけ。
   # image は docker-compose.yml の idp と同じ digest にする (amd64 も同じ index に在る)。
   idp:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: Floci のトークンを確かめる
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -328,13 +331,17 @@ jobs:
   # (check job の Install OpenFGA CLI は amd64 の v0.7.19 なので、ここでは使えない)。版と checksum は authzdesk の ci.yml と同じ。
   # authzdesk は Host が 127.0.0.1・localhost の要求だけを受けるので、runner から 127.0.0.1 に出したポートで訊く。
   authzdesk:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: authzdesk に当てる
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     env:
       FGA_VERSION: 0.8.2
       FGA_SHA256: 53466aa8fa3bcdf00aa118aabb90c81aedc178501169f53df167aac4e4638e3a
-      AUTHZDESK_IMAGE: ghcr.io/uraitakahito/authzdesk:v0.1.0
+      # authzdesk の image と model は版 (tag) でなく中身で留める (CAPTURE-522)。tag を打ち直されても、smoke の相手が
+      # 黙って替わらない。OPENFGA_IMAGE と同じ決まり。版を上げる時は、tag・digest・model の commit の 3 つを一緒に替える
+      # (digest は authzdesk の release の job の log の `v0.1.0: digest:`、commit は `git rev-parse 'v0.1.0^{commit}'`)
+      AUTHZDESK_IMAGE: ghcr.io/uraitakahito/authzdesk:v0.1.0@sha256:ac06a7aecfbbde8a03f91e3fd0168d7105060b488c2fdc9fb0e2bc6d4da4652b
       OPENFGA_IMAGE: openfga/openfga:v1.10.2@sha256:5f53b133cb310f9014c4f85b702ce488b8fbd625933b86de0c54365e9f5e9139
       CAPTURE_LEDGER_AUTHZDESK_URL: http://127.0.0.1:18855
     steps:
@@ -358,7 +365,7 @@ jobs:
           docker run -d --name authzdesk-smoke-openfga --network authzdesk-smoke-net -p 127.0.0.1:18856:8080 \
             "$OPENFGA_IMAGE" run --playground-enabled=false
           for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:18856/healthz && break; sleep 1; done
-          curl -fsSL -o "$RUNNER_TEMP/model.fga" https://raw.githubusercontent.com/uraitakahito/authzdesk/v0.1.0/fga/model.fga
+          curl -fsSL -o "$RUNNER_TEMP/model.fga" "https://raw.githubusercontent.com/uraitakahito/authzdesk/b0186826d3f2865dcdf567de9713d23082c34d41/fga/model.fga" # v0.1.0 の commit
           fga store create --api-url http://127.0.0.1:18856 --name authzdesk-smoke --model "$RUNNER_TEMP/model.fga" \
             > "$RUNNER_TEMP/store.json"
           {
@@ -394,6 +401,7 @@ jobs:
   # 手本は wacz-validator の image.yml。建てる物が無いと、腐っても誰も気づかない
   # (scripts/prod-smoke.sh はそれで壊れたまま残り、消した)。
   image:
+    # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: The image builds and starts
     runs-on: ubuntu-latest
     timeout-minutes: 10
