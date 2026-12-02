@@ -36,6 +36,9 @@ const lowercase = (values: unknown, fields: readonly string[]): void => {
  * （`archive:<id>`。名は大文字小文字を分ける）や保管庫の鍵（`org/<org>/crawls/<id>/…`）にもなる。
  * 大文字で呼ぶと、見てよいアーカイブを 404 で断り、合本を別の鍵に書いていた。route ごとに
  * そろえると足し忘れるので、route より先に 1 度だけ掛ける。
+ *
+ * 一段目でない欄（段の報告の `results[].taskId`）はそろえない。Postgres と、同じ要求の中の照らし合わせにしか
+ * 使わないため。名や鍵に使う uuid の欄を深い所に足すなら、ここを広げる。
  */
 export const registerLowercaseUuids = (app: FastifyInstance): void => {
   app.addHook("preValidation", (request, _reply, done) => {

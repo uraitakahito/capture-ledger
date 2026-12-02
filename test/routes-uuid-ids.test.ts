@@ -170,10 +170,13 @@ describe("uuid の欄", () => {
     expect([...inServer].sort()).toEqual([...Object.keys(WITH_DEPS), "registerPicker"].sort());
   });
 
-  it("server.ts は、uuid を小文字にそろえる hook を route より先に掛ける", () => {
-    const hook = server.indexOf("registerLowercaseUuids(app)");
-    expect(hook).toBeGreaterThan(-1);
-    expect(hook).toBeLessThan(server.indexOf("registerRoutes(app"));
+  it("server.ts は、uuid を小文字にそろえる hook を、どの route の module より先に掛ける", () => {
+    const calls = [...server.matchAll(/\bregister\w+(?=\(app\b)/g)];
+    const hook = calls.find((call) => call[0] === "registerLowercaseUuids");
+    const firstRoute = calls.find((call) => !HOOKS.includes(call[0]));
+    expect(hook).toBeDefined();
+    expect(firstRoute).toBeDefined();
+    expect(hook?.index).toBeLessThan(firstRoute?.index ?? -1);
   });
 
   it("どの route の schema にも format: uuid が無い", () => {
