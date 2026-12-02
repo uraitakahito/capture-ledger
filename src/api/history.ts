@@ -39,6 +39,7 @@ import { createChildLogger } from "../logger.js";
 import { mayViewArchive, viewableArchiveIds } from "./archive-visibility.js";
 import { maySubmit, unauthorized } from "./authorization.js";
 import type { Identity, IdentityResolver } from "./identity.js";
+import { UUID } from "./uuid.js";
 
 const log = createChildLogger({ module: "history" });
 
@@ -62,10 +63,10 @@ const originOf = (row: HistoryRow) =>
       ? { kind: "manual", scheduleId: null, scheduleName: null }
       : { kind: "schedule", scheduleId: row.scheduleId, scheduleName: row.scheduleName };
 
-const UUID = { type: "string", format: "uuid" } as const;
+const UUID_STRING = { type: "string", pattern: UUID } as const;
 const ARCHIVE_PARAMS = {
   type: "object",
-  properties: { id: UUID },
+  properties: { id: UUID_STRING },
   required: ["id"],
 } as const;
 
@@ -215,7 +216,7 @@ export const registerHistoryRoutes = (app: FastifyInstance, deps: HistoryRouteDe
         params: ARCHIVE_PARAMS,
         querystring: {
           type: "object",
-          properties: { since: UUID },
+          properties: { since: UUID_STRING },
           required: ["since"],
           additionalProperties: false,
         },
@@ -245,7 +246,7 @@ export const registerHistoryRoutes = (app: FastifyInstance, deps: HistoryRouteDe
         params: ARCHIVE_PARAMS,
         body: {
           type: "object",
-          properties: { since: UUID },
+          properties: { since: UUID_STRING },
           required: ["since"],
           additionalProperties: false,
         },

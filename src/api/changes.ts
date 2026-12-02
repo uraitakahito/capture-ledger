@@ -19,6 +19,7 @@ import type { ChangeSummary } from "../changes/summarize.js";
 import { viewableArchiveIds } from "./archive-visibility.js";
 import { maySubmit, unauthorized } from "./authorization.js";
 import type { IdentityResolver } from "./identity.js";
+import { UUID } from "./uuid.js";
 
 export interface ChangeRouteDeps {
   fga: OpenFgaClient;
@@ -85,7 +86,7 @@ export const registerChangeRoutes = (app: FastifyInstance, deps: ChangeRouteDeps
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
       },

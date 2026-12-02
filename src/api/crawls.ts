@@ -146,7 +146,7 @@ const PAGES_MAX = 500;
 export const PAGE_ID = "^[0-9]{1,18}$";
 /**
  * BrowserHive の task id。`crawl_pages`・`capture_submissions`・`archives` の `task_id` はどれも uuid (`043`) なので、
- * 段の報告で uuid の形でない値を断る。`format: "uuid"` にしない訳は `uuid.ts`。
+ * 段の報告で uuid の形でない値を断る。`pattern: UUID` にしない訳は `uuid.ts`。
  */
 const TASK_ID = UUID;
 /** 一覧の 1 ページ。`GET /api/archives` と同じ大きさに揃えてある。 */
@@ -753,7 +753,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
       },
@@ -877,7 +877,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         params: {
           type: "object",
           properties: {
-            id: { type: "string", format: "uuid" },
+            id: { type: "string", pattern: UUID },
             name: { type: "string", pattern: "^[a-z][a-z0-9-]*$", maxLength: 57 },
           },
           required: ["id", "name"],
@@ -925,7 +925,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
       },
@@ -985,7 +985,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
         querystring: {
@@ -1042,7 +1042,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         params: {
           type: "object",
           properties: {
-            id: { type: "string", format: "uuid" },
+            id: { type: "string", pattern: UUID },
             page: { type: "string", pattern: PAGE_ID },
           },
           required: ["id", "page"],
@@ -1151,7 +1151,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           params: {
             type: "object",
             properties: {
-              id: { type: "string", format: "uuid" },
+              id: { type: "string", pattern: UUID },
               name: { type: "string", pattern: "^[a-z][a-z0-9-]*$", maxLength: 57 },
             },
             required: ["id", "name"],
@@ -1303,7 +1303,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
       },
@@ -1401,7 +1401,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
       },
@@ -1430,7 +1430,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         params: {
           type: "object",
           properties: {
-            id: { type: "string", format: "uuid" },
+            id: { type: "string", pattern: UUID },
             page: { type: "string", pattern: PAGE_ID },
           },
           required: ["id", "page"],
@@ -1637,7 +1637,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
         body: {
@@ -2430,7 +2430,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
         body: {

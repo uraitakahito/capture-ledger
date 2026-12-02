@@ -56,6 +56,7 @@ import { mayViewArchive } from "./archive-visibility.js";
 import { maySubmit, unauthorized } from "./authorization.js";
 import { PAGE_ID, pageOf, pageRows } from "./crawls.js";
 import type { Identity, IdentityResolver } from "./identity.js";
+import { UUID } from "./uuid.js";
 
 const log = createChildLogger({ module: "api" });
 
@@ -87,7 +88,7 @@ const FAILURE_SCREENSHOT_MAX_BYTES = PICTURE_MAX_BYTES;
 const PAGE_PARAMS = {
   type: "object",
   properties: {
-    id: { type: "string", format: "uuid" },
+    id: { type: "string", pattern: UUID },
     page: { type: "string", pattern: PAGE_ID },
   },
   required: ["id", "page"],
