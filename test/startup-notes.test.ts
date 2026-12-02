@@ -27,6 +27,9 @@ const FOUR_LINES: StartupFacts = {
   identity: { mode: "jwt", issuer: "http://127.0.0.1:4566/us-east-1_example" },
 };
 
+/** 上に、受ける範囲を足した形（CAPTURE-523）。LAN の機械はつないだ所で切られる。 */
+const CONTAINERS_ONLY: StartupFacts = { ...FOUR_LINES, allowFrom: ["192.168.64.0/22"] };
+
 const warnings = (facts: StartupFacts): string[] =>
   startupNotes(facts)
     .filter((note) => note.level === "warn")
@@ -52,8 +55,12 @@ describe("startupNotes", () => {
     );
   });
 
-  it("4 行を貼った形（JWT・0.0.0.0・webhook あり）は warn を出さず、最後の行は ready", () => {
-    expect(warnings(FOUR_LINES)).toEqual([]);
+  it("4 行を貼った形（JWT・0.0.0.0・webhook あり）は、LAN にも開いていることだけを言い、最後の行は ready", () => {
+    expect(warnings(FOUR_LINES)).toEqual([
+      "This API listens on 0.0.0.0:7070 and accepts connections from any address, including other " +
+        "machines on the network. Set CAPTURE_LEDGER_API_ALLOW_FROM to the container network " +
+        "(e.g. 192.168.64.0/22); loopback is always allowed",
+    ]);
     expect(lastLine(FOUR_LINES)?.msg).toBe(
       "Archive API listening on 0.0.0.0:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready",
     );
@@ -97,6 +104,17 @@ describe("startupNotes", () => {
     expect(warnings(headerOnLan)).toContainEqual(
       "The dev header is trusted on 0.0.0.0:7070 — anyone who can reach this port can act as any user. " +
         "Set CAPTURE_LEDGER_API_HOST=127.0.0.1, or keep CAPTURE_LEDGER_OIDC_ISSUER (the picker takes a token)",
+    );
+  });
+
+  it("受ける範囲（CAPTURE_LEDGER_API_ALLOW_FROM）を書けば、warn を出さない（CAPTURE-523）", () => {
+    expect(warnings(CONTAINERS_ONLY)).toEqual([]);
+    expect(lastLine(CONTAINERS_ONLY)?.fields).toMatchObject({ allowFrom: ["192.168.64.0/22"] });
+  });
+
+  it("127.0.0.1 で待つなら、範囲が無くても LAN の warn は出さない", () => {
+    expect(warnings({ ...FOUR_LINES, host: "127.0.0.1" })).not.toContainEqual(
+      expect.stringMatching(/accepts connections from any address/),
     );
   });
 

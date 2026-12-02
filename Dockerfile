@@ -6,7 +6,7 @@
 #   container build -t capture-ledger:latest .
 #
 # Run (the API; it does not capture anything itself — Windmill's flow does):
-#   container run --rm -p 7070:7070 \
+#   container run --rm -p 127.0.0.1:7070:7070 \
 #     -e DATABASE_URL=postgres://capture_ledger:capture_ledger@postgres.capture-ledger:5432/capture_ledger \
 #     capture-ledger:latest
 #
@@ -70,6 +70,11 @@ FROM node:${NODE_VERSION}-bookworm-slim AS runtime
 WORKDIR /app
 
 ENV NODE_ENV=production
+# Inside the container the API must listen on every interface: the code's default
+# (127.0.0.1) is the container's own loopback, which a published port never reaches.
+# Who can reach it from outside is decided by the publish — `-p 127.0.0.1:7070:7070`
+# keeps it on the host's loopback (CAPTURE-523).
+ENV CAPTURE_LEDGER_API_HOST=0.0.0.0
 
 COPY --from=deps /deps/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist

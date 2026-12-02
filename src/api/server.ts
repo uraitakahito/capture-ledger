@@ -20,6 +20,7 @@ import { selectIdentity } from "./identity.js";
 import { registerScopeGate, rememberIdentity } from "./scope-gate.js";
 import { registerLowercaseUuids } from "./uuid.js";
 import { startupNotes, type StartupFacts } from "./startup-notes.js";
+import { guardPeers, parseAllowFrom } from "./allow-from.js";
 import { registerRoutes } from "./routes.js";
 import { registerMeRoute } from "./me.js";
 import { registerScriptsRoute } from "./scripts.js";
@@ -113,6 +114,8 @@ const start = async (options: ServerOptions): Promise<void> => {
     identity.mode === "jwt" ? { mode: "jwt", issuer: identity.issuer } : { mode: identity.mode };
   // 待ち受け。listen の直前ではなくここで決めるのは、picker が「外に出ている」を画面で言うため。
   const listen = { host: optional("CAPTURE_LEDGER_API_HOST", DEFAULT_HOST), port: options.port };
+  // 誰の接続を受けるか。書き誤りはここで落とす —— 待ち受ける前に (`allow-from.ts`)。
+  const allowFrom = parseAllowFrom(process.env["CAPTURE_LEDGER_API_ALLOW_FROM"]);
 
   const app = Fastify({
     logger: false,
@@ -121,6 +124,10 @@ const start = async (options: ServerOptions): Promise<void> => {
     // すると `POST /api/crawls` に効かない設定を渡した呼び出し元が、渡ったつもりの
     // まま 202 を受け取る。頼んだことが無視されたなら、そう言うべき。
     ajv: { customOptions: { removeAdditional: false } },
+  });
+  // 範囲の外の相手は、HTTP を読む前に切る。LAN の機械に開かないため (`allow-from.ts`)。
+  guardPeers(app.server, allowFrom, (peer) => {
+    logger.warn({ peer }, "Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM");
   });
 
   /**
@@ -430,6 +437,7 @@ const start = async (options: ServerOptions): Promise<void> => {
   // 開発用ヘッダの警告もここから出る —— ヘッダが実際に効いているときだけ。
   const notes = startupNotes({
     ...listen,
+    allowFrom: allowFrom?.ranges,
     identity: identityMode,
     devIdentity: process.env["CAPTURE_LEDGER_DEV_IDENTITY"] === "1",
     crawls: dispatch !== undefined,
