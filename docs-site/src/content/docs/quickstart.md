@@ -232,10 +232,11 @@ capture-scheduler: `pnpm run idp:bootstrap` (below) writes it.
 | `CAPTURE_LEDGER_API_HOST=0.0.0.0`                                          | The flow reports each level back to the API, and the report comes **from a container**. A `127.0.0.1` bind never receives it                                                                                   |
 | `CAPTURE_LEDGER_OIDC_ISSUER`<br>`CAPTURE_LEDGER_OIDC_CLIENT_IDS`           | The flow identifies itself with a JWT. The API accepts **either** a JWT **or** the development headers, and these lines make it JWT — the picker then shows a token field in place of the two name fields (§8) |
 
-`0.0.0.0` opens the port to other machines on the network, not only to containers. Add
-`CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22` (the container network) to `.env` as well, and connections from outside
-that range are closed before any HTTP is read (loopback is always allowed). Crawls run without it, but the startup log
-warns.
+`0.0.0.0` opens the port to other machines on the network, not only to containers. So `connect` also copies
+`CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22` (the container network), and connections from outside that range are
+closed before any HTTP is read (loopback is always allowed). Crawls run without it, but the startup log warns. If the
+startup log shows that warning, capture-scheduler's handoff is old: run `pnpm run windmill:bootstrap` there again, then
+`connect` again.
 
 Once `connect` has run, set up the local IdP (identity provider) and restart the API — it reads its
 settings once, at startup. The IdP is [Floci](https://github.com/floci-io/floci), a local stand-in for
