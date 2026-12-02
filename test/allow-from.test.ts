@@ -14,11 +14,11 @@ import { guardPeers, isAllowedPeer, parseAllowFrom } from "../src/api/allow-from
 const CONTAINERS = parseAllowFrom("192.168.64.0/22");
 
 describe("isAllowedPeer", () => {
-  it("許した範囲（コンテナの網）は通す", () => {
+  it("許した範囲（コンテナのネットワーク）は通す", () => {
     expect(isAllowedPeer(CONTAINERS, "192.168.64.2")).toBe(true);
     // gateway がずれても (2026-11-23 の 192.168.65.x)、範囲の中なら通す
     expect(isAllowedPeer(CONTAINERS, "192.168.65.7")).toBe(true);
-    // IPv6 の口で受けた IPv4
+    // IPv6 のソケットで受けた IPv4
     expect(isAllowedPeer(CONTAINERS, "::ffff:192.168.64.2")).toBe(true);
   });
 

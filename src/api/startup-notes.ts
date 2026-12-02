@@ -94,7 +94,7 @@ export const startupNotes = (facts: StartupFacts): Note[] => {
     });
   }
 
-  // ②' 外に出した口を、誰にでも開いていないか。コンテナのために 0.0.0.0 で待つと、同じ LAN の
+  // ②' 外に出したポートを、誰にでも開いていないか。コンテナのために 0.0.0.0 で待つと、同じ LAN の
   //    機械にも届く (CAPTURE-523)。範囲を書けば、その外の接続は切る (`allow-from.ts`)。
   if (!loopback && facts.allowFrom === undefined) {
     notes.push({

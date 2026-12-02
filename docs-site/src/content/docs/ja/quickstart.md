@@ -230,7 +230,7 @@ pnpm run connect   # ../capture-scheduler の行を読み、この repo の .env
 | `CAPTURE_LEDGER_OIDC_ISSUER`<br>`CAPTURE_LEDGER_OIDC_CLIENT_IDS`           | flow は JWT で名乗ります。API が受けるのは JWT か開発用ヘッダの**どちらか一方**で、これを書くと JWT になります —— picker も、名乗りの 2 欄の代わりにトークンの欄を出します（§8） |
 
 `0.0.0.0` は、コンテナだけでなく同じ LAN の機械にも開きます。`.env` に
-`CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22`（コンテナの網）も足すと、その範囲の外からの接続は、HTTP を読む前に切られます
+`CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22`（コンテナのネットワーク）も足すと、その範囲の外からの接続は、HTTP を読む前に切られます
 （loopback はいつも通ります）。無くてもクロールは走りますが、起動ログが warn で言います。
 
 `connect` を打ったら、手元の IdP（Identity Provider —— 身元を証明するサービス）を用意し、API を起こし直します。
