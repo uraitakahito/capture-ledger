@@ -146,7 +146,7 @@ const PAGES_MAX = 500;
 export const PAGE_ID = "^[0-9]{1,18}$";
 /**
  * BrowserHive の task id。`crawl_pages`・`capture_submissions`・`archives` の `task_id` はどれも uuid (`043`) なので、
- * 段の報告で uuid の形でない値を断る。`pattern: UUID` にしない訳は `uuid.ts`。
+ * 段の報告で uuid の形でない値を断る。`format: "uuid"` にしない訳は `uuid.ts`。
  */
 const TASK_ID = UUID;
 /** 一覧の 1 ページ。`GET /api/archives` と同じ大きさに揃えてある。 */
