@@ -16,7 +16,7 @@ import { registerScriptsRoute } from "../src/api/scripts.js";
 import { registerSearchRoutes } from "../src/api/search.js";
 import { registerSinkRoutes } from "../src/api/sink.js";
 import { registerTraceRoutes } from "../src/api/trace.js";
-import { UUID } from "../src/api/uuid.js";
+import { registerLowercaseUuids, UUID } from "../src/api/uuid.js";
 
 /**
  * uuid を受ける欄は、みな `UUID`（`src/api/uuid.ts`）の形で受ける（CAPTURE-514）。
@@ -103,6 +103,15 @@ describe("uuid の欄", () => {
       // GET に添えて作られる HEAD は、同じ schema で本文を返さないので外す
       if (route.method !== "HEAD") routes.push(route);
     });
+    registerLowercaseUuids(app);
+    // 小文字にそろえた後の値を覗く。hook は足した順に走るので、そろえる hook の後ろ。
+    // 検証より前に答えるので、本文の要る route でも本文の誤りで 400 にならない
+    app.addHook("preValidation", async (request, reply) => {
+      if (request.headers["x-probe"] === undefined) return;
+      await reply
+        .code(299)
+        .send({ params: request.params, query: request.query, body: request.body ?? null });
+    });
     for (const register of Object.values(WITH_DEPS)) register(app, deps);
     // 名乗りの画面は登録の時に画面を組むので、張りぼてでなく形の合う値を渡す
     registerPicker(app, {
@@ -129,7 +138,7 @@ describe("uuid の欄", () => {
     );
 
   /** 欄に `value` を入れ、ほかの欄（path と、要る query）は形に合う値で埋めた要求 */
-  const request = ({ route, where, name }: Field, value: string) => {
+  const request = ({ route, where, name }: Field, value: string, probe = false) => {
     const params = (route.schema?.params ?? {}) as Schema;
     const url = route.url.replace(/:([A-Za-z]+)/g, (_, key: string) =>
       where === "params" && key === name
@@ -145,16 +154,29 @@ describe("uuid の欄", () => {
     return app.inject({
       method,
       url: query.size === 0 ? url : `${url}?${query.toString()}`,
-      headers: { "x-capture-ledger-subject": "alice" },
+      headers: { "x-capture-ledger-subject": "alice", ...(probe && { "x-probe": "1" }) },
     });
   };
 
-  // module の一覧を手で書くと、新しい module を足した時に漏れる。server.ts の登録と突き合わせる
+  // module の一覧を手で書くと、新しい module を足した時に漏れる。server.ts の登録と突き合わせる。
+  // 数えるのは `register…(app` の形の呼びだけ。server.ts の登録はみなこの形で、別の形（plugin・
+  // 変数に入れた関数など）で登録する module を足したら、ここも合わせて直す
+  const server = readFileSync(new URL("../src/api/server.ts", import.meta.url), "utf8");
+  const HOOKS = ["registerScopeGate", "registerLowercaseUuids"]; // route でなく hook
+
   it("server.ts が登録する route の module を、みな登録している", () => {
-    const server = readFileSync(new URL("../src/api/server.ts", import.meta.url), "utf8");
     const inServer = new Set(server.match(/\bregister\w+(?=\(app\b)/g));
-    inServer.delete("registerScopeGate"); // route でなく onRequest の hook
+    for (const hook of HOOKS) inServer.delete(hook);
     expect([...inServer].sort()).toEqual([...Object.keys(WITH_DEPS), "registerPicker"].sort());
+  });
+
+  it("server.ts は、uuid を小文字にそろえる hook を、どの route の module より先に掛ける", () => {
+    const calls = [...server.matchAll(/\bregister\w+(?=\(app\b)/g)];
+    const hook = calls.find((call) => call[0] === "registerLowercaseUuids");
+    const firstRoute = calls.find((call) => !HOOKS.includes(call[0]));
+    expect(hook).toBeDefined();
+    expect(firstRoute).toBeDefined();
+    expect(hook?.index).toBeLessThan(firstRoute?.index ?? -1);
   });
 
   it("どの route の schema にも format: uuid が無い", () => {
@@ -195,5 +217,38 @@ describe("uuid の欄", () => {
         `${field.where}/${field.name}`,
       );
     }
+  });
+
+  // OpenFGA の object の名と保管庫の鍵は大文字小文字を分ける。Postgres が返す小文字にそろえる
+  it("大文字の uuid は、どの欄でも小文字になって handler に届く", async () => {
+    const upper = GOOD.toUpperCase();
+    for (const field of uuidFields()) {
+      const res = await request(field, upper, true);
+      const at = `${[field.route.method].flat().join(",")} ${field.route.url} ${field.where}.${field.name}`;
+      expect(res.statusCode, at).toBe(299);
+      const seen = res.json<{ params: Record<string, string>; query: Record<string, string> }>();
+      const values = field.where === "params" ? seen.params : seen.query;
+      expect(values[field.name], at).toBe(GOOD);
+    }
+  });
+
+  it("本文の uuid の欄も小文字にそろえる", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: `/api/archives/${GOOD.toUpperCase()}/changes/summary`,
+      headers: { "x-capture-ledger-subject": "alice", "x-probe": "1" },
+      payload: { since: GOOD.toUpperCase() },
+    });
+    expect(res.statusCode).toBe(299);
+    expect(res.json()).toMatchObject({ params: { id: GOOD }, body: { since: GOOD } });
+  });
+
+  it("uuid の形で受けない欄は、大文字のまま", async () => {
+    const named = await app.inject({
+      method: "GET",
+      url: "/api/capture-scripts/ABC/versions",
+      headers: { "x-capture-ledger-subject": "alice", "x-probe": "1" },
+    });
+    expect(named.json()).toMatchObject({ params: { id: "ABC" } });
   });
 });
