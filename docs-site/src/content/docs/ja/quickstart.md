@@ -229,6 +229,10 @@ pnpm run connect   # ../capture-scheduler の行を読み、この repo の .env
 | `CAPTURE_LEDGER_API_HOST=0.0.0.0`                                          | flow は段ごとの結果を API に報告し、その報告は**コンテナから**来ます。`127.0.0.1` のままでは届きません                                                                           |
 | `CAPTURE_LEDGER_OIDC_ISSUER`<br>`CAPTURE_LEDGER_OIDC_CLIENT_IDS`           | flow は JWT で名乗ります。API が受けるのは JWT か開発用ヘッダの**どちらか一方**で、これを書くと JWT になります —— picker も、名乗りの 2 欄の代わりにトークンの欄を出します（§8） |
 
+`0.0.0.0` は、コンテナだけでなく同じ LAN の機械にも開きます。`.env` に
+`CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22`（コンテナのネットワーク）も足すと、その範囲の外からの接続は、HTTP を読む前に切られます
+（loopback はいつも通ります）。無くてもクロールは走りますが、起動ログが warn で言います。
+
 `connect` を打ったら、手元の IdP（Identity Provider —— 身元を証明するサービス）を用意し、API を起こし直します。
 設定は起動のときに 1 度だけ読みます。IdP は [Floci](https://github.com/floci-io/floci) で、
 Amazon Cognito の手元の代役です。§3 のスタックがサービス `idp` として動かしています

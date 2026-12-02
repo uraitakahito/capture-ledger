@@ -20,6 +20,8 @@ export interface StartupFacts {
   /** 待ち受けるアドレス (`CAPTURE_LEDGER_API_HOST`)。 */
   host: string;
   port: number;
+  /** 接続を受ける範囲 (`CAPTURE_LEDGER_API_ALLOW_FROM`)。未設定なら `undefined` (誰でも)。 */
+  allowFrom?: string[] | undefined;
   /** `selectIdentity` が選んだ名乗り方。 */
   identity: { mode: "jwt"; issuer: string } | { mode: "header" | "deny" };
   /** `CAPTURE_LEDGER_DEV_IDENTITY=1` が立っているか。JWT の設定では無視される。 */
@@ -92,6 +94,18 @@ export const startupNotes = (facts: StartupFacts): Note[] => {
     });
   }
 
+  // ②' 外に出したポートを、誰にでも開いていないか。コンテナのために 0.0.0.0 で待つと、同じ LAN の
+  //    機械にも届く (CAPTURE-523)。範囲を書けば、その外の接続は切る (`allow-from.ts`)。
+  if (!loopback && facts.allowFrom === undefined) {
+    notes.push({
+      level: "warn",
+      msg:
+        `This API listens on ${host}:${String(port)} and accepts connections from any address, ` +
+        "including other machines on the network. Set CAPTURE_LEDGER_API_ALLOW_FROM to the " +
+        "container network (e.g. 192.168.64.0/22); loopback is always allowed",
+    });
+  }
+
   // ③ コンテナから届くか。段の報告も、受け取り先への PUT も、コンテナから来る。
   const fromContainers = [
     ...(facts.crawls ? ["crawl level reports"] : []),
@@ -130,6 +144,7 @@ export const startupNotes = (facts: StartupFacts): Note[] => {
       port,
       identity: identity.mode,
       ...(identity.mode === "jwt" && { issuer: identity.issuer }),
+      ...(facts.allowFrom !== undefined && { allowFrom: facts.allowFrom }),
       crawls: facts.crawls,
       sink: facts.sink,
       crawlLevelReports: reports,

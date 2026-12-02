@@ -285,6 +285,12 @@ under _Configure…_, and inspect the target.
 `DATABASE_URL`, it has to stop at the message that names the missing variables, which shows the image
 boots into the application.
 
+The image listens on every interface (`ENV CAPTURE_LEDGER_API_HOST=0.0.0.0`): inside a container,
+`127.0.0.1` is the container's own loopback, and a published port never reaches it. Who can reach the
+API is decided by the publish instead — `-p 127.0.0.1:7070:7070` keeps it on the host's loopback. The startup log
+still warns that the API accepts any address, because inside the container it cannot see the publish; to narrow it
+from inside as well, set `CAPTURE_LEDGER_API_ALLOW_FROM` to the container network.
+
 `dev:up` does not use this image, because it runs the API on the host. The path a capture takes is
 proved by `pnpm run dev:up` and capture-scheduler's `pnpm run smoke` and `pnpm run test:e2e`.
 
