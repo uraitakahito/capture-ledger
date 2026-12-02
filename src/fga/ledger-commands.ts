@@ -165,7 +165,9 @@ program
 
 program
   .command("grant")
-  .description(`Give <user> <relation> on <organization> (one of: ${GRANTABLE.join(", ")})`)
+  .description(
+    `Give <relation> to <user> on <organization> (<relation> is one of: ${GRANTABLE.join(", ")})`,
+  )
   .argument("<relation>")
   .argument("<user>")
   .argument("<organization>")

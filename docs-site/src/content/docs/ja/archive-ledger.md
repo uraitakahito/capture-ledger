@@ -1721,7 +1721,7 @@ API が引きます（`src/api/authorization.ts` の `submitterOrganizations`）
 | 型             | 関係                                                     |
 | -------------- | -------------------------------------------------------- |
 | `user`         | —                                                        |
-| `organization` | `member` / `admin`                                       |
+| `organization` | `member` / `admin` / `submitter` / `can_submit`          |
 | `capture_job`  | `owner` / `parent`（組織）/ `member`                     |
 | `archive`      | `parent`（ジョブ）/ `viewer` / `can_view` / `can_delete` |
 

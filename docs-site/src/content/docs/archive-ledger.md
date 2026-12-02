@@ -1894,7 +1894,7 @@ Four types, with ownership flowing downwards: **organization → job → archive
 | Type           | Relations                                             |
 | -------------- | ----------------------------------------------------- |
 | `user`         | —                                                     |
-| `organization` | `member` / `admin`                                    |
+| `organization` | `member` / `admin` / `submitter` / `can_submit`       |
 | `capture_job`  | `owner` / `parent` (organization) / `member`          |
 | `archive`      | `parent` (job) / `viewer` / `can_view` / `can_delete` |
 
