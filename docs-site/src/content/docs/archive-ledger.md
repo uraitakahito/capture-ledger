@@ -726,10 +726,13 @@ A crawl route's 404 cannot tell "not allowed" from "no such route". This one ans
 keeps ([Recording who started it, and from where](#recording-who-started-it-and-from-where)).
 
 `robotsExemptions` says, per organization of the caller, whether authzdesk lets them view (`view`) and edit
-(`edit`) [exemptions from robots.txt](#exemptions-from-robotstxt) — the same questions the exemption routes ask, in one batch:
-`{"state":"ok","organizations":{"acme":{"view":true,"edit":false}}}`. When authzdesk cannot decide, it is only
+(`edit`) [exemptions from robots.txt](#exemptions-from-robotstxt) — the same questions the exemption routes ask — and
+whether they manage the area (`manage`: `can_manage`, which authzdesk's area page `/area?name=<area>` also asks; today
+that is the organization's manager), in one batch. `area` is the authzdesk area name and is always present:
+`{"state":"ok","organizations":{"acme":{"view":true,"edit":false,"manage":false,"area":"webcapture/acme/robots-exemptions"}}}`.
+When authzdesk cannot decide, it is only
 `{"state":"unavailable"}` (or `"overloaded"`, `"unconfigured"`) and `/api/me` still answers 200. For a machine identity
-authzdesk is not asked: every organization is `{"view":false,"edit":false}`. The header path is refused by the write
+authzdesk is not asked: every organization is `view`, `edit` and `manage` all `false` (with its `area`). The header path is refused by the write
 routes whatever `edit` says.
 
 ### Recording who started it, and from where

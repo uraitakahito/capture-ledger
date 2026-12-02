@@ -334,7 +334,10 @@ jobs:
     env:
       FGA_VERSION: 0.8.2
       FGA_SHA256: 53466aa8fa3bcdf00aa118aabb90c81aedc178501169f53df167aac4e4638e3a
-      AUTHZDESK_IMAGE: ghcr.io/uraitakahito/authzdesk:v0.1.0
+      # authzdesk の image と model は版 (tag) でなく中身で留める (CAPTURE-522)。tag を打ち直されても、smoke の相手が
+      # 黙って替わらない。OPENFGA_IMAGE と同じ決まり。版を上げる時は、tag・digest・model の commit の 3 つを一緒に替える
+      # (digest は authzdesk の release の job の log の `v0.1.0: digest:`、commit は `git rev-parse 'v0.1.0^{commit}'`)
+      AUTHZDESK_IMAGE: ghcr.io/uraitakahito/authzdesk:v0.1.0@sha256:ac06a7aecfbbde8a03f91e3fd0168d7105060b488c2fdc9fb0e2bc6d4da4652b
       OPENFGA_IMAGE: openfga/openfga:v1.10.2@sha256:5f53b133cb310f9014c4f85b702ce488b8fbd625933b86de0c54365e9f5e9139
       CAPTURE_LEDGER_AUTHZDESK_URL: http://127.0.0.1:18855
     steps:
@@ -358,7 +361,7 @@ jobs:
           docker run -d --name authzdesk-smoke-openfga --network authzdesk-smoke-net -p 127.0.0.1:18856:8080 \
             "$OPENFGA_IMAGE" run --playground-enabled=false
           for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:18856/healthz && break; sleep 1; done
-          curl -fsSL -o "$RUNNER_TEMP/model.fga" https://raw.githubusercontent.com/uraitakahito/authzdesk/v0.1.0/fga/model.fga
+          curl -fsSL -o "$RUNNER_TEMP/model.fga" "https://raw.githubusercontent.com/uraitakahito/authzdesk/b0186826d3f2865dcdf567de9713d23082c34d41/fga/model.fga" # v0.1.0 の commit
           fga store create --api-url http://127.0.0.1:18856 --name authzdesk-smoke --model "$RUNNER_TEMP/model.fga" \
             > "$RUNNER_TEMP/store.json"
           {

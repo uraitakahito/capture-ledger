@@ -9,11 +9,12 @@
  * 形 (項目の誤りを含む) をクライアントが読めること、違う鍵 (401) を許すと読まないことを見るのは、ここだけ。
  *
  *   1. 組の管理者 (`user:idp/smoke-manager`) の can_edit (`webcapture/acme/robots-exemptions`) → allowed
- *   2. 登録の無い主体の can_edit → denied
- *   3. 一括 [名に使えない区分・管理者の can_view・よその使い手の区分] → [denied・allowed・error (errors.foreignArea)]。
+ *   2. 組の管理者の can_manage → allowed、登録の無い主体の can_manage → denied (`/api/me` の manage。CAPTURE-522)
+ *   3. 登録の無い主体の can_edit → denied
+ *   4. 一括 [名に使えない区分・管理者の can_view・よその使い手の区分] → [denied・allowed・error (errors.foreignArea)]。
  *      1 つ目は送らずに denied、3 つ目は authzdesk が項目の誤りで返す。順が保たれること
- *   4. 閉じたポートを指したクライアント → unavailable
- *   5. 違う鍵 → unavailable (401 を許すとは読まない)
+ *   5. 閉じたポートを指したクライアント → unavailable
+ *   6. 違う鍵 → unavailable (401 を許すとは読まない)
  *
  * 宛先と鍵は API と同じ変数 (`CAPTURE_LEDGER_AUTHZDESK_URL`・`CAPTURE_LEDGER_AUTHZDESK_KEY`) で渡す。authzdesk の側の
  * 登録 (`app add webcapture`・`tenant add webcapture/acme`・`area add webcapture/acme/robots-exemptions`・
@@ -60,6 +61,21 @@ check(
   "組の管理者は can_edit を許される",
   same(managerEdit, { state: "ok", item: { kind: "allowed" } }),
   managerEdit,
+);
+
+// 例外の画面が authzdesk へのリンクを出し分ける問い (`/api/me` の manage。CAPTURE-522)
+const managerManage = await desk.check({ subject: manager, relation: "can_manage", area });
+check(
+  "組の管理者は can_manage を許される",
+  same(managerManage, { state: "ok", item: { kind: "allowed" } }),
+  managerManage,
+);
+
+const strangerManage = await desk.check({ subject: stranger, relation: "can_manage", area });
+check(
+  "登録の無い主体は can_manage を許されない",
+  same(strangerManage, { state: "ok", item: { kind: "denied" } }),
+  strangerManage,
 );
 
 const strangerEdit = await desk.check({ subject: stranger, relation: "can_edit", area });

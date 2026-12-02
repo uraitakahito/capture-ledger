@@ -25,9 +25,14 @@
  * (`api/robots-exemptions.ts`) と同じ問い (`can_view`・`can_edit` を `webcapture/<組織>/robots-exemptions` に) を、
  * authzdesk に 1 度の一括で訊く。画面が、押せないボタンを先に隠すため。
  *
+ * 同じ一括で、区分の `can_manage` も訊く (`manage`。CAPTURE-522)。authzdesk の区分の画面 (`/area?name=<区分>`) を
+ * 開けるか —— あちらは同じ問いで 403 を決める —— で、画面が authzdesk へのリンクを出し分ける。今の authzdesk の
+ * model では `can_manage` は組の管理者 (`manager from tenant`) そのもの。区分の名 (`area`) は判定に依らない字で、
+ * どの組の項にもいつも添える (名の組み立てを画面に写さないため)。
+ *
  * 判定できなければ、権限が無いとは言わずに `{ state: "unavailable" | "overloaded" | "unconfigured" }` だけを返す
  * (組織の 1 つでも項目の誤りなら unavailable)。それでも `/api/me` は 200 —— ほかの欄は authzdesk に依らない。
- * 機械の主体は訊かずに、どの組織も `view: false`・`edit: false` (authzdesk に機械の主体の型が無い)。
+ * 機械の主体は訊かずに、どの組織も `view`・`edit`・`manage` とも false (authzdesk に機械の主体の型が無い)。
  * 書き込みはヘッダの経路を route が先に断るので、ここで `edit: true` でも、その経路では登録できない。
  */
 import type { FastifyInstance } from "fastify";
@@ -49,10 +54,30 @@ export interface MeRouteDeps {
 }
 
 type RobotsExemptionsAccess =
-  | { state: "ok"; organizations: Record<string, { view: boolean; edit: boolean }> }
+  | { state: "ok"; organizations: Record<string, OrganizationAccess> }
   | { state: "unavailable" | "overloaded" | "unconfigured" };
 
-const RELATIONS = ["can_view", "can_edit"] as const satisfies readonly AuthzRelation[];
+/** 組 1 つの答え。`area` は authzdesk の区分の名 (`robotsExemptionsArea`)。 */
+interface OrganizationAccess {
+  view: boolean;
+  edit: boolean;
+  manage: boolean;
+  area: string;
+}
+
+/** 組ごとに訊く関係。答えはこの順に並ぶ。 */
+const RELATIONS = [
+  "can_view",
+  "can_edit",
+  "can_manage",
+] as const satisfies readonly AuthzRelation[];
+
+const nobody = (org: string): OrganizationAccess => ({
+  view: false,
+  edit: false,
+  manage: false,
+  area: robotsExemptionsArea(org),
+});
 
 /** 名乗りの組織ごとの、例外の閲覧と編集。組織が無ければ訊かずに空。 */
 const robotsExemptionsAccess = async (
@@ -63,9 +88,7 @@ const robotsExemptionsAccess = async (
   if (identity.machine === true) {
     return {
       state: "ok",
-      organizations: Object.fromEntries(
-        identity.organizations.map((org) => [org, { view: false, edit: false }]),
-      ),
+      organizations: Object.fromEntries(identity.organizations.map((org) => [org, nobody(org)])),
     };
   }
   if (identity.organizations.length === 0) return { state: "ok", organizations: {} };
@@ -77,13 +100,19 @@ const robotsExemptionsAccess = async (
   );
   if (answer.state !== "ok") return { state: answer.state };
   if (answer.items.some((item) => item.kind === "error")) return { state: "unavailable" };
-  const allowed = (index: number) => answer.items[index]?.kind === "allowed";
+  const allowed = (org: number, relation: number) =>
+    answer.items[org * RELATIONS.length + relation]?.kind === "allowed";
   return {
     state: "ok",
     organizations: Object.fromEntries(
       identity.organizations.map((org, index) => [
         org,
-        { view: allowed(index * 2), edit: allowed(index * 2 + 1) },
+        {
+          ...nobody(org),
+          view: allowed(index, 0),
+          edit: allowed(index, 1),
+          manage: allowed(index, 2),
+        },
       ]),
     ),
   };
