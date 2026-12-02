@@ -35,6 +35,7 @@ import { maySubmit, unauthorized } from "./authorization.js";
 import type { UninspectedArchive } from "../replay-bundle/inspect.js";
 import type { ReplayBundleSigner } from "../replay-bundle/sign.js";
 import { writeReplayBundle } from "../replay-bundle/write.js";
+import { UUID } from "./uuid.js";
 
 export interface ReplayBundleRouteDeps {
   db: Kysely<Database>;
@@ -66,7 +67,7 @@ export const registerReplayBundleRoutes = (
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
         body: {

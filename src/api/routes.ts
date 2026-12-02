@@ -21,6 +21,7 @@ import { CAPTURE_SCRIPTS_STAGE } from "../archive/stage-name.js";
 import { pictureOf, ScreenshotRecordError } from "../archive/stage-screenshots.js";
 import { PICTURE_MAX_BYTES } from "../archive/webp.js";
 import { createChildLogger } from "../logger.js";
+import { UUID } from "./uuid.js";
 
 const log = createChildLogger({ module: "api" });
 
@@ -65,7 +66,7 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
       },
@@ -193,7 +194,7 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
         params: {
           type: "object",
           properties: {
-            id: { type: "string", format: "uuid" },
+            id: { type: "string", pattern: UUID },
             stage: { type: "string", enum: SCREENSHOT_STAGES },
           },
           required: ["id", "stage"],

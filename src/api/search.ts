@@ -21,7 +21,7 @@
  *
  * 検索は必須 (CAPTURE-53)。どちらのエンドポイントも、OpenSearch が答えないときは 503 `search unavailable` を返す。
  * 以前は索引のエンドポイントが 500、検索のエンドポイントは索引が無いと 0 件で返り、どちらも「無い」と「壊れている」を
- * 分けなかった。
+ * 分けなかった。引く物が無い時（絞った先が空・載せ残しが無い）は、OpenSearch に訊かずに答えるので 503 にならない。
  *
  * ## 回とアーカイブで絞る (CAPTURE-514)
  *
@@ -191,7 +191,7 @@ export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps
       schema: {
         params: {
           type: "object",
-          properties: { id: { type: "string", format: "uuid" } },
+          properties: { id: { type: "string", pattern: UUID } },
           required: ["id"],
         },
       },

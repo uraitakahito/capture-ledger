@@ -26,6 +26,7 @@ import type {
 } from "../schedules/store.js";
 import { maySubmit, unauthorized } from "./authorization.js";
 import type { IdentityResolver } from "./identity.js";
+import { UUID } from "./uuid.js";
 
 const log = createChildLogger({ module: "api" });
 
@@ -125,7 +126,7 @@ const answerOf = (
 
 const uuidParams = {
   type: "object",
-  properties: { id: { type: "string", format: "uuid" } },
+  properties: { id: { type: "string", pattern: UUID } },
   required: ["id"],
 } as const;
 
