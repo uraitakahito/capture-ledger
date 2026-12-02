@@ -75,8 +75,15 @@ describe("Capture scripts を読むエンドポイントの認可", () => {
     expect(queries).toEqual([]);
   });
 
-  it.each(ROUTES)(
-    "始められない呼び出し元には、在っても 404 で、SQL を出さない: %s",
+  it("始められない呼び出し元には、一覧は在っても 200 の空で、SQL を出さない（ほかの一覧と同じ。CAPTURE-524）", async () => {
+    const { res, queries } = await get(BASE, { fga: fgaAnswering(false) });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ scripts: [] });
+    expect(queries).toEqual([]);
+  });
+
+  it.each(ROUTES.filter((url) => url !== BASE))(
+    "始められない呼び出し元には、1 つの物は在っても 404 で、SQL を出さない: %s",
     async (url) => {
       const { res, queries } = await get(url, { fga: fgaAnswering(false) });
       expect(res.statusCode).toBe(404);
@@ -406,7 +413,7 @@ describe("POST /api/capture-scripts/check", () => {
     expect(res.json()).toEqual({ error: "ts-compile unreachable" });
   });
 
-  it("名乗りが無ければ 401、始められなければ 404 で、検査しない", async () => {
+  it("名乗りが無ければ 401、始められなければ 404 で、検査しない（検査は一覧と違い、200 の空にしない。CAPTURE-524）", async () => {
     const { asked, tsCompile } = answering({
       ok: true,
       typescript: "6.0.3",

@@ -33,7 +33,10 @@
  * ## 認可
  *
  * 全部 `POST /api/crawls` と同じ `maySubmit` —— **始められる者だけが、何が走るかを見られる。**
- * 許可が無ければ 404 で、クロールのエンドポイントと同じ答え方をする (在ることを漏らさない)。
+ * 許可が無い者には、**何も無い時と同じ答え**を返す (在ることを漏らさない)。名指しの無い一覧 (集まりの頭。
+ * `GET /api/capture-scripts`) は 200 の空で、`/api/crawls`・`/api/schedules`・`/api/archives` と同じ。名指す物と、
+ * その下の一覧・検査・書き込み (版の並び・1 版・受け皿の型・`POST /api/capture-scripts/check`) は 404 で、
+ * `GET /api/crawls/:id` とその下と同じ (CAPTURE-524)。
  */
 import { createHash } from "node:crypto";
 
@@ -69,22 +72,27 @@ interface CheckBody {
 export const registerScriptsRoute = (app: FastifyInstance, deps: ScriptsRouteDeps): void => {
   const { db, fga, resolveIdentity, tsCompile } = deps;
 
-  /** 名乗りが無ければ 401、始められなければ 404 を返して false。 */
-  const allowed = async (request: FastifyRequest, reply: FastifyReply): Promise<boolean> => {
+  /** 名乗りが無ければ 401、始められなければ `refuse` (既定は 404。何も無い時と同じ答え) を返して false。 */
+  const allowed = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+    refuse: (reply: FastifyReply) => FastifyReply = (r) => r.code(404).send({ error: "not found" }),
+  ): Promise<boolean> => {
     const identity = await resolveIdentity(request);
     if (!identity) {
       await unauthorized(reply);
       return false;
     }
     if (!(await maySubmit(fga, identity))) {
-      await reply.code(404).send({ error: "not found" });
+      await refuse(reply);
       return false;
     }
     return true;
   };
 
   app.get("/api/capture-scripts", async (request, reply) => {
-    if (!(await allowed(request, reply))) return reply;
+    // 始められなければ、登録が無い時と同じ 200 の空 (ほかの一覧と同じ)
+    if (!(await allowed(request, reply, (r) => r.code(200).send({ scripts: [] })))) return reply;
 
     // 各 id に 1 行 (サイト用の capture scripts も、既定に入らない物も)。既定で走るのは enabled の物のうち、対象サイトの無い物と起点に合う物
     const scripts = await pickable(db);
