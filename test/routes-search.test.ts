@@ -186,6 +186,198 @@ describe("検索の認可", () => {
   });
 });
 
+describe("検索の絞り（回とアーカイブ）", () => {
+  const CRAWL = "44444444-4444-4444-4444-444444444444";
+  const OTHER = "55555555-5555-5555-5555-555555555555";
+  beforeEach(() => {
+    process.env["CAPTURE_LEDGER_DEV_IDENTITY"] = "1";
+  });
+  afterEach(() => {
+    delete process.env["CAPTURE_LEDGER_DEV_IDENTITY"];
+  });
+
+  /** 索引の張りぼて。渡された問い合わせを残す。返すのは渡された当たり —— 絞りを当てるのは本物の索引の仕事。 */
+  const recordingSearch = (hits: unknown[]) => {
+    const bodies: unknown[] = [];
+    return {
+      bodies,
+      client: {
+        search: (req: { body: unknown }) => {
+          bodies.push(req.body);
+          return Promise.resolve({ body: { hits: { hits } } });
+        },
+        indices: { exists: () => Promise.resolve({ body: true }) },
+      },
+    };
+  };
+  /** 引かれたら落ちる索引。「引かずに返す」を押さえる。 */
+  const untouchableSearch = {
+    search: () => Promise.reject(new Error("OpenSearch に触れた")),
+    indices: { exists: () => Promise.resolve({ body: true }) },
+  };
+  /** `can_view` は MINE だけ、`can_submit` は submit の値。 */
+  const fga = (submit: boolean) => ({
+    ...fakeFga([MINE]),
+    check: () => Promise.resolve({ allowed: submit }),
+  });
+  const filterOf = (body: unknown) =>
+    (body as { query: { bool?: { filter: unknown } } }).query.bool?.filter;
+
+  it("絞りが無ければ、問い合わせは今と同じ（bool も filter も無い）", async () => {
+    const search = recordingSearch([hit(MINE, "mine")]);
+    const app = await build({
+      search: search.client as never,
+      fga: fga(true) as never,
+      archivesOf: () => Promise.reject(new Error("DB に触れた")),
+    });
+    const res = await app.inject({ method: "GET", url: "/api/search?q=x", headers: SUBJECT });
+    expect(res.statusCode).toBe(200);
+    expect((search.bodies[0] as { query: unknown }).query).toEqual({
+      multi_match: { query: "x", fields: ["title^2", "text"] },
+    });
+    await app.close();
+  });
+
+  it("crawlId は、その回のアーカイブの id で索引を絞る", async () => {
+    const search = recordingSearch([hit(MINE, "mine")]);
+    const asked: string[] = [];
+    const app = await build({
+      search: search.client as never,
+      fga: fga(true) as never,
+      archivesOf: (crawlId) => {
+        asked.push(crawlId);
+        return Promise.resolve([MINE, NOT_MINE]);
+      },
+    });
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&crawlId=${CRAWL}`,
+      headers: SUBJECT,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(asked).toEqual([CRAWL]);
+    expect(filterOf(search.bodies[0])).toEqual({ terms: { archiveId: [MINE, NOT_MINE] } });
+    expect(res.json<{ hits: { archiveId: string }[] }>().hits.map((h) => h.archiveId)).toEqual([
+      MINE,
+    ]);
+    await app.close();
+  });
+
+  it("回にアーカイブが無ければ、OpenSearch を引かずに 0 件（空の一覧で全体を返さない）", async () => {
+    const app = await build({
+      search: untouchableSearch as never,
+      fga: fga(true) as never,
+      archivesOf: () => Promise.resolve([]),
+    });
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&crawlId=${CRAWL}`,
+      headers: SUBJECT,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ hits: [], total: 0 });
+    await app.close();
+  });
+
+  it("can_submit の無い者の crawlId は 0 件で、DB も OpenSearch も引かない", async () => {
+    const app = await build({
+      search: untouchableSearch as never,
+      fga: fga(false) as never,
+      archivesOf: () => Promise.reject(new Error("DB に触れた")),
+    });
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&crawlId=${CRAWL}`,
+      headers: SUBJECT,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ hits: [], total: 0 });
+    await app.close();
+  });
+
+  it("archiveId は DB を引かず、その id だけで絞る（can_submit が無くても使える）", async () => {
+    const search = recordingSearch([hit(MINE, "mine")]);
+    const app = await build({
+      search: search.client as never,
+      fga: fga(false) as never,
+      archivesOf: () => Promise.reject(new Error("DB に触れた")),
+    });
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&archiveId=${MINE}`,
+      headers: SUBJECT,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(filterOf(search.bodies[0])).toEqual({ terms: { archiveId: [MINE] } });
+    await app.close();
+  });
+
+  it("archiveId の大文字は小文字に揃えて絞る（索引の id は小文字）", async () => {
+    const search = recordingSearch([]);
+    const upper = "ABCDEF01-2345-6789-ABCD-EF0123456789";
+    const app = await build({ search: search.client as never, fga: fga(true) as never });
+    await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&archiveId=${upper}`,
+      headers: SUBJECT,
+    });
+    expect(filterOf(search.bodies[0])).toEqual({ terms: { archiveId: [upper.toLowerCase()] } });
+    await app.close();
+  });
+
+  it("両方なら「かつ」: その回のアーカイブなら、その 1 つで絞る", async () => {
+    const search = recordingSearch([hit(MINE, "mine")]);
+    const app = await build({
+      search: search.client as never,
+      fga: fga(true) as never,
+      archivesOf: () => Promise.resolve([MINE, NOT_MINE]),
+    });
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&crawlId=${CRAWL}&archiveId=${MINE}`,
+      headers: SUBJECT,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(filterOf(search.bodies[0])).toEqual({ terms: { archiveId: [MINE] } });
+    await app.close();
+  });
+
+  it("両方で、アーカイブがその回の物でなければ、OpenSearch を引かずに 0 件", async () => {
+    const app = await build({
+      search: untouchableSearch as never,
+      fga: fga(true) as never,
+      archivesOf: () => Promise.resolve([NOT_MINE]),
+    });
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&crawlId=${CRAWL}&archiveId=${MINE}`,
+      headers: SUBJECT,
+    });
+    expect(res.json()).toEqual({ hits: [], total: 0 });
+    await app.close();
+  });
+
+  it.each([
+    ["crawlId", "not-a-uuid"],
+    ["crawlId", `urn:uuid:${OTHER}`],
+    ["archiveId", `urn:uuid:${OTHER}`],
+    ["archiveId", ""],
+  ])("%s=%s は 400（Postgres が読めない綴りを通さない）", async (name, value) => {
+    const app = await build({
+      search: untouchableSearch as never,
+      fga: fga(true) as never,
+      archivesOf: () => Promise.reject(new Error("DB に触れた")),
+    });
+    const res = await app.inject({
+      method: "GET",
+      url: `/api/search?q=x&${name}=${encodeURIComponent(value)}`,
+      headers: SUBJECT,
+    });
+    expect(res.statusCode).toBe(400);
+    await app.close();
+  });
+});
+
 describe("索引のエンドポイント", () => {
   const CRAWL = "33333333-3333-3333-3333-333333333333";
   /** まだ載せていないアーカイブ。中身は indexOne の偽物しか読まない。 */
