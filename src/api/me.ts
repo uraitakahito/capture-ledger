@@ -79,7 +79,7 @@ const nobody = (org: string): OrganizationAccess => ({
   area: robotsExemptionsArea(org),
 });
 
-/** 名乗りの組織ごとの、例外の閲覧と編集。組織が無ければ訊かずに空。 */
+/** 名乗りの組織ごとの、例外の閲覧・編集・管理と、区分の名。組織が無ければ訊かずに空。 */
 const robotsExemptionsAccess = async (
   authzdesk: Authzdesk,
   identity: Identity,
