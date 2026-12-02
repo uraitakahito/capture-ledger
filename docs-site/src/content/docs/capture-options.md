@@ -257,7 +257,11 @@ The registered capture scripts' sources can be read over HTTP by whoever may sta
 | `POST /api/capture-scripts/check`                | The variable declarations and errors of a capture script still being written: `params`, `diagnostics` ([per-crawl values](#per-crawl-values)). Absent where no ts-compile-service address is set                                                                                                                                                                                                                                                 |
 
 All of them ask the crawl route's question (`can_submit` on one of the caller's organizations). No
-identity is a 401; no permission is a 404, the same answer as an id or version that does not exist.
+identity is a 401. Without the permission, each route answers as if nothing were there: the list that
+names nothing (`GET /api/capture-scripts`) is a 200 with an empty `scripts`, like the crawl, schedule and
+archive lists; a route that names something, and the lists, checks and writes under it (the versions,
+one version, the receptacle types, `POST /api/capture-scripts/check`), is a 404, the same answer as an id
+or version that does not exist.
 A version that is not an integer of 1 or more is a 400 before anything else. `bytes` is the size in
 UTF-8. `pnpm run capture-scripts show --version` reads through the same function as the one-version route.
 

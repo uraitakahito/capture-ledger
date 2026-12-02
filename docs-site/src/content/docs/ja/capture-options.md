@@ -236,7 +236,9 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
 | `POST /api/capture-scripts/check`                | 書きかけの TS の変数の宣言と誤り: `params`・`diagnostics`（[クロールごとの値](#クロールごとの値)）。ts-compile-service の宛先が無い配備には無い                                                                                                                                                                                                                                              |
 
 どれもクロールのエンドポイントと同じ問い（呼び出し元の組織のどれかに `can_submit`）を訊きます。名乗りが
-無ければ 401、許可が無ければ 404 で、在らない id や版と同じ答えです。版が 1 以上の整数でなければ、
+無ければ 401 です。許可が無ければ、どれも何も無い時と同じ答えです: 名指しの無い一覧（`GET /api/capture-scripts`）は
+200 の空の `scripts` で、クロール・予定・アーカイブの一覧と同じです。名指す物と、その下の一覧・検査・書き込み（版の並び・
+1 版・受け皿の型・`POST /api/capture-scripts/check`）は 404 で、在らない id や版と同じ答えです。版が 1 以上の整数でなければ、
 何より先に 400 です。`bytes` は UTF-8 の大きさです。`pnpm run capture-scripts show --version` は 1 版のエンドポイントと
 同じ関数で読みます。
 
