@@ -127,6 +127,7 @@ import { maySubmit, unauthorized } from "./authorization.js";
 import type { CaptureSettings } from "../config/capture-formats.js";
 import { createChildLogger } from "../logger.js";
 import { sinkForCrawl, type SinkConfig } from "./sink.js";
+import { UUID } from "./uuid.js";
 
 export type { CrawlDispatcher, DispatchedCrawl, ReplayBundleWriter } from "../crawl/launch.js";
 export { CRAWL_BODY_LIMIT } from "../crawl/prepare.js";
@@ -145,11 +146,9 @@ const PAGES_MAX = 500;
 export const PAGE_ID = "^[0-9]{1,18}$";
 /**
  * BrowserHive の task id。`crawl_pages`・`capture_submissions`・`archives` の `task_id` はどれも uuid (`043`) なので、
- * 段の報告で uuid の形でない値を断る。`format: "uuid"` にしないのは、ajv-formats の uuid が `urn:uuid:` の頭を
- * 許すから —— Postgres の uuid はそれを読まず、受け付けた後で 500 になる。JSON schema の pattern には
- * 大文字小文字を無視する旗が無いので、両方を書く。
+ * 段の報告で uuid の形でない値を断る。`format: "uuid"` にしない訳は `uuid.ts`。
  */
-const TASK_ID = "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$";
+const TASK_ID = UUID;
 /** 一覧の 1 ページ。`GET /api/archives` と同じ大きさに揃えてある。 */
 const CRAWLS_PAGE = 50;
 /** `GET /api/decisions` が返す行の上限。超えたら `truncated` で言う (`com` のような広いドメインのため)。 */

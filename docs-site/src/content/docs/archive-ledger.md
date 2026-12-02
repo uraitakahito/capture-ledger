@@ -1388,12 +1388,33 @@ curl -X POST .../api/crawls/<id>/index
 # Query
 curl ".../api/search?q=responsive"
 # → { "hits": [ { "archiveId": "…", "stage": "after-load", "url": "…", "title": "responsive", … } ], "total": 2 }
+
+# Query only the archives one crawl captured (archiveId=… for one archive; both means both must match)
+curl ".../api/search?q=responsive&crawlId=<id>"
 ```
 
 `pending` is the crawl's archives not indexed yet and `failed` those that did not go
 in. A failed archive keeps an empty `indexed_at`, so calling the endpoint again — or
 `pnpm run search:reindex` — picks it up; nothing retries on its own. The crawl flow
 treats `failed` above 0, a 404 and a 503 as errors.
+
+### Narrowing to a crawl or an archive
+
+Pass `crawlId` to get only hits in archives that crawl captured, or `archiveId` to get only hits
+in that archive (pass both and a hit must match both). Both take a uuid; any other spelling
+(including one prefixed with `urn:uuid:`) is a 400.
+
+- The index does not hold the crawl id. capture-ledger's database knows which archive belongs
+  to which crawl, so search looks the crawl's archives up there and narrows the index by those
+  ids. Copying it into the index would give one fact two homes (the same reason as in
+  "The index does not know who may see what" below).
+- When nothing is left to search (the crawl captured no archive, or the archive is not the
+  crawl's), the answer is 0 hits without asking the index.
+- **Only callers with `can_submit` may narrow by `crawlId`.** Anyone else gets 0 hits, not a 403
+  or 404 (the same as `GET /api/crawls` answering an empty array): which archive belongs to which
+  crawl is readable only through the crawl endpoints today. Narrowing by `archiveId` has no such
+  gate — hits go through `can_view` either way.
+- Narrowed or not, at most the top 50 hits come back.
 
 ### The text comes out of the archive
 

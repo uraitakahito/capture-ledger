@@ -23,6 +23,23 @@
  * 以前は索引のエンドポイントが 500、検索のエンドポイントは索引が無いと 0 件で返り、どちらも「無い」と「壊れている」を
  * 分けなかった。
  *
+ * ## 回とアーカイブで絞る (CAPTURE-514)
+ *
+ * `crawlId`・`archiveId` を渡すと、その回の・そのアーカイブの当たりだけを引く (両方なら「かつ」)。どちらも
+ * 索引の `archiveId` の絞りになる: 回は DB で回のアーカイブの id を引いてから `terms` で渡す。
+ *
+ * **索引に回の id を載せない。** 「どのアーカイブがどの回の物か」の住処は DB の `crawl_pages` で、索引に写すと
+ * 上の認可と同じく住処が 2 つになる。載せれば索引の mapping も変わり、在る索引を消して載せ直す要がある
+ * (`ensureIndex` は在る mapping を直さない)。`archives.crawl_id` (`027`) は古い行で空なので、どのみち繋ぎが要る。
+ *
+ * **絞った先が空なら、OpenSearch を引かずに 0 件で返す。** 空の id の一覧を「絞らない」と読み違えて全体を
+ * 返す道を、引く前に断つ。
+ *
+ * **`crawlId` を使えるのは `maySubmit` が通る者だけ** (通らなければ 0 件)。回の中身 (どのアーカイブがどの回の
+ * 物か) は、今は `maySubmit` の route (`GET /api/crawls/:id/pages`) でしか読めない。誰にでも絞りを許すと、
+ * 見てよいアーカイブについて「この回の物か」を、回を読めない者が引けるようになる。`archiveId` の絞りに門は
+ * 無い —— 当たりはどのみち `can_view` を通るので、新しく見える物が無い。
+ *
  * ## 索引のエンドポイントが受け取るのはクロール id だけ
  *
  * archive の id を Windmill に持たせない。どれがまだ載っていないかは
@@ -37,6 +54,7 @@ import type { Client } from "@opensearch-project/opensearch";
 import type { Database } from "../db/database.js";
 import type { IdentityResolver } from "./identity.js";
 import { maySubmit, unauthorized } from "./authorization.js";
+import { UUID } from "./uuid.js";
 import { viewableArchiveIds } from "./archive-visibility.js";
 import { indexArchive } from "../search/index-archive.js";
 import { ensureIndex } from "../search/client.js";
@@ -72,6 +90,8 @@ export interface SearchRouteDeps {
    */
   pendingOf?: (crawlId: string) => Promise<PendingArchive[]>;
   indexOne?: (archive: PendingArchive) => Promise<number>;
+  /** 差し替える引数。既定は、回のアーカイブの id を capture-ledger から引く問い合わせ (`archiveIdsOf`)。 */
+  archivesOf?: (crawlId: string) => Promise<string[]>;
 }
 
 /**
@@ -103,6 +123,41 @@ const pendingArchivesOf =
       .distinctOn("archives.id")
       .execute();
 
+/**
+ * クロール 1 本ぶんのアーカイブの id (検索の絞り)。繋ぎは `pendingArchivesOf` と同じ `crawl_pages.task_id` で、
+ * 索引に載せたかどうかは問わない。
+ */
+const archiveIdsOf =
+  (db: Kysely<Database>) =>
+  async (crawlId: string): Promise<string[]> =>
+    (
+      await db
+        .selectFrom("archives")
+        .innerJoin("crawlPages", "crawlPages.taskId", "archives.taskId")
+        .select("archives.id")
+        .where("crawlPages.crawlId", "=", crawlId)
+        .distinct()
+        .execute()
+    ).map((row) => row.id);
+
+/**
+ * 絞りの `archiveId` の一覧。絞らないときは `undefined`、絞った先が空なら `[]` (呼ぶ側は引かずに 0 件で返す)。
+ * 回を読めない者の `crawlId` も `[]`。
+ */
+const scopeOf = async (
+  query: { crawlId?: string; archiveId?: string },
+  mayReadCrawls: () => Promise<boolean>,
+  archivesOf: (crawlId: string) => Promise<string[]>,
+): Promise<string[] | undefined> => {
+  const { crawlId } = query;
+  // Postgres の uuid は小文字で返り、索引の `archiveId` (keyword) もその綴り。受けた綴りの大小で外れないように揃える
+  const archiveId = query.archiveId?.toLowerCase();
+  if (crawlId === undefined) return archiveId === undefined ? undefined : [archiveId];
+  if (!(await mayReadCrawls())) return [];
+  const ids = await archivesOf(crawlId);
+  return archiveId === undefined ? ids : ids.filter((id) => id === archiveId);
+};
+
 interface Hit {
   archiveId: string;
   stage: string | null;
@@ -118,6 +173,7 @@ interface Hit {
 export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps): void => {
   const { db, fga, s3, search, index, resolveIdentity } = deps;
   const pendingOf = deps.pendingOf ?? pendingArchivesOf(db);
+  const archivesOf = deps.archivesOf ?? archiveIdsOf(db);
   const indexOne =
     deps.indexOne ??
     ((archive: PendingArchive) => indexArchive(archive, { db, s3, search, index }));
@@ -188,8 +244,10 @@ export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps
    *
    * 1 件はアーカイブの 1 時点 (`stage`)。同じアーカイブの検索前と検索後が両方当たれば
    * 2 件返る。
+   *
+   * `crawlId`・`archiveId` で絞れる (上の docstring の「回とアーカイブで絞る」)。
    */
-  app.get<{ Querystring: { q: string } }>(
+  app.get<{ Querystring: { q: string; crawlId?: string; archiveId?: string } }>(
     "/api/search",
     {
       schema: {
@@ -197,7 +255,11 @@ export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps
           type: "object",
           additionalProperties: false,
           required: ["q"],
-          properties: { q: { type: "string", minLength: 1 } },
+          properties: {
+            q: { type: "string", minLength: 1 },
+            crawlId: { type: "string", pattern: UUID },
+            archiveId: { type: "string", pattern: UUID },
+          },
         },
       },
     },
@@ -206,6 +268,11 @@ export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps
       if (!identity) return unauthorized(reply);
 
       const q = request.query.q;
+      const scope = await scopeOf(request.query, () => maySubmit(fga, identity), archivesOf);
+      if (scope?.length === 0) {
+        return reply.code(200).send({ hits: [], total: 0 });
+      }
+      const match = { multi_match: { query: q, fields: ["title^2", "text"] } };
       // 索引は起動の時に作るので、無いのは OpenSearch が作り直されたとき。そのときも 0 件ではなく 503 ——
       // 「当たらない」と「索引が無い」を同じ答えにしない (以前は `ignore_unavailable` で 0 件だった)。
       const found = await search
@@ -213,7 +280,10 @@ export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps
           index,
           body: {
             size: PAGE_SIZE,
-            query: { multi_match: { query: q, fields: ["title^2", "text"] } },
+            query:
+              scope === undefined
+                ? match
+                : { bool: { must: match, filter: { terms: { archiveId: scope } } } },
             highlight: { fields: { text: {} } },
           },
         })
