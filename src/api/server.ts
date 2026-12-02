@@ -18,6 +18,7 @@ import { createS3Client } from "../archive/s3.js";
 import { submitterOrganizations } from "./authorization.js";
 import { selectIdentity } from "./identity.js";
 import { registerScopeGate, rememberIdentity } from "./scope-gate.js";
+import { registerLowercaseUuids } from "./uuid.js";
 import { startupNotes, type StartupFacts } from "./startup-notes.js";
 import { registerRoutes } from "./routes.js";
 import { registerMeRoute } from "./me.js";
@@ -142,6 +143,8 @@ const start = async (options: ServerOptions): Promise<void> => {
 
   // 機械のトークンの scope で、届いてよい route を絞る (CAPTURE-450)。route より先に掛ける
   registerScopeGate(app, resolveIdentity);
+  // uuid の欄を小文字にそろえる。OpenFGA の名と保管庫の鍵は大文字小文字を分ける (`uuid.ts`)。route より先に掛ける
+  registerLowercaseUuids(app);
   registerRoutes(app, { db, fga, s3, resolveIdentity });
   // robots.txt の例外の権限を訊く先 (CAPTURE-509)。宛先か鍵が無ければ、例外のエンドポイントは 503 で断る
   // (OpenFGA の admin には戻らない)。API は起こす —— 例外のほかは authzdesk に依らない
