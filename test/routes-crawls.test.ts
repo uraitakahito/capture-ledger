@@ -237,7 +237,7 @@ const NO_REPLAY_BUNDLE = {
 const NO_REQUESTER_NAMES = {
   requestedByName: null,
   requestedClient: null,
-  requestedActor: null,
+  requestedSessionName: null,
 };
 
 /** 手で始めたクロールの定期の欄 (`032`)。本物の行は null と 0 を持つ。 */
@@ -265,7 +265,7 @@ interface FakeCrawl {
   /** 始めた時の名前と出どころ (`044`)。本物の行は必ず持つ (nullable なだけ)。始めた行は route が埋める。 */
   requestedByName?: string | null;
   requestedClient?: string | null;
-  requestedActor?: string | null;
+  requestedSessionName?: string | null;
   stopReason: string | null;
   startedAt: Date;
   finishedAt: Date | null;
@@ -957,11 +957,11 @@ describe("クロール route の認可と単一実行", () => {
         requestedBy: "alice-sub",
         requestedByName: "alice",
         requestedClient: "workbench",
-        requestedActor: null,
+        requestedSessionName: null,
       });
     });
 
-    it("機械: app client の名前と、見出しで申告した席の名前を行に写す", async () => {
+    it("機械: app client の名前と、見出しで申告したセッションの名前を行に写す", async () => {
       const { crawls } = await startAs(
         {
           subject: "ai-client-id",
@@ -970,14 +970,68 @@ describe("クロール route の認可と単一実行", () => {
           client: "ai",
           machine: true,
         },
-        { "x-capture-ledger-actor": "capture-450-swe.1" },
+        { "x-capture-ledger-session-name": "capture-450-swe.1" },
       );
       expect(crawls[0]).toMatchObject({
         requestedBy: "ai-client-id",
         requestedByName: "ai",
         requestedClient: "ai",
-        requestedActor: "capture-450-swe.1",
+        requestedSessionName: "capture-450-swe.1",
       });
+    });
+
+    // 古い見出し (v0.127.0 で消す)。v0.126.0 より前の crawl CLI は、これだけを送る
+    it("古い見出し X-Capture-ledger-Actor だけでも、セッションの名前として行に写す", async () => {
+      const { status, crawls } = await startAs(
+        { subject: "ai-client-id", organizations: ["acme"], client: "ai", machine: true },
+        { "x-capture-ledger-actor": "capture-450-swe.1" },
+      );
+      expect(status).toBe(202);
+      expect(crawls[0]).toMatchObject({ requestedSessionName: "capture-450-swe.1" });
+    });
+
+    it("2 つの見出しが同じ名なら、その名を行に写す", async () => {
+      const { status, crawls } = await startAs(
+        { subject: "ai-client-id", organizations: ["acme"], client: "ai", machine: true },
+        {
+          "x-capture-ledger-session-name": "capture-525-swe.1",
+          "x-capture-ledger-actor": "capture-525-swe.1",
+        },
+      );
+      expect(status).toBe(202);
+      expect(crawls[0]).toMatchObject({ requestedSessionName: "capture-525-swe.1" });
+    });
+
+    // それぞれ読んでから比べる。生の値で比べると、片方が空の時に 400 になる
+    it.each([
+      [{ "x-capture-ledger-session-name": "", "x-capture-ledger-actor": "capture-525-swe.1" }],
+      [{ "x-capture-ledger-session-name": "capture-525-swe.1", "x-capture-ledger-actor": "" }],
+    ])("片方の見出しが空なら、もう片方の名を写す (%j)", async (headers) => {
+      const { status, crawls } = await startAs(
+        { subject: "ai-client-id", organizations: ["acme"], client: "ai", machine: true },
+        headers,
+      );
+      expect(status).toBe(202);
+      expect(crawls[0]).toMatchObject({ requestedSessionName: "capture-525-swe.1" });
+    });
+
+    it("2 つの見出しの名が違えば 400 で、行を作らない", async () => {
+      const crawls: FakeCrawl[] = [];
+      const app = await buildApp(depsWith({ crawls, allowed: true }));
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/crawls",
+        headers: {
+          ...keyHeader(),
+          "x-capture-ledger-session-name": "capture-525-swe.1",
+          "x-capture-ledger-actor": "capture-525-swe.2",
+        },
+        payload: { seeds: [SEED] },
+      });
+      await app.close();
+      expect(res.statusCode).toBe(400);
+      expect(res.json<{ error: string }>().error).toContain("different sessions");
+      expect(crawls).toEqual([]);
     });
 
     // ヘッダの経路と、名前を書いていない client。分からない物は null (空文字にしない)。
@@ -989,13 +1043,15 @@ describe("クロール route の認可と単一実行", () => {
     // 行に写して画面に出す字なので、形を限る。黙って落とさず 400 (呼び手が気づける)。
     it.each(["a b", "名前", "-leading", "x".repeat(65), "<script>"])(
       "申告の名前 %j は 400 で、行を作らない",
-      async (actor) => {
-        const { status, crawls } = await startAs(
-          { subject: "alice", organizations: ["acme"] },
-          { "x-capture-ledger-actor": actor },
-        );
-        expect(status).toBe(400);
-        expect(crawls).toEqual([]);
+      async (name) => {
+        for (const header of ["x-capture-ledger-session-name", "x-capture-ledger-actor"]) {
+          const { status, crawls } = await startAs(
+            { subject: "alice", organizations: ["acme"] },
+            { [header]: name },
+          );
+          expect(status).toBe(400);
+          expect(crawls).toEqual([]);
+        }
       },
     );
 
@@ -1004,19 +1060,19 @@ describe("クロール route の認可と単一実行", () => {
       const crawls: FakeCrawl[] = [];
       const app = await buildApp(depsWith({ crawls, allowed: true }));
       const key = keyHeader();
-      const send = (actor: string) =>
+      const send = (name: string) =>
         app.inject({
           method: "POST",
           url: "/api/crawls",
-          headers: { ...key, "x-capture-ledger-actor": actor },
+          headers: { ...key, "x-capture-ledger-session-name": name },
           payload: { seeds: [SEED] },
         });
-      const first = await send("seat-a");
-      const second = await send("seat-b");
+      const first = await send("name-a");
+      const second = await send("name-b");
       await app.close();
       expect([first.statusCode, second.statusCode]).toEqual([202, 202]);
       expect(second.json()).toEqual(first.json());
-      expect(crawls.map((crawl) => crawl.requestedActor)).toEqual(["seat-a"]);
+      expect(crawls.map((crawl) => crawl.requestedSessionName)).toEqual(["name-a"]);
     });
   });
 
@@ -1267,7 +1323,7 @@ describe("クロール route の認可と単一実行", () => {
             ...finishedCrawl,
             requestedByName: "ai",
             requestedClient: "ai",
-            requestedActor: "capture-450-swe.1",
+            requestedSessionName: "capture-450-swe.1",
           },
         ],
         allowed: true,
@@ -1280,6 +1336,8 @@ describe("クロール route の認可と単一実行", () => {
       orgId: "acme",
       requestedByName: "ai",
       requestedClient: "ai",
+      requestedSessionName: "capture-450-swe.1",
+      // 古い名 (v0.127.0 で消す)。古い workbench と crawl CLI が読む
       requestedActor: "capture-450-swe.1",
     });
   });
@@ -2667,7 +2725,7 @@ describe("クロールの一覧", () => {
       startedAt: new Date(3),
       requestedByName: "ai",
       requestedClient: "ai",
-      requestedActor: "capture-450-swe.1",
+      requestedSessionName: "capture-450-swe.1",
     });
     const res = await list(depsWith({ crawls: [OLD, named], allowed: true }));
     const crawls = res.json<{ crawls: Record<string, unknown>[] }>().crawls;
@@ -2675,9 +2733,14 @@ describe("クロールの一覧", () => {
       requestedBy: "alice",
       requestedByName: "ai",
       requestedClient: "ai",
+      requestedSessionName: "capture-450-swe.1",
       requestedActor: "capture-450-swe.1",
     });
-    expect(crawls[1]).toMatchObject({ requestedBy: "alice", ...NO_REQUESTER_NAMES });
+    expect(crawls[1]).toMatchObject({
+      requestedBy: "alice",
+      ...NO_REQUESTER_NAMES,
+      requestedActor: null,
+    });
   });
 
   it("新しい順に並べる —— 古い順で渡しても、新しいほうが先に出る", async () => {

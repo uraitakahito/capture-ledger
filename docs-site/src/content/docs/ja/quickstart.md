@@ -285,7 +285,8 @@ pnpm run crawl show <crawlId> --lang ja                       # 失敗の文を�
 
 CLI は `.dev/idp-ai.env` から client の ID と secret を読み、token を取って叩きます。secret も token も出しません。
 `ai` の scope は始める・読むだけで、予定を作る・走っているクロールを締める、はできません（人に頼みます）。
-席の名前は `--actor`・`CAPTURE_LEDGER_ACTOR`・castlist（`CAPTURE_LEDGER_CASTLIST_URL`）の順に決め、申告として行に残ります。
+セッションの名前は `--session-name`・`CAPTURE_LEDGER_SESSION_NAME`・castlist（`CAPTURE_LEDGER_CASTLIST_URL`）の順に決め、
+申告として行に残ります。古い `--actor` と `CAPTURE_LEDGER_ACTOR` も v0.127.0 までは警告付きで使えます。
 
 `.dev/idp.env` と `.dev/idp-ai.env` を開いたり、`idp:token` を何も付けずに打ったりしません。CLI が使えない時だけ、
 専用の利用者 `ai-cli` で取ります（`pnpm run idp:grant --user ai-cli` の後に

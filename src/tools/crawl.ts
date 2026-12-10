@@ -8,21 +8,24 @@
  *   pnpm run crawl show <crawlId>
  *
  * client の ID と secret は `.dev/idp-ai.env` (`idp:bootstrap` が書く) から読む。**secret と token は出さない** ——
- * 打つ人 (AI の担当) は file を開かずに、この命令だけを使う。席の名前は `--actor`・`CAPTURE_LEDGER_ACTOR`・
- * castlist の順に決め、見出し `X-Capture-ledger-Actor` で申告する (`crawl-cli.ts` の `actorFrom`)。
+ * 打つ人 (AI の担当) は file を開かずに、この命令だけを使う。セッションの名前は `--session-name`・
+ * `CAPTURE_LEDGER_SESSION_NAME`・castlist の順に決め、見出し `X-Capture-ledger-Session-Name` で申告する
+ * (`crawl-cli.ts` の `sessionNameFrom`)。古い旗 `--actor` と `CAPTURE_LEDGER_ACTOR` も v0.127.0 まで読み (警告を出す)、
+ * 古い見出し `X-Capture-ledger-Actor` も同じ値で送る (v0.126.0 より前の capture-ledger が読む)。
  */
 import { randomUUID } from "node:crypto";
 
-import { Command, InvalidArgumentError } from "commander";
+import { Command, InvalidArgumentError, Option } from "commander";
 
 import {
-  actorFrom,
   aiClientOf,
   castlistQueryOf,
   heldTokenOf,
   isLang,
   langHeader,
+  oldNameWarnings,
   refusalText,
+  sessionNameFrom,
   sessionNameFromCastlist,
   startBody,
   summaryOf,
@@ -163,34 +166,57 @@ program
   .description("クロールを始める")
   .argument("<url...>", "起点の URL")
   .option("--depth <n>", "リンクを辿る深さ (0 はそのページだけ)", depthOf)
-  .option("--actor <name>", "申告する席の名前 (既定は CAPTURE_LEDGER_ACTOR か castlist)")
+  .option(
+    "--session-name <name>",
+    "申告するセッションの名前 (既定は CAPTURE_LEDGER_SESSION_NAME か castlist)",
+  )
+  // 古い名前。v0.127.0 で消す (CAPTURE-525)。help には出さない
+  .addOption(new Option("--actor <name>").hideHelp())
   .option("--wait", "終わるまで待って、結果を出す")
   .option("--timeout <s>", "--wait の上限 (秒)", depthOf, 1800)
   .option(...LANG_OPTION)
   .action(
     async (
       urls: string[],
-      opts: { depth?: number; actor?: string; wait?: boolean; timeout: number; lang?: string },
+      opts: {
+        depth?: number;
+        sessionName?: string;
+        actor?: string;
+        wait?: boolean;
+        timeout: number;
+        lang?: string;
+      },
     ) => {
       // 待たない時は結果 (error) を出さないので、言語は効かない。黙って捨てずに断る
       if (opts.lang !== undefined && !opts.wait)
         throw new Refused("--lang は --wait と一緒に使う (待たない時は、結果を出さない)");
       const token = tokens(clientOrFail());
       // castlist は、旗と環境変数で決まらない時だけ訊く (遅い・届かない時に待たない。要らない時に session の ID を送らない)
-      const actor =
-        actorFrom(opts.actor, optional("CAPTURE_LEDGER_ACTOR", ""), undefined) ??
-        actorFrom(undefined, undefined, await lookUpSessionName());
+      const oldEnv = optional("CAPTURE_LEDGER_ACTOR", "");
+      for (const warning of oldNameWarnings(opts.actor, oldEnv))
+        process.stderr.write(`${warning}\n`);
+      const sessionName =
+        sessionNameFrom(
+          opts.sessionName,
+          opts.actor,
+          optional("CAPTURE_LEDGER_SESSION_NAME", ""),
+          oldEnv,
+        ) ?? sessionNameFrom(await lookUpSessionName());
       const answer = await call(token, "POST", "/api/crawls", {
         headers: {
           "idempotency-key": randomUUID(),
-          ...(actor !== undefined && { "x-capture-ledger-actor": actor }),
+          // 古い見出しも同じ値で送る (v0.126.0 より前の capture-ledger が読む。v0.127.0 で消す)
+          ...(sessionName !== undefined && {
+            "x-capture-ledger-session-name": sessionName,
+            "x-capture-ledger-actor": sessionName,
+          }),
         },
         body: startBody(urls, opts.depth),
       });
       const crawlId = String(answer["crawlId"]);
       // 知らせの行は stderr に (--wait の JSON を jq に渡せるように)。待たない時は、id だけを stdout に
       process.stderr.write(
-        `始めた: ${crawlId}${actor === undefined ? "（申告なし）" : `（席 ${actor}）`}\n`,
+        `始めた: ${crawlId}${sessionName === undefined ? "（申告なし）" : `（セッション名 ${sessionName}）`}\n`,
       );
       if (!opts.wait) process.stdout.write(`${crawlId}\n`);
       if (opts.wait)

@@ -65,12 +65,12 @@ what makes [`fga_outbox`](/capture-ledger/databases/fga-outbox/) necessary.
 Four columns say who started a crawl and from where. Only `requested_by` is used for authorization;
 the other three (`044`) are copies that let the capture-workbench list show a readable "started by".
 
-| Column              | What it holds                                                                                                                                                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requested_by`      | The subject that started it. Under JWT, the token's `sub` (a person's ID from the IdP, or a machine's app client ID). For a scheduled run, the subject who created the schedule. Grants and the `owner` tuple use this value |
-| `requested_by_name` | A readable name at the time it started: the token's `username` for a person, the app client's name for a machine. NULL when unknown                                                                                          |
-| `requested_client`  | Which app client it came from: the name written as `name=ID` in `CAPTURE_LEDGER_OIDC_CLIENT_IDS` (locally `workbench`, `cli`, `windmill`). NULL for a client with no name and for scheduled runs                             |
-| `requested_actor`   | A name the caller **declared** in the `X-Capture-ledger-Actor` header (an AI agent's seat name, for example). **It is not verified** — anyone can write any name — so the screen labels it as declared                       |
+| Column                   | What it holds                                                                                                                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requested_by`           | The subject that started it. Under JWT, the token's `sub` (a person's ID from the IdP, or a machine's app client ID). For a scheduled run, the subject who created the schedule. Grants and the `owner` tuple use this value                                    |
+| `requested_by_name`      | A readable name at the time it started: the token's `username` for a person, the app client's name for a machine. NULL when unknown                                                                                                                             |
+| `requested_client`       | Which app client it came from: the name written as `name=ID` in `CAPTURE_LEDGER_OIDC_CLIENT_IDS` (locally `workbench`, `cli`, `windmill`). NULL for a client with no name and for scheduled runs                                                                |
+| `requested_session_name` | A session name the caller **declared** in the `X-Capture-ledger-Session-Name` header (an AI member's session name, for example; named `requested_actor` before `050`). **It is not verified** — anyone can write any name — so the screen labels it as declared |
 
 All three are copied onto the row when the crawl starts and are never looked up again by ID. The local
 IdP assigns new app client IDs whenever it is recreated, so a lookup would lose the names of older rows.
