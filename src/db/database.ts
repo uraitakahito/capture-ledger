@@ -205,16 +205,16 @@ export interface CrawlsTable {
    * 始めた時の読める名前 (`044`)。人はトークンの `username`、機械は app client の名前。**表示のための物** ——
    * 許可と `owner` tuple は `requestedBy` で書く。定期の回は予定を作った者の名前 (`045`。それより前に作った予定は NULL)。
    * `044` より前の行・ヘッダの経路は NULL。後から書き換えない。
-   * (申告の名前 `requestedActor` だけは、ヘッダの経路でも見出しを送れば残る。)
+   * (申告の名前 `requestedSessionName` だけは、ヘッダの経路でも見出しを送れば残る。)
    */
   requestedByName: ColumnType<string | null, string | null | undefined, never>;
   /** どの app client から来たか (`044`。受ける一覧に書いた名前)。分からなければ NULL。後から書き換えない。 */
   requestedClient: ColumnType<string | null, string | null | undefined, never>;
   /**
-   * 呼び手が見出し `X-Capture-ledger-Actor` で申告した名前 (`044`)。**確かめていない** —— 誰でも好きな名前を書ける。
-   * 画面は「申告」と書いて出す。無ければ NULL。後から書き換えない。
+   * 呼び手が見出し `X-Capture-ledger-Session-Name` で申告したセッションの名前 (`044` で `requested_actor` として足し、
+   * `050` で改名)。**確かめていない** —— 誰でも好きな名前を書ける。画面は「申告」と書いて出す。無ければ NULL。後から書き換えない。
    */
-  requestedActor: ColumnType<string | null, string | null | undefined, never>;
+  requestedSessionName: ColumnType<string | null, string | null | undefined, never>;
   /**
    * この回の「いま撮る」を押した主体と、その読める名前 (`045`)。**主体 (`requestedBy`) は予定を作った主体のまま** ——
    * 予定の中身は作った主体の名前で解く。期限の回・手で始めたクロール・`045` より前の行は NULL。後から書き換えない。

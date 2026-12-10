@@ -220,7 +220,7 @@ export const CRAWL_BODY_SCHEMA = {
 /**
  * 誰の頼みか。組織は行の帰属に、subject は行とログに使う。
  *
- * `name`・`client`・`actor` は行に写して画面に出すだけの物 (`044`)。定期の回は `name` (予定を作った者の名前。`045`) だけを持つ。
+ * `name`・`client`・`sessionName` は行に写して画面に出すだけの物 (`044`・`050`)。定期の回は `name` (予定を作った者の名前。`045`) だけを持つ。
  */
 export interface CrawlRequester {
   orgId: string;
@@ -229,8 +229,8 @@ export interface CrawlRequester {
   name?: string;
   /** どの app client から来たか。 */
   client?: string;
-  /** 呼び手が申告した名前。確かめていない。 */
-  actor?: string;
+  /** 呼び手が申告したセッションの名前。確かめていない。 */
+  sessionName?: string;
   /**
    * robots.txt の例外の資格 (`exemptions/eligibility.ts`)。行を足す側 (`POST /api/crawls` と定期の周回) が、
    * 始める時に 1 度決めて載せる。無ければ `none` (どの行も当てない)。

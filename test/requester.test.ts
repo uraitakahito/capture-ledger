@@ -1,35 +1,72 @@
 import { describe, it, expect } from "vitest";
-import { actorOf, requesterOf } from "../src/crawl/requester.js";
+import {
+  CONFLICTING_SESSION_NAME,
+  declaredSessionNameOf,
+  INVALID_SESSION_NAME,
+  requesterOf,
+  sessionNameOf,
+} from "../src/crawl/requester.js";
 
 /**
  * クロールを頼んだ者を、名乗りと見出しから組む (CAPTURE-450)。行に残すのは主体の ID と、表示のための
  * 名前・app client・申告の名前。申告の名前は呼び手が自分で書くので、字の形だけを見る。
  */
-describe("actorOf", () => {
+describe("sessionNameOf", () => {
   it("見出しが無ければ undefined (申告なし)", () => {
-    expect(actorOf(undefined)).toBeUndefined();
+    expect(sessionNameOf(undefined)).toBeUndefined();
   });
 
-  it.each(["capture-450-swe.1", "a", "Seat_1", "x".repeat(64)])("%j は受ける", (value) => {
-    expect(actorOf(value)).toBe(value);
+  it.each(["capture-450-swe.1", "a", "Name_1", "x".repeat(64)])("%j は受ける", (value) => {
+    expect(sessionNameOf(value)).toBe(value);
   });
 
-  // null は「在るが形が違う」。route はこれを 400 にする (黙って落とすと、申告したつもりの席が気づけない)。
-  // 道具が「席の名前が分からなければ空」で見出しをいつも送っても、クロールは始まる。
+  // null は「在るが形が違う」。route はこれを 400 にする (黙って落とすと、申告したつもりのセッションが気づけない)。
+  // 道具が「セッションの名前が分からなければ空」で見出しをいつも送っても、クロールは始まる。
   it.each(["", " ", "\t"])("空の見出し %j は、無いのと同じ (申告なし)", (value) => {
-    expect(actorOf(value)).toBeUndefined();
+    expect(sessionNameOf(value)).toBeUndefined();
   });
 
   it("前後の空白は落として読む", () => {
-    expect(actorOf(" seat-1 ")).toBe("seat-1");
+    expect(sessionNameOf(" name-1 ")).toBe("name-1");
   });
 
-  it.each(["a b", ".hidden", "-x", "席", "a/b", "x".repeat(65)])("%j は null", (value) => {
-    expect(actorOf(value)).toBeNull();
+  it.each(["a b", ".hidden", "-x", "名前", "a/b", "x".repeat(65)])("%j は null", (value) => {
+    expect(sessionNameOf(value)).toBeNull();
   });
 
   it("見出しが 2 つ在れば null", () => {
-    expect(actorOf(["a", "b"])).toBeNull();
+    expect(sessionNameOf(["a", "b"])).toBeNull();
+  });
+});
+
+describe("declaredSessionNameOf (新しい見出しと古い見出し)", () => {
+  it("どちらも無ければ申告なし", () => {
+    expect(declaredSessionNameOf(undefined, undefined)).toEqual({ name: undefined });
+  });
+
+  it("新しい見出しだけ・古い見出しだけでも読む", () => {
+    expect(declaredSessionNameOf("swe.1", undefined)).toEqual({ name: "swe.1" });
+    expect(declaredSessionNameOf(undefined, "swe.1")).toEqual({ name: "swe.1" });
+  });
+
+  it("同じ名なら 1 つ (空白はそれぞれ落としてから比べる)", () => {
+    expect(declaredSessionNameOf("swe.1", " swe.1 ")).toEqual({ name: "swe.1" });
+  });
+
+  // 生の値で比べると、片方が空の時に 400 になる。それぞれ読んでから比べる
+  it("片方が空なら、もう片方の名", () => {
+    expect(declaredSessionNameOf("", "swe.1")).toEqual({ name: "swe.1" });
+    expect(declaredSessionNameOf("swe.1", "")).toEqual({ name: "swe.1" });
+  });
+
+  it("違う名なら、違うと言う 400", () => {
+    expect(declaredSessionNameOf("swe.1", "swe.2")).toEqual({ error: CONFLICTING_SESSION_NAME });
+  });
+
+  it("どちらかの形が違えば、形の 400", () => {
+    expect(declaredSessionNameOf("a b", "swe.1")).toEqual({ error: INVALID_SESSION_NAME });
+    expect(declaredSessionNameOf("swe.1", "a b")).toEqual({ error: INVALID_SESSION_NAME });
+    expect(declaredSessionNameOf(["a", "b"], undefined)).toEqual({ error: INVALID_SESSION_NAME });
   });
 });
 
@@ -59,7 +96,7 @@ describe("requesterOf", () => {
       subject: "ai-id",
       name: "ai",
       client: "ai",
-      actor: "capture-450-swe.1",
+      sessionName: "capture-450-swe.1",
     });
   });
 });

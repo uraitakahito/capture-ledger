@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   TOKEN_MARGIN_MS,
-  actorFrom,
+  sessionNameFrom,
   sessionNameFromCastlist,
   aiClientOf,
   castlistQueryOf,
@@ -11,6 +11,7 @@ import {
   startBody,
   unreachableText,
   isLang,
+  oldNameWarnings,
   langHeader,
   summaryOf,
   tokenRequest,
@@ -89,12 +90,25 @@ describe("token の使い回し", () => {
   });
 });
 
-describe("席の名前 (申告)", () => {
-  it("旗 → 環境変数 → castlist の順。空と空白は飛ばす", () => {
-    expect(actorFrom("flag-seat", "env-seat", "castlist-seat")).toBe("flag-seat");
-    expect(actorFrom(undefined, "env-seat", "castlist-seat")).toBe("env-seat");
-    expect(actorFrom(" ", "", "castlist-seat")).toBe("castlist-seat");
-    expect(actorFrom(undefined, "", undefined)).toBeUndefined();
+describe("セッションの名前 (申告)", () => {
+  it("並べた順に、空でない最初の物。空と空白は飛ばす", () => {
+    expect(sessionNameFrom("flag-name", "env-name", "castlist-name")).toBe("flag-name");
+    expect(sessionNameFrom(undefined, "env-name", "castlist-name")).toBe("env-name");
+    expect(sessionNameFrom(" ", "", "castlist-name")).toBe("castlist-name");
+    expect(sessionNameFrom(" name-1 ")).toBe("name-1");
+    expect(sessionNameFrom(undefined, "", undefined)).toBeUndefined();
+  });
+
+  it("古い旗と古い環境変数を使った時だけ、それぞれ警告を出す", () => {
+    expect(oldNameWarnings(undefined, "")).toEqual([]);
+    expect(oldNameWarnings(" ", undefined)).toEqual([]);
+    expect(oldNameWarnings("old-flag", "")).toEqual([
+      expect.stringContaining("--session-name") as string,
+    ]);
+    expect(oldNameWarnings(undefined, "old-env")).toEqual([
+      expect.stringContaining("CAPTURE_LEDGER_SESSION_NAME") as string,
+    ]);
+    expect(oldNameWarnings("old-flag", "old-env")).toHaveLength(2);
   });
 
   it("castlist の答えから、名前が 1 つに決まる時だけ選ぶ", () => {
@@ -207,7 +221,8 @@ describe("始める本文と、知らせる所", () => {
         error: null,
         requestedByName: "ai",
         requestedClient: "ai",
-        requestedActor: "swe-seat-1",
+        requestedSessionName: "capture-525-swe.1",
+        requestedActor: "capture-525-swe.1",
         scripts: [{ source: "long" }],
       }),
     ).toEqual({
@@ -219,8 +234,15 @@ describe("始める本文と、知らせる所", () => {
       error: null,
       requestedByName: "ai",
       requestedClient: "ai",
-      requestedActor: "swe-seat-1",
+      requestedSessionName: "capture-525-swe.1",
     });
+  });
+
+  it("v0.126.0 より前の capture-ledger の答え (古い名 requestedActor だけ) も読む", () => {
+    expect(summaryOf({ crawlId: "c1", requestedActor: "swe-seat-1" })).toMatchObject({
+      requestedSessionName: "swe-seat-1",
+    });
+    expect(summaryOf({ crawlId: "c1" })).toMatchObject({ requestedSessionName: null });
   });
 });
 

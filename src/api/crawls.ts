@@ -87,7 +87,12 @@ import {
   type RememberedRequest,
   type RequestKey,
 } from "../crawl/request-key.js";
-import { ACTOR_HEADER, actorOf, INVALID_ACTOR, requesterOf } from "../crawl/requester.js";
+import {
+  declaredSessionNameOf,
+  OLD_ACTOR_HEADER,
+  requesterOf,
+  SESSION_NAME_HEADER,
+} from "../crawl/requester.js";
 import { nothingCaptured as nothingCapturedMessage } from "../crawl/close.js";
 import { speak } from "../i18n/locale.js";
 import { errorIn, say } from "../i18n/messages.js";
@@ -213,17 +218,21 @@ const scheduleOf = (crawl: {
 /**
  * 始めた時の名前と出どころ (`044`)。一覧と 1 本の両方が同じ形で返す。**表示のための物** —— 分からなければ null
  * (`044` より前の行。定期の回は app client と申告が null で、名前は予定を作った者の名前。ヘッダの経路は名前と app client が null)。
- * `requestedActor` は呼び手の申告で、確かめていない
+ * `requestedSessionName` は呼び手の申告で、確かめていない
  * (名乗りの経路に依らず、見出しを送れば残る)。
+ *
+ * `requestedActor` は `requestedSessionName` の古い名で、同じ値 (CAPTURE-525)。古い capture-workbench と crawl CLI が
+ * 読むので、v0.127.0 まで載せる。
  */
 const requesterNamesOf = (crawl: {
   requestedByName: string | null;
   requestedClient: string | null;
-  requestedActor: string | null;
+  requestedSessionName: string | null;
 }) => ({
   requestedByName: crawl.requestedByName,
   requestedClient: crawl.requestedClient,
-  requestedActor: crawl.requestedActor,
+  requestedSessionName: crawl.requestedSessionName,
+  requestedActor: crawl.requestedSessionName,
 });
 
 export interface CrawlRouteDeps {
@@ -545,12 +554,15 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         return reply.code(404).send({ error: "not found" });
       }
 
-      // 申告の名前 (`X-Capture-ledger-Actor`)。鍵と同じく、名乗りの後に見る。本文の digest には入らない
-      // (同じ鍵・同じ本文なら、見出しが違っても同じ要求)。
-      const actor = actorOf(request.headers[ACTOR_HEADER]);
-      if (actor === null) return reply.code(400).send(INVALID_ACTOR);
+      // 申告の名前 (`X-Capture-ledger-Session-Name`。古い `X-Capture-ledger-Actor` も v0.127.0 まで読む)。
+      // 鍵と同じく、名乗りの後に見る。本文の digest には入らない (同じ鍵・同じ本文なら、見出しが違っても同じ要求)。
+      const declared = declaredSessionNameOf(
+        request.headers[SESSION_NAME_HEADER],
+        request.headers[OLD_ACTOR_HEADER],
+      );
+      if ("error" in declared) return reply.code(400).send(declared.error);
       // 組織は呼び出し元の 1 つ目 (`requesterOf` の注記)。名前と出どころは行に写すだけで、認可には使わない
-      const who = requesterOf(identity, actor);
+      const who = requesterOf(identity, declared.name);
 
       // **鍵は名乗りの後に見る** (CAPTURE-180)。schema の headers に置くと名乗る前に 400 になり、
       // 名乗らずに叩いて 401 を見る点検 (capture-scheduler の doctor の crawl route) が崩れる。
@@ -670,7 +682,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           "requestedBy",
           "requestedByName",
           "requestedClient",
-          "requestedActor",
+          "requestedSessionName",
           "orgId",
           "startedAt",
           "finishedAt",

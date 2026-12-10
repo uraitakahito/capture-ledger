@@ -8,7 +8,7 @@
  * `error` の字・足りない scope の名前だけ (見出しも本文の全部も載せない)。
  */
 
-import { isActorName } from "../crawl/requester.js";
+import { isSessionName } from "../crawl/requester.js";
 import { LOCALES } from "../i18n/messages.js";
 
 /** AI の担当の引き渡しファイル (`.dev/idp-ai.env`) から読む物。 */
@@ -76,17 +76,30 @@ export const heldTokenOf = (
 };
 
 /**
- * 席の名前 (申告) を決める。旗 `--actor` → 環境変数 `CAPTURE_LEDGER_ACTOR` → castlist に session の ID で訊いた答え、の順。
- * どれも無ければ undefined (申告なしで始める。人が打った時も始まる)。
+ * 申告するセッションの名前を決める。並べた順に、空でない最初の物 (前後の空白は落とす)。命令の本体は
+ * 旗 `--session-name` → 古い旗 `--actor` → 環境変数 `CAPTURE_LEDGER_SESSION_NAME` → 古い `CAPTURE_LEDGER_ACTOR`
+ * → castlist に session の ID で訊いた答え、の順に渡す。どれも無ければ undefined (申告なしで始める。人が打った時も始まる)。
  */
-export const actorFrom = (
-  flag: string | undefined,
-  env: string | undefined,
-  looked: string | undefined,
-) =>
-  [flag, env, looked]
-    .map((value) => value?.trim())
-    .find((value) => value !== undefined && value !== "");
+export const sessionNameFrom = (...values: (string | undefined)[]) =>
+  values.map((value) => value?.trim()).find((value) => value !== undefined && value !== "");
+
+/**
+ * 古い名前 (旗 `--actor`・環境変数 `CAPTURE_LEDGER_ACTOR`) が使われた時の警告。v0.127.0 で古い名前を消す
+ * (CAPTURE-525) ので、使った者に新しい名前を知らせる。空の値は使っていないと見る。
+ */
+export const oldNameWarnings = (
+  oldFlag: string | undefined,
+  oldEnv: string | undefined,
+): string[] => [
+  ...(sessionNameFrom(oldFlag) === undefined
+    ? []
+    : ["警告: --actor は古い名前。--session-name を使う (v0.127.0 で消す)"]),
+  ...(sessionNameFrom(oldEnv) === undefined
+    ? []
+    : [
+        "警告: CAPTURE_LEDGER_ACTOR は古い名前。CAPTURE_LEDGER_SESSION_NAME を使う (v0.127.0 で消す)",
+      ]),
+];
 
 /**
  * castlist に、Claude Code の session の ID からセッションの名前を訊く道 (`GET /api/sessions?binding=claude.session:<id>`)。
@@ -112,7 +125,7 @@ export const castlistQueryOf = (
  * castlist の `GET /api/sessions?binding=claude.session:<id>` の答え (`{ sessions: [{ name }] }`) から、
  * セッションの名前を 1 つ選ぶ。
  * 名前が 1 つに決まらなければ (無い・違う名前が 2 つ以上) undefined —— 誤った名前で申告しない。
- * 申告の字の形 (`isActorName`) に合わない名前も捨てる —— 表示のための申告で、始めること自体を 400 で止めない。
+ * 申告の字の形 (`isSessionName`) に合わない名前も捨てる —— 表示のための申告で、始めること自体を 400 で止めない。
  */
 export const sessionNameFromCastlist = (body: unknown): string | undefined => {
   const record = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
@@ -128,7 +141,7 @@ export const sessionNameFromCastlist = (body: unknown): string | undefined => {
       .filter((name): name is string => typeof name === "string" && name !== ""),
   );
   const [only] = names;
-  return names.size === 1 && only !== undefined && isActorName(only) ? only : undefined;
+  return names.size === 1 && only !== undefined && isSessionName(only) ? only : undefined;
 };
 
 /**
@@ -169,7 +182,8 @@ export const summaryOf = (crawl: Record<string, unknown>) => ({
   error: crawl["error"] ?? null,
   requestedByName: crawl["requestedByName"] ?? null,
   requestedClient: crawl["requestedClient"] ?? null,
-  requestedActor: crawl["requestedActor"] ?? null,
+  // v0.126.0 より前の capture-ledger は古い名 (`requestedActor`) だけを返す
+  requestedSessionName: crawl["requestedSessionName"] ?? crawl["requestedActor"] ?? null,
 });
 
 /** 始める本文。起点と深さだけ (ほかの欄は capture-ledger の既定)。 */
