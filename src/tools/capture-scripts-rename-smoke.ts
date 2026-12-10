@@ -11,7 +11,7 @@
  *     (after-load と after-behaviors の 2 行) が、after-load と after-capture-scripts の 2 行になること
  *   - down が値と名を戻すこと
  *
- * 走らせ方: `049` を down で外し、古い名の行を足し、up で当て、見て、down と up をもう 1 度してから、足した行を消す。
+ * 走らせ方: `049` を down で外し (後の migration も先に外す)、古い名の行を足し、up で当て、見て、down と up をもう 1 度してから、足した行を消す。
  * **共有の DB に向けない** (migration を外す間、ほかの物が新しい名の表を読めない)。CI の check job が、migration を
  * 当てた後に走らせる (`.github/workflows/ci.yaml`)。手元でも走る:
  *
@@ -52,13 +52,25 @@ const URL_A = "https://site.test/a";
 const OLD = "after-behaviors";
 const NEW = "after-capture-scripts";
 
+/**
+ * `expected` (`049`) を外す・当てる。down は 1 本ずつ外し、`049` より後の migration (`050` など) があれば、それも先に
+ * 外す (`049` が最後でなくなっても走る)。up は最新まで当てるので、後の migration も一緒に戻る。
+ * どちらも `expected` が走らなければ投げる。
+ */
 const migrate = async (direction: "up" | "down", expected: string) => {
-  const { error, results: ran } = await runMigrator(db, MIGRATIONS, direction);
-  if (error instanceof Error) throw error;
-  if (error !== undefined) throw new Error(`migrate ${direction} failed`, { cause: error });
-  const names = (ran ?? []).map((r) => r.migrationName);
-  if (names.join(",") !== expected) {
-    throw new Error(`migrate ${direction} ran [${names.join(",")}], not ${expected}`);
+  const ran: string[] = [];
+  for (;;) {
+    const { error, results } = await runMigrator(db, MIGRATIONS, direction);
+    if (error instanceof Error) throw error;
+    if (error !== undefined) throw new Error(`migrate ${direction} failed`, { cause: error });
+    const names = (results ?? []).map((r) => r.migrationName);
+    ran.push(...names);
+    if (direction === "up" || names.length === 0 || names.includes(expected)) break;
+    // 外したのが `expected` より前の migration なら、行き過ぎ (ここに来るのは後の物だけのはず)
+    if (names.some((name) => name < expected)) break;
+  }
+  if (!ran.includes(expected) || ran.some((name) => name < expected)) {
+    throw new Error(`migrate ${direction} ran [${ran.join(",")}], not ${expected}`);
   }
 };
 
