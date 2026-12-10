@@ -66,8 +66,15 @@ allowBuilds:
 #   "mermaid>katex" "^0.18.2"                      —— mermaid 12.3.0 が katex を ^0.18.0 で要求し、lockfile は 0.18.10
 #   axios "^1.20.0"                                —— @openfga/sdk 0.9.8 が axios を "1.21.1" と完全一致で求める (2026-10 に足し直した分)
 #
-# いまは override が 1 本も無いので、`overrides:` の節ごと消してある。要るようになったら
-# 節を足し直し、1 本ごとに、なぜ lockfile の更新で足りないかと、外す条件を書くこと。
+# 1 本ごとに、なぜ lockfile の更新で足りないかと、外す条件を書くこと。
+overrides:
+  # GHSA-4x64-245j-54h4・GHSA-2xp8-p559-r942・GHSA-9j36-46c5-8qff (2026-12) は css-what 8.1.0 で
+  # だけ直り、7 系に直しは無い。css-what は docs-site の astro → svgo 4.1.0 → css-what ^7
+  # (svgo → css-select 6 → css-what ^7 も) で入り、svgo の最新も ^7 のままなので lockfile の
+  # 更新では越えられない (CAPTURE-525 で見つけた。roster の t-2hb3 と同じ形)。
+  # docs-site は astro の svgoOptimizer を設定しておらず、build で svgo は動かない。
+  # 外す条件: svgo (と css-select) が css-what ^8 を求めるようになった時 (svg/svgo#2349)。
+  css-what: ^8.1.0
 
 # audit から外す勧告。外すのは、上流が修正版を受け取れず、override でも越えられないものだけ。
 # 1 件ごとに、なぜ越えられないかと、外す条件を書く。
