@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   TOKEN_MARGIN_MS,
   actorFrom,
-  actorFromCastlist,
+  sessionNameFromCastlist,
   aiClientOf,
+  castlistQueryOf,
   heldTokenOf,
   refusalText,
   startBody,
@@ -97,21 +98,49 @@ describe("席の名前 (申告)", () => {
   });
 
   it("castlist の答えから、名前が 1 つに決まる時だけ選ぶ", () => {
-    expect(actorFromCastlist({ actors: [{ name: "capture-450-swe.1" }] })).toBe(
+    expect(sessionNameFromCastlist({ sessions: [{ name: "capture-450-swe.1" }] })).toBe(
       "capture-450-swe.1",
     );
     // 同じ名前が 2 行 (出し手が違う) なら 1 つ
-    expect(actorFromCastlist([{ name: "a" }, { name: "a" }])).toBe("a");
+    expect(sessionNameFromCastlist([{ name: "a" }, { name: "a" }])).toBe("a");
     // 違う名前が 2 つなら、誤った名前で申告しない
-    expect(actorFromCastlist({ actors: [{ name: "a" }, { name: "b" }] })).toBeUndefined();
-    expect(actorFromCastlist({ actors: [] })).toBeUndefined();
-    expect(actorFromCastlist({ error: "x" })).toBeUndefined();
+    expect(sessionNameFromCastlist({ sessions: [{ name: "a" }, { name: "b" }] })).toBeUndefined();
+    expect(sessionNameFromCastlist({ sessions: [] })).toBeUndefined();
+    expect(sessionNameFromCastlist({ error: "x" })).toBeUndefined();
+  });
+
+  // castlist 5.0.0 で消える古い答え (/api/actors) の欄を、新しい欄と取り違えない
+  it("castlist の古い答えの欄 actors からは選ばない", () => {
+    expect(sessionNameFromCastlist({ actors: [{ name: "a" }] })).toBeUndefined();
   });
 
   // 申告は表示のためだけ。castlist の名前が申告の字の形に合わなければ捨て、始めることを 400 で止めない
   it("castlist の名前が申告の字の形に合わなければ、捨てる", () => {
-    expect(actorFromCastlist({ actors: [{ name: "席 1" }] })).toBeUndefined();
-    expect(actorFromCastlist({ actors: [{ name: "x".repeat(65) }] })).toBeUndefined();
+    expect(sessionNameFromCastlist({ sessions: [{ name: "席 1" }] })).toBeUndefined();
+    expect(sessionNameFromCastlist({ sessions: [{ name: "x".repeat(65) }] })).toBeUndefined();
+  });
+});
+
+describe("castlist に訊く道", () => {
+  it("道は /api/sessions で、binding は claude.session:<id>", () => {
+    const url = castlistQueryOf("http://127.0.0.1:8802", "abc-123");
+    expect(url?.pathname).toBe("/api/sessions");
+    expect(url?.searchParams.get("binding")).toBe("claude.session:abc-123");
+  });
+
+  it("宛先に path が付いていても、根から引く", () => {
+    expect(castlistQueryOf("http://127.0.0.1:8802/ui/", "s")?.pathname).toBe("/api/sessions");
+  });
+
+  it("宛先か ID が空なら訊かない", () => {
+    expect(castlistQueryOf("", "s")).toBeUndefined();
+    expect(castlistQueryOf("http://127.0.0.1:8802", undefined)).toBeUndefined();
+    expect(castlistQueryOf("http://127.0.0.1:8802", "")).toBeUndefined();
+  });
+
+  it("宛先が URL として読めなくても投げずに訊かない", () => {
+    expect(castlistQueryOf("castlist 8802", "s")).toBeUndefined();
+    expect(castlistQueryOf("castlist:8802", "s")).toBeUndefined();
   });
 });
 
