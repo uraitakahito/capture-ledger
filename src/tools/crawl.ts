@@ -17,12 +17,13 @@ import { Command, InvalidArgumentError } from "commander";
 
 import {
   actorFrom,
-  actorFromCastlist,
   aiClientOf,
+  castlistQueryOf,
   heldTokenOf,
   isLang,
   langHeader,
   refusalText,
+  sessionNameFromCastlist,
   startBody,
   summaryOf,
   tokenRequest,
@@ -74,16 +75,16 @@ const tokens = (client: AiClient) => {
   };
 };
 
-/** castlist に、この session のアクターの名前を訊く。届かなければ undefined (申告なし)。 */
-const lookUpActor = async (): Promise<string | undefined> => {
-  const castlist = optional("CAPTURE_LEDGER_CASTLIST_URL", "");
-  const session = process.env["CLAUDE_CODE_SESSION_ID"];
-  if (castlist === "" || session === undefined || session === "") return undefined;
+/** castlist に、この session のセッションの名前を訊く。届かなければ undefined (申告なし)。 */
+const lookUpSessionName = async (): Promise<string | undefined> => {
+  const url = castlistQueryOf(
+    optional("CAPTURE_LEDGER_CASTLIST_URL", ""),
+    process.env["CLAUDE_CODE_SESSION_ID"],
+  );
+  if (url === undefined) return undefined;
   try {
-    const url = new URL("/api/actors", castlist);
-    url.searchParams.set("binding", `claude.session:${session}`);
     const res = await fetch(url, { signal: AbortSignal.timeout(3_000) });
-    return res.ok ? actorFromCastlist(await res.json()) : undefined;
+    return res.ok ? sessionNameFromCastlist(await res.json()) : undefined;
   } catch {
     return undefined;
   }
@@ -178,7 +179,7 @@ program
       // castlist は、旗と環境変数で決まらない時だけ訊く (遅い・届かない時に待たない。要らない時に session の ID を送らない)
       const actor =
         actorFrom(opts.actor, optional("CAPTURE_LEDGER_ACTOR", ""), undefined) ??
-        actorFrom(undefined, undefined, await lookUpActor());
+        actorFrom(undefined, undefined, await lookUpSessionName());
       const answer = await call(token, "POST", "/api/crawls", {
         headers: {
           "idempotency-key": randomUUID(),

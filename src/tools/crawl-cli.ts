@@ -89,19 +89,40 @@ export const actorFrom = (
     .find((value) => value !== undefined && value !== "");
 
 /**
- * castlist の `GET /api/actors?binding=claude.session:<id>` の答えから、アクターの名前を 1 つ選ぶ。
+ * castlist に、Claude Code の session の ID からセッションの名前を訊く道 (`GET /api/sessions?binding=claude.session:<id>`)。
+ * 宛先か ID が空、または宛先が URL として読めなければ undefined (訊かずに申告なしで始める)。
+ * 宛先に path が付いていても、道は根から引く。
+ */
+export const castlistQueryOf = (
+  castlistUrl: string,
+  sessionId: string | undefined,
+): URL | undefined => {
+  if (castlistUrl === "" || sessionId === undefined || sessionId === "") return undefined;
+  let url: URL;
+  try {
+    url = new URL("/api/sessions", castlistUrl);
+  } catch {
+    return undefined;
+  }
+  url.searchParams.set("binding", `claude.session:${sessionId}`);
+  return url;
+};
+
+/**
+ * castlist の `GET /api/sessions?binding=claude.session:<id>` の答え (`{ sessions: [{ name }] }`) から、
+ * セッションの名前を 1 つ選ぶ。
  * 名前が 1 つに決まらなければ (無い・違う名前が 2 つ以上) undefined —— 誤った名前で申告しない。
  * 申告の字の形 (`isActorName`) に合わない名前も捨てる —— 表示のための申告で、始めること自体を 400 で止めない。
  */
-export const actorFromCastlist = (body: unknown): string | undefined => {
+export const sessionNameFromCastlist = (body: unknown): string | undefined => {
   const record = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
-  const list = Array.isArray(body) ? body : record["actors"];
+  const list = Array.isArray(body) ? body : record["sessions"];
   if (!Array.isArray(list)) return undefined;
   const names = new Set(
     list
-      .map((actor) =>
-        typeof actor === "object" && actor !== null
-          ? (actor as Record<string, unknown>)["name"]
+      .map((session) =>
+        typeof session === "object" && session !== null
+          ? (session as Record<string, unknown>)["name"]
           : undefined,
       )
       .filter((name): name is string => typeof name === "string" && name !== ""),
