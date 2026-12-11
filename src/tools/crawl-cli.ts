@@ -77,29 +77,10 @@ export const heldTokenOf = (
 
 /**
  * 申告するセッションの名前を決める。並べた順に、空でない最初の物 (前後の空白は落とす)。命令の本体は
- * 旗 `--session-name` → 古い旗 `--actor` → 環境変数 `CAPTURE_LEDGER_SESSION_NAME` → 古い `CAPTURE_LEDGER_ACTOR`
- * → castlist に session の ID で訊いた答え、の順に渡す。どれも無ければ undefined (申告なしで始める。人が打った時も始まる)。
+ * 旗 `--session-name` → 環境変数 `CAPTURE_LEDGER_SESSION_NAME` → castlist に session の ID で訊いた答え、の順に渡す。どれも無ければ undefined (申告なしで始める。人が打った時も始まる)。
  */
 export const sessionNameFrom = (...values: (string | undefined)[]) =>
   values.map((value) => value?.trim()).find((value) => value !== undefined && value !== "");
-
-/**
- * 古い名前 (旗 `--actor`・環境変数 `CAPTURE_LEDGER_ACTOR`) が使われた時の警告。v0.127.0 で古い名前を消す
- * (CAPTURE-525) ので、使った者に新しい名前を知らせる。空の値は使っていないと見る。
- */
-export const oldNameWarnings = (
-  oldFlag: string | undefined,
-  oldEnv: string | undefined,
-): string[] => [
-  ...(sessionNameFrom(oldFlag) === undefined
-    ? []
-    : ["警告: --actor は古い名前。--session-name を使う (v0.127.0 で消す)"]),
-  ...(sessionNameFrom(oldEnv) === undefined
-    ? []
-    : [
-        "警告: CAPTURE_LEDGER_ACTOR は古い名前。CAPTURE_LEDGER_SESSION_NAME を使う (v0.127.0 で消す)",
-      ]),
-];
 
 /**
  * castlist に、Claude Code の session の ID からセッションの名前を訊く道 (`GET /api/sessions?binding=claude.session:<id>`)。
@@ -182,8 +163,7 @@ export const summaryOf = (crawl: Record<string, unknown>) => ({
   error: crawl["error"] ?? null,
   requestedByName: crawl["requestedByName"] ?? null,
   requestedClient: crawl["requestedClient"] ?? null,
-  // v0.126.0 より前の capture-ledger は古い名 (`requestedActor`) だけを返す
-  requestedSessionName: crawl["requestedSessionName"] ?? crawl["requestedActor"] ?? null,
+  requestedSessionName: crawl["requestedSessionName"] ?? null,
 });
 
 /** 始める本文。起点と深さだけ (ほかの欄は capture-ledger の既定)。 */

@@ -10,12 +10,11 @@
  * client の ID と secret は `.dev/idp-ai.env` (`idp:bootstrap` が書く) から読む。**secret と token は出さない** ——
  * 打つ人 (AI の担当) は file を開かずに、この命令だけを使う。セッションの名前は `--session-name`・
  * `CAPTURE_LEDGER_SESSION_NAME`・castlist の順に決め、見出し `X-Capture-ledger-Session-Name` で申告する
- * (`crawl-cli.ts` の `sessionNameFrom`)。古い旗 `--actor` と `CAPTURE_LEDGER_ACTOR` も v0.127.0 まで読み (警告を出す)、
- * 古い見出し `X-Capture-ledger-Actor` も同じ値で送る (v0.126.0 より前の capture-ledger が読む)。
+ * (`crawl-cli.ts` の `sessionNameFrom`)。
  */
 import { randomUUID } from "node:crypto";
 
-import { Command, InvalidArgumentError, Option } from "commander";
+import { Command, InvalidArgumentError } from "commander";
 
 import {
   aiClientOf,
@@ -23,7 +22,6 @@ import {
   heldTokenOf,
   isLang,
   langHeader,
-  oldNameWarnings,
   refusalText,
   sessionNameFrom,
   sessionNameFromCastlist,
@@ -170,8 +168,6 @@ program
     "--session-name <name>",
     "申告するセッションの名前 (既定は CAPTURE_LEDGER_SESSION_NAME か castlist)",
   )
-  // 古い名前。v0.127.0 で消す (CAPTURE-525)。help には出さない
-  .addOption(new Option("--actor <name>").hideHelp())
   .option("--wait", "終わるまで待って、結果を出す")
   .option("--timeout <s>", "--wait の上限 (秒)", depthOf, 1800)
   .option(...LANG_OPTION)
@@ -181,7 +177,6 @@ program
       opts: {
         depth?: number;
         sessionName?: string;
-        actor?: string;
         wait?: boolean;
         timeout: number;
         lang?: string;
@@ -192,24 +187,13 @@ program
         throw new Refused("--lang は --wait と一緒に使う (待たない時は、結果を出さない)");
       const token = tokens(clientOrFail());
       // castlist は、旗と環境変数で決まらない時だけ訊く (遅い・届かない時に待たない。要らない時に session の ID を送らない)
-      const oldEnv = optional("CAPTURE_LEDGER_ACTOR", "");
-      for (const warning of oldNameWarnings(opts.actor, oldEnv))
-        process.stderr.write(`${warning}\n`);
       const sessionName =
-        sessionNameFrom(
-          opts.sessionName,
-          opts.actor,
-          optional("CAPTURE_LEDGER_SESSION_NAME", ""),
-          oldEnv,
-        ) ?? sessionNameFrom(await lookUpSessionName());
+        sessionNameFrom(opts.sessionName, optional("CAPTURE_LEDGER_SESSION_NAME", "")) ??
+        sessionNameFrom(await lookUpSessionName());
       const answer = await call(token, "POST", "/api/crawls", {
         headers: {
           "idempotency-key": randomUUID(),
-          // 古い見出しも同じ値で送る (v0.126.0 より前の capture-ledger が読む。v0.127.0 で消す)
-          ...(sessionName !== undefined && {
-            "x-capture-ledger-session-name": sessionName,
-            "x-capture-ledger-actor": sessionName,
-          }),
+          ...(sessionName !== undefined && { "x-capture-ledger-session-name": sessionName }),
         },
         body: startBody(urls, opts.depth),
       });

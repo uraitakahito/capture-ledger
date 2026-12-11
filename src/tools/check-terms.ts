@@ -1,5 +1,5 @@
 /**
- * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 14 個。
+ * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 15 個。
  *
  * ## なぜ要るのか
  *
@@ -86,6 +86,12 @@
  *   （src/rpc/generated/）は見ない —— 写しの字は browserhive が決める（browserhive の lint:terms が見る）。走った migration の注記も
  *   書き換えないので、040 の注記の「控えさせる」「控えそのもの」は残る（この型に当たらない）。capture-workbench・
  *   capture-scheduler・browserhive も見張っている
+ * - **呼び手が申告する名前は「セッションの名前」と書き、識別子も `requestedSessionName`・`requested_session_name`・
+ *   `X-Capture-ledger-Session-Name`・`CAPTURE_LEDGER_SESSION_NAME`・`--session-name` にする。** 2026-12 に（Jira CAPTURE-525）、
+ *   v0.126.0 で新しい名を足して古い名と並べて受け、v0.127.0 で古い名を消した。古い名を書くと、もう読まない見出しや欄を
+ *   書き手が送り・読み続ける。形の並びで見る（OLD_SESSION_NAME）。列を足した migration（044）と改名した migration（050）は
+ *   書き換えないので見ない。古い見出しを送って「読まない」を確かめる試験（OLD_SESSION_NAME_TESTS）も見ない。「席」は lock の
+ *   意味でも使うので見張らない
  *
  * ## 見ないもの
  *
@@ -159,6 +165,19 @@ const OLD_INLINE =
  */
 const OLD_SUITE =
   /(?<!workspace )\bcrawler ?(の|で|が|を|全体)|\bcrawler repo(s|sitory|sitories)\b|\ball of crawler\b|\b[Tt]he crawler's development\b/u;
+
+/**
+ * 申告の名前の古い識別子（CAPTURE-525。v0.127.0 で消した）。見出しは小文字でも書くので、大文字小文字を問わない。
+ * 足すときは、今の名（`requestedSessionName`・`X-Capture-ledger-Session-Name` など）に当たらないことを確かめる。
+ */
+const OLD_SESSION_NAME =
+  /requestedActor|requested_actor|X-Capture-ledger-Actor|CAPTURE_LEDGER_ACTOR/iu;
+/** 古い名を書いてよい file。列を足した・改名した migration（書き換えない）と、古い見出しを読まないことを見る試験。 */
+const OLD_SESSION_NAME_FILES: ReadonlySet<string> = new Set([
+  "src/db/migrations/044-add-crawl-requester-names.ts",
+  "src/db/migrations/050-rename-crawl-requested-session-name.ts",
+]);
+const OLD_SESSION_NAME_TESTS: ReadonlySet<string> = new Set(["test/routes-crawls.test.ts"]);
 
 interface Rule {
   find: (line: string, file: string) => boolean;
@@ -256,6 +275,16 @@ const RULES: Rule[] = [
     say:
       "乱数の「控え」が残っています。ページの JS が受け取った乱数を残すことは「乱数を記録する」（記録した・記録しなかった・" +
       "記録できなかった）、残した物は「乱数の記録」と書きます（t-azdk）。",
+  },
+  {
+    find: (line, file) =>
+      !OLD_SESSION_NAME_FILES.has(file) &&
+      !OLD_SESSION_NAME_TESTS.has(file) &&
+      OLD_SESSION_NAME.test(line),
+    say:
+      "申告の名前の古い識別子が残っています。答えの欄は requestedSessionName、列は requested_session_name、見出しは " +
+      "X-Capture-ledger-Session-Name、環境変数は CAPTURE_LEDGER_SESSION_NAME、旗は --session-name と書きます（CAPTURE-525。" +
+      "v0.127.0 で古い名を消した）。",
   },
 ];
 

@@ -11,19 +11,13 @@
  * いくつものセッションが使うので、どのセッションかはトークンから分からない。**誰でも好きな名前を書けるので、認可には
  * 使わない** —— 画面も「申告」と書いて出す。字の種類と長さだけを限る (行に写して画面に出すため)。
  *
- * ## 古い見出し `X-Capture-ledger-Actor` (v0.127.0 で消す)
- *
- * v0.126.0 から v0.127.0 までは、古い見出しも同じ決まりで読む (CAPTURE-525。古い crawl CLI がまだ送るため)。
- * 2 つを**それぞれ読んでから**比べ、両方に名が在って違えば 400 (どちらを残したか分からなくなる)。
+ * v0.126.0 までは古い名の見出しも読んだが、v0.127.0 で読むのをやめた (CAPTURE-525)。送られても見ない。
  */
 import type { Identity } from "../config/identity.js";
 import type { CrawlRequester } from "./prepare.js";
 
 /** 見出しの名前 (Fastify は小文字で持つ)。 */
 export const SESSION_NAME_HEADER = "x-capture-ledger-session-name";
-
-/** 古い見出しの名前。v0.127.0 で消す。 */
-export const OLD_ACTOR_HEADER = "x-capture-ledger-actor";
 
 /** 申告の名前の字。英数字で始まる、英数字と `.`・`_`・`-` の 1〜64 字 (`capture-450-swe.1` が入る)。 */
 const SESSION_NAME_SHAPE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -35,12 +29,6 @@ export const isSessionName = (value: string): boolean => SESSION_NAME_SHAPE.test
 export const INVALID_SESSION_NAME = {
   error:
     "X-Capture-ledger-Session-Name must be 1 to 64 characters: letters, digits, '.', '_' or '-', starting with a letter or digit",
-};
-
-/** 新しい見出しと古い見出しの名が違うときの 400 の本文。 */
-export const CONFLICTING_SESSION_NAME = {
-  error:
-    "X-Capture-ledger-Session-Name and the old X-Capture-ledger-Actor name different sessions; send the same name or only X-Capture-ledger-Session-Name",
 };
 
 /**
@@ -55,23 +43,6 @@ export const sessionNameOf = (header: string | string[] | undefined): string | u
   const value = header.trim();
   if (value === "") return undefined;
   return SESSION_NAME_SHAPE.test(value) ? value : null;
-};
-
-/**
- * 新しい見出しと古い見出しから、申告の名前を 1 つ決める。2 つをそれぞれ `sessionNameOf` で読んでから比べる
- * (生の値では比べない —— 片方が空でも、今までどおり始まる)。
- */
-export const declaredSessionNameOf = (
-  header: string | string[] | undefined,
-  oldHeader: string | string[] | undefined,
-): { name: string | undefined } | { error: { error: string } } => {
-  const name = sessionNameOf(header);
-  const oldName = sessionNameOf(oldHeader);
-  if (name === null || oldName === null) return { error: INVALID_SESSION_NAME };
-  if (name !== undefined && oldName !== undefined && name !== oldName) {
-    return { error: CONFLICTING_SESSION_NAME };
-  }
-  return { name: name ?? oldName };
 };
 
 /**

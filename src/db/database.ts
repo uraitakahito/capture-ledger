@@ -211,8 +211,8 @@ export interface CrawlsTable {
   /** どの app client から来たか (`044`。受ける一覧に書いた名前)。分からなければ NULL。後から書き換えない。 */
   requestedClient: ColumnType<string | null, string | null | undefined, never>;
   /**
-   * 呼び手が見出し `X-Capture-ledger-Session-Name` で申告したセッションの名前 (`044` で `requested_actor` として足し、
-   * `050` で改名)。**確かめていない** —— 誰でも好きな名前を書ける。画面は「申告」と書いて出す。無ければ NULL。後から書き換えない。
+   * 呼び手が見出し `X-Capture-ledger-Session-Name` で申告したセッションの名前 (`044` で足し、
+   * `050` で今の名に改めた)。**確かめていない** —— 誰でも好きな名前を書ける。画面は「申告」と書いて出す。無ければ NULL。後から書き換えない。
    */
   requestedSessionName: ColumnType<string | null, string | null | undefined, never>;
   /**

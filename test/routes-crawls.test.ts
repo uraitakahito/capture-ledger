@@ -980,58 +980,28 @@ describe("クロール route の認可と単一実行", () => {
       });
     });
 
-    // 古い見出し (v0.127.0 で消す)。v0.126.0 より前の crawl CLI は、これだけを送る
-    it("古い見出し X-Capture-ledger-Actor だけでも、セッションの名前として行に写す", async () => {
-      const { status, crawls } = await startAs(
-        { subject: "ai-client-id", organizations: ["acme"], client: "ai", machine: true },
-        { "x-capture-ledger-actor": "capture-450-swe.1" },
-      );
-      expect(status).toBe(202);
-      expect(crawls[0]).toMatchObject({ requestedSessionName: "capture-450-swe.1" });
+    // v0.127.0 から古い見出しは読まない (CAPTURE-525)。送られても、名を行に残さず、形も見ない
+    it("古い見出し X-Capture-ledger-Actor は読まない: 名は行に残らず、形が違っても 400 にしない", async () => {
+      for (const name of ["capture-450-swe.1", "a b"]) {
+        const { status, crawls } = await startAs(
+          { subject: "ai-client-id", organizations: ["acme"], client: "ai", machine: true },
+          { "x-capture-ledger-actor": name },
+        );
+        expect(status).toBe(202);
+        expect(crawls[0]).toMatchObject({ requestedSessionName: null });
+      }
     });
 
-    it("2 つの見出しが同じ名なら、その名を行に写す", async () => {
+    it("古い見出しに違う名が在っても、新しい見出しの名を行に写す", async () => {
       const { status, crawls } = await startAs(
         { subject: "ai-client-id", organizations: ["acme"], client: "ai", machine: true },
         {
           "x-capture-ledger-session-name": "capture-525-swe.1",
-          "x-capture-ledger-actor": "capture-525-swe.1",
-        },
-      );
-      expect(status).toBe(202);
-      expect(crawls[0]).toMatchObject({ requestedSessionName: "capture-525-swe.1" });
-    });
-
-    // それぞれ読んでから比べる。生の値で比べると、片方が空の時に 400 になる
-    it.each([
-      [{ "x-capture-ledger-session-name": "", "x-capture-ledger-actor": "capture-525-swe.1" }],
-      [{ "x-capture-ledger-session-name": "capture-525-swe.1", "x-capture-ledger-actor": "" }],
-    ])("片方の見出しが空なら、もう片方の名を写す (%j)", async (headers) => {
-      const { status, crawls } = await startAs(
-        { subject: "ai-client-id", organizations: ["acme"], client: "ai", machine: true },
-        headers,
-      );
-      expect(status).toBe(202);
-      expect(crawls[0]).toMatchObject({ requestedSessionName: "capture-525-swe.1" });
-    });
-
-    it("2 つの見出しの名が違えば 400 で、行を作らない", async () => {
-      const crawls: FakeCrawl[] = [];
-      const app = await buildApp(depsWith({ crawls, allowed: true }));
-      const res = await app.inject({
-        method: "POST",
-        url: "/api/crawls",
-        headers: {
-          ...keyHeader(),
-          "x-capture-ledger-session-name": "capture-525-swe.1",
           "x-capture-ledger-actor": "capture-525-swe.2",
         },
-        payload: { seeds: [SEED] },
-      });
-      await app.close();
-      expect(res.statusCode).toBe(400);
-      expect(res.json<{ error: string }>().error).toContain("different sessions");
-      expect(crawls).toEqual([]);
+      );
+      expect(status).toBe(202);
+      expect(crawls[0]).toMatchObject({ requestedSessionName: "capture-525-swe.1" });
     });
 
     // ヘッダの経路と、名前を書いていない client。分からない物は null (空文字にしない)。
@@ -1044,14 +1014,12 @@ describe("クロール route の認可と単一実行", () => {
     it.each(["a b", "名前", "-leading", "x".repeat(65), "<script>"])(
       "申告の名前 %j は 400 で、行を作らない",
       async (name) => {
-        for (const header of ["x-capture-ledger-session-name", "x-capture-ledger-actor"]) {
-          const { status, crawls } = await startAs(
-            { subject: "alice", organizations: ["acme"] },
-            { [header]: name },
-          );
-          expect(status).toBe(400);
-          expect(crawls).toEqual([]);
-        }
+        const { status, crawls } = await startAs(
+          { subject: "alice", organizations: ["acme"] },
+          { "x-capture-ledger-session-name": name },
+        );
+        expect(status).toBe(400);
+        expect(crawls).toEqual([]);
       },
     );
 
@@ -1337,9 +1305,9 @@ describe("クロール route の認可と単一実行", () => {
       requestedByName: "ai",
       requestedClient: "ai",
       requestedSessionName: "capture-450-swe.1",
-      // 古い名 (v0.127.0 で消す)。古い workbench と crawl CLI が読む
-      requestedActor: "capture-450-swe.1",
     });
+    // 古い名の欄は v0.127.0 で消した (CAPTURE-525)
+    expect(res.json()).not.toHaveProperty("requestedActor");
   });
 
   // `044` より前の行と定期の回は名前を持たない。欄は消さずに null で返す (画面が「分からない」を読める)。
@@ -2734,13 +2702,10 @@ describe("クロールの一覧", () => {
       requestedByName: "ai",
       requestedClient: "ai",
       requestedSessionName: "capture-450-swe.1",
-      requestedActor: "capture-450-swe.1",
     });
-    expect(crawls[1]).toMatchObject({
-      requestedBy: "alice",
-      ...NO_REQUESTER_NAMES,
-      requestedActor: null,
-    });
+    expect(crawls[1]).toMatchObject({ requestedBy: "alice", ...NO_REQUESTER_NAMES });
+    // 古い名の欄は v0.127.0 で消した (CAPTURE-525)
+    for (const crawl of crawls) expect(crawl).not.toHaveProperty("requestedActor");
   });
 
   it("新しい順に並べる —— 古い順で渡しても、新しいほうが先に出る", async () => {

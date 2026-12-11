@@ -88,10 +88,10 @@ import {
   type RequestKey,
 } from "../crawl/request-key.js";
 import {
-  declaredSessionNameOf,
-  OLD_ACTOR_HEADER,
+  INVALID_SESSION_NAME,
   requesterOf,
   SESSION_NAME_HEADER,
+  sessionNameOf,
 } from "../crawl/requester.js";
 import { nothingCaptured as nothingCapturedMessage } from "../crawl/close.js";
 import { speak } from "../i18n/locale.js";
@@ -220,9 +220,6 @@ const scheduleOf = (crawl: {
  * (`044` より前の行。定期の回は app client と申告が null で、名前は予定を作った者の名前。ヘッダの経路は名前と app client が null)。
  * `requestedSessionName` は呼び手の申告で、確かめていない
  * (名乗りの経路に依らず、見出しを送れば残る)。
- *
- * `requestedActor` は `requestedSessionName` の古い名で、同じ値 (CAPTURE-525)。古い capture-workbench と crawl CLI が
- * 読むので、v0.127.0 まで載せる。
  */
 const requesterNamesOf = (crawl: {
   requestedByName: string | null;
@@ -232,7 +229,6 @@ const requesterNamesOf = (crawl: {
   requestedByName: crawl.requestedByName,
   requestedClient: crawl.requestedClient,
   requestedSessionName: crawl.requestedSessionName,
-  requestedActor: crawl.requestedSessionName,
 });
 
 export interface CrawlRouteDeps {
@@ -554,15 +550,12 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         return reply.code(404).send({ error: "not found" });
       }
 
-      // 申告の名前 (`X-Capture-ledger-Session-Name`。古い `X-Capture-ledger-Actor` も v0.127.0 まで読む)。
-      // 鍵と同じく、名乗りの後に見る。本文の digest には入らない (同じ鍵・同じ本文なら、見出しが違っても同じ要求)。
-      const declared = declaredSessionNameOf(
-        request.headers[SESSION_NAME_HEADER],
-        request.headers[OLD_ACTOR_HEADER],
-      );
-      if ("error" in declared) return reply.code(400).send(declared.error);
+      // 申告の名前 (`X-Capture-ledger-Session-Name`)。鍵と同じく、名乗りの後に見る。本文の digest には入らない
+      // (同じ鍵・同じ本文なら、見出しが違っても同じ要求)。
+      const sessionName = sessionNameOf(request.headers[SESSION_NAME_HEADER]);
+      if (sessionName === null) return reply.code(400).send(INVALID_SESSION_NAME);
       // 組織は呼び出し元の 1 つ目 (`requesterOf` の注記)。名前と出どころは行に写すだけで、認可には使わない
-      const who = requesterOf(identity, declared.name);
+      const who = requesterOf(identity, sessionName);
 
       // **鍵は名乗りの後に見る** (CAPTURE-180)。schema の headers に置くと名乗る前に 400 になり、
       // 名乗らずに叩いて 401 を見る点検 (capture-scheduler の doctor の crawl route) が崩れる。
