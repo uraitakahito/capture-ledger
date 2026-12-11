@@ -292,8 +292,7 @@ pnpm run crawl show <crawlId> --lang ja                       # the failure sent
 The CLI reads the client ID and secret from `.dev/idp-ai.env`, gets a token and calls the API. It prints neither the
 secret nor the token. The `ai` scope only starts and reads: it cannot create schedules or close a running crawl (ask a
 person). The session name comes from `--session-name`, `CAPTURE_LEDGER_SESSION_NAME` or castlist
-(`CAPTURE_LEDGER_CASTLIST_URL`), in that order, and is kept on the row as declared. The old `--actor` and
-`CAPTURE_LEDGER_ACTOR` still work until v0.127.0, with a warning.
+(`CAPTURE_LEDGER_CASTLIST_URL`), in that order, and is kept on the row as declared.
 
 Do not open `.dev/idp.env` or `.dev/idp-ai.env`, and do not run `idp:token` without flags. Only when the CLI cannot be
 used, get a token as the dedicated user `ai-cli` (`pnpm run idp:grant --user ai-cli`, then

@@ -768,10 +768,6 @@ digit. Anything else is a **400**, and no row is created. An empty header is the
 (nothing declared). The header is not part of the
 `Idempotency-Key` comparison (the digest covers the body only).
 
-Until v0.127.0 the old header `X-Capture-ledger-Actor` is also accepted under the same rules, and the
-answers also carry the old field `requestedActor` with the same value. If both headers carry a name and
-the names differ, it is a **400**.
-
 Membership cannot stand in for it. Organizations arrive as contextual tuples
 built from the caller's own token, so a rule like `can_submit: member` reduces to
 asking a caller who claims membership whether they are a member — always yes.
