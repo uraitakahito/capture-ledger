@@ -33,6 +33,12 @@ export default tseslint.config(
     },
   },
   {
+    // Node.js だけで動かす生成・公開スクリプトは tsconfig の対象外。
+    files: ["scripts/*.mjs"],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: { process: "readonly", console: "readonly" } },
+  },
+  {
     files: ["test/**/*.ts"],
     rules: {
       "@typescript-eslint/no-non-null-assertion": "off",
