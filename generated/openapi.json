@@ -8258,7 +8258,7 @@
     },
     "/api/crawls/{id}/diagnostics": {
       "get": {
-        "description": "スクリプトを型検査して診断を返します。 クロールの webhook を設定した配備で利用できます。",
+        "description": "Capture scripts を型検査して診断を返します。 クロールの webhook を設定した配備で利用できます。",
         "operationId": "GetDiagnostics",
         "parameters": [
           {
@@ -8503,7 +8503,7 @@
     },
     "/api/crawls/{id}/inline/{name}": {
       "get": {
-        "description": "クロールに指定したインラインスクリプトのソースを読みます。 クロールの webhook を設定した配備で利用できます。",
+        "description": "クロールに指定したインラインの capture scriptのソースを読みます。 クロールの webhook を設定した配備で利用できます。",
         "operationId": "GetInlineScript",
         "parameters": [
           {
