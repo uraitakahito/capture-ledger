@@ -19,6 +19,329 @@
         ],
         "type": "string"
       },
+      "BadRequestResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "BudgetExceededResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "CheckCrawlRulesResponseContent": {
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CheckCrawlRulesRulesItem"
+            },
+            "type": "array"
+          },
+          "seeds": {
+            "items": {
+              "$ref": "#/components/schemas/CheckCrawlRulesSeedsItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "ok",
+          "rules",
+          "seeds"
+        ],
+        "type": "object"
+      },
+      "CheckCrawlRulesRulesItem": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "coveredBy": {
+            "format": "double",
+            "type": "number"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "rule": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "action",
+          "kind",
+          "pattern",
+          "rule"
+        ],
+        "type": "object"
+      },
+      "CheckCrawlRulesSeedsItem": {
+        "properties": {
+          "followed": {
+            "type": "boolean"
+          },
+          "site": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "url",
+          "valid"
+        ],
+        "type": "object"
+      },
+      "CloseCrawlRequestContent": {
+        "properties": {
+          "depth": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "levelKey": {
+            "description": "失敗した段の鍵。depth と対で指定します。",
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "CloseCrawlResponseContent": {
+        "properties": {
+          "closed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "closed"
+        ],
+        "type": "object"
+      },
+      "CompareArchivesBefore": {
+        "properties": {
+          "archiveId": {
+            "type": "string"
+          },
+          "browserhiveVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "objectKey": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "archiveId",
+          "browserhiveVersion",
+          "capturedAt",
+          "objectKey",
+          "sourceUrl",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "CompareArchivesResponseContent": {
+        "properties": {
+          "added": {
+            "format": "double",
+            "type": "number"
+          },
+          "after": {
+            "$ref": "#/components/schemas/CompareArchivesBefore"
+          },
+          "before": {
+            "$ref": "#/components/schemas/CompareArchivesBefore"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hunks": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlChangesPagesItemQuotesItem"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipeDiffers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "removed": {
+            "format": "double",
+            "type": "number"
+          },
+          "sameBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "significance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stageDiffers": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetCrawlChangesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "added",
+          "after",
+          "before",
+          "headline",
+          "hunks",
+          "quotes",
+          "reason",
+          "recipeDiffers",
+          "removed",
+          "sameBy",
+          "significance",
+          "stageDiffers",
+          "state",
+          "summary",
+          "url"
+        ],
+        "type": "object"
+      },
+      "ConflictResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "EmptyObject": {
+        "type": "object"
+      },
       "ExemptionAccess": {
         "properties": {
           "organizations": {
@@ -31,6 +354,127 @@
         },
         "required": [
           "state"
+        ],
+        "type": "object"
+      },
+      "FixInlineScriptEditsItem": {
+        "properties": {
+          "after": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "before": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "after",
+          "before",
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
+      "FixInlineScriptNotesItem": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "line": {
+            "format": "double",
+            "type": "number"
+          },
+          "why": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "line",
+          "why"
+        ],
+        "type": "object"
+      },
+      "FixInlineScriptResponseContent": {
+        "properties": {
+          "compiled": {
+            "$ref": "#/components/schemas/GetCrawlScriptsItemCompiledWith"
+          },
+          "edits": {
+            "items": {
+              "$ref": "#/components/schemas/FixInlineScriptEditsItem"
+            },
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/FixInlineScriptNotesItem"
+            },
+            "type": "array"
+          },
+          "rounds": {
+            "format": "double",
+            "type": "number"
+          },
+          "source": {
+            "type": "string"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/FixInlineScriptUsage"
+          }
+        },
+        "required": [
+          "compiled",
+          "edits",
+          "notes",
+          "rounds",
+          "source",
+          "usage"
+        ],
+        "type": "object"
+      },
+      "FixInlineScriptUsage": {
+        "properties": {
+          "cacheReadTokens": {
+            "format": "double",
+            "type": "number"
+          },
+          "cacheWriteTokens": {
+            "format": "double",
+            "type": "number"
+          },
+          "inputTokens": {
+            "format": "double",
+            "type": "number"
+          },
+          "outputTokens": {
+            "format": "double",
+            "type": "number"
+          },
+          "usd": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cacheReadTokens",
+          "cacheWriteTokens",
+          "inputTokens",
+          "outputTokens",
+          "usd"
         ],
         "type": "object"
       },
@@ -49,6 +493,1028 @@
         ],
         "type": "object"
       },
+      "GetCrawlChangesPagesItem": {
+        "properties": {
+          "added": {
+            "format": "double",
+            "type": "number"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetCrawlChangesPagesItemBefore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetCrawlChangesPagesItemBefore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hunks": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlChangesPagesItemQuotesItem"
+            },
+            "type": "array"
+          },
+          "removed": {
+            "format": "double",
+            "type": "number"
+          },
+          "significance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "added",
+          "after",
+          "before",
+          "headline",
+          "hunks",
+          "quotes",
+          "removed",
+          "significance",
+          "stage",
+          "state",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetCrawlChangesPagesItemBefore": {
+        "properties": {
+          "archiveId": {
+            "type": "string"
+          },
+          "browserhiveVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "objectKey": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archiveId",
+          "browserhiveVersion",
+          "capturedAt",
+          "objectKey",
+          "sourceUrl"
+        ],
+        "type": "object"
+      },
+      "GetCrawlChangesPagesItemQuotesItem": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "verified"
+        ],
+        "type": "object"
+      },
+      "GetCrawlChangesResponseContent": {
+        "properties": {
+          "crawlId": {
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlChangesPagesItem"
+            },
+            "type": "array"
+          },
+          "pagesChanged": {
+            "format": "double",
+            "type": "number"
+          },
+          "pagesCompared": {
+            "format": "double",
+            "type": "number"
+          },
+          "prev": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListChangesRunsItemPrev"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "scheduleId": {
+            "type": "string"
+          },
+          "scheduleName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduledFor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "significance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetCrawlChangesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unchanged": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlChangesUnchangedItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "crawlId",
+          "error",
+          "headline",
+          "pages",
+          "pagesChanged",
+          "pagesCompared",
+          "prev",
+          "restricted",
+          "scheduleId",
+          "scheduleName",
+          "scheduledFor",
+          "significance",
+          "startedAt",
+          "state",
+          "summary",
+          "unchanged"
+        ],
+        "type": "object"
+      },
+      "GetCrawlChangesSummary": {
+        "properties": {
+          "evidence": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
+          },
+          "promptVersion": {
+            "type": "string"
+          },
+          "usd": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "evidence",
+          "model",
+          "promptVersion",
+          "usd"
+        ],
+        "type": "object"
+      },
+      "GetCrawlChangesUnchangedItem": {
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/GetCrawlChangesPagesItemBefore"
+          },
+          "before": {
+            "$ref": "#/components/schemas/GetCrawlChangesPagesItemBefore"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "after",
+          "before",
+          "stage",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetCrawlDecisionsDecisionsItem": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "links": {
+            "format": "double",
+            "type": "number"
+          },
+          "rule": {
+            "format": "double",
+            "type": "number"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "depth",
+          "hostname",
+          "links",
+          "rule",
+          "samples"
+        ],
+        "type": "object"
+      },
+      "GetCrawlDecisionsResponseContent": {
+        "properties": {
+          "crawlId": {
+            "type": "string"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlDecisionsDecisionsItem"
+            },
+            "type": "array"
+          },
+          "robots": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlDecisionsRobotsItem"
+            },
+            "type": "array"
+          },
+          "robotsOverridden": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlDecisionsRobotsOverriddenItem"
+            },
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlRulesItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "crawlId",
+          "decisions",
+          "robots",
+          "robotsOverridden",
+          "rules"
+        ],
+        "type": "object"
+      },
+      "GetCrawlDecisionsRobotsItem": {
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "limited": {
+            "format": "double",
+            "type": "number"
+          },
+          "pages": {
+            "format": "double",
+            "type": "number"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "hostname",
+          "limited",
+          "pages",
+          "samples"
+        ],
+        "type": "object"
+      },
+      "GetCrawlDecisionsRobotsOverriddenItem": {
+        "properties": {
+          "exemptionId": {
+            "type": "string"
+          },
+          "failed": {
+            "format": "double",
+            "type": "number"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "pages": {
+            "format": "double",
+            "type": "number"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "exemptionId",
+          "failed",
+          "hostname",
+          "pages",
+          "samples"
+        ],
+        "type": "object"
+      },
+      "GetCrawlFailuresItem": {
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "page": {
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "depth",
+          "page",
+          "reason",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetCrawlResponseContent": {
+        "properties": {
+          "crawlId": {
+            "type": "string"
+          },
+          "dispatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemDispatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorParams": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlFailuresItem"
+            },
+            "type": "array"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hostParallelism": {
+            "format": "double",
+            "type": "number"
+          },
+          "lastJob": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemLastJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linksRecorded": {
+            "type": "boolean"
+          },
+          "maxDepth": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxPages": {
+            "format": "double",
+            "type": "number"
+          },
+          "orgId": {
+            "type": "string"
+          },
+          "pagesCaptured": {
+            "format": "double",
+            "type": "number"
+          },
+          "pagesDiscovered": {
+            "format": "double",
+            "type": "number"
+          },
+          "pagesFailed": {
+            "format": "double",
+            "type": "number"
+          },
+          "perHostDelayMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "recordRandom": {
+            "type": "boolean"
+          },
+          "replayBundle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemReplayBundle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedClient": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedSessionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlRulesItem"
+            },
+            "type": "array"
+          },
+          "runRequestedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runRequestedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemSchedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduleMissed": {
+            "format": "double",
+            "type": "number"
+          },
+          "scheduledFor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlScriptsItem"
+            },
+            "type": "array"
+          },
+          "secrets": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlSecretsItem"
+            },
+            "type": "array"
+          },
+          "seeds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "stopReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "userAgent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variables": {}
+        },
+        "required": [
+          "crawlId",
+          "dispatch",
+          "error",
+          "errorKey",
+          "errorParams",
+          "failures",
+          "finishedAt",
+          "hostParallelism",
+          "lastJob",
+          "linksRecorded",
+          "maxDepth",
+          "maxPages",
+          "orgId",
+          "pagesCaptured",
+          "pagesDiscovered",
+          "pagesFailed",
+          "perHostDelayMs",
+          "recordRandom",
+          "replayBundle",
+          "requestedBy",
+          "requestedByName",
+          "requestedClient",
+          "requestedSessionName",
+          "rules",
+          "runRequestedBy",
+          "runRequestedByName",
+          "schedule",
+          "scheduleMissed",
+          "scheduledFor",
+          "scripts",
+          "secrets",
+          "seeds",
+          "startedAt",
+          "state",
+          "stopReason",
+          "userAgent",
+          "variables"
+        ],
+        "type": "object"
+      },
+      "GetCrawlRulesItem": {
+        "properties": {
+          "capture": {
+            "type": "string"
+          },
+          "follow": {
+            "type": "string"
+          },
+          "skip": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GetCrawlScriptsItem": {
+        "properties": {
+          "compiledWith": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetCrawlScriptsItemCompiledWith"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "inline": {
+            "$ref": "#/components/schemas/GetCrawlScriptsItemInline"
+          },
+          "jsSha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "sites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "version": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "compiledWith",
+          "id",
+          "jsSha256",
+          "phase",
+          "sha256",
+          "sites",
+          "version"
+        ],
+        "type": "object"
+      },
+      "GetCrawlScriptsItemCompiledWith": {
+        "properties": {
+          "hostTypes": {
+            "type": "string"
+          },
+          "typescript": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostTypes",
+          "typescript"
+        ],
+        "type": "object"
+      },
+      "GetCrawlScriptsItemInline": {
+        "properties": {
+          "bytes": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "bytes",
+          "name",
+          "phase"
+        ],
+        "type": "object"
+      },
+      "GetCrawlSecretsItem": {
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "rotated": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetCrawlSecretsItemRotated"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "archive",
+          "editedAt",
+          "name",
+          "path",
+          "rotated"
+        ],
+        "type": "object"
+      },
+      "GetCrawlSecretsItemRotated": {
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "editedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "depth",
+          "editedAt"
+        ],
+        "type": "object"
+      },
+      "GetDiagnosticsDiagnosticsItem": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "col": {
+            "format": "double",
+            "type": "number"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "format": "double",
+            "type": "number"
+          },
+          "message": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "GetDiagnosticsResponseContent": {
+        "properties": {
+          "diagnostics": {
+            "items": {
+              "$ref": "#/components/schemas/GetDiagnosticsDiagnosticsItem"
+            },
+            "type": "array"
+          },
+          "hostTypes": {
+            "type": "string"
+          },
+          "typescript": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "diagnostics",
+          "typescript"
+        ],
+        "type": "object"
+      },
+      "GetFailureScreenshotResponseContent": {
+        "properties": {
+          "base64": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "base64",
+          "contentType"
+        ],
+        "type": "object"
+      },
       "GetHealthResponseContent": {
         "properties": {
           "status": {
@@ -57,6 +1523,486 @@
         },
         "required": [
           "status"
+        ],
+        "type": "object"
+      },
+      "GetHistoryArchivesItem": {
+        "properties": {
+          "browserhiveVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "crawlId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "notComparable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "objectKey": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/GetHistoryArchivesItemOrigin"
+          },
+          "recipeSha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetHistoryArchivesItemText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "browserhiveVersion",
+          "capturedAt",
+          "crawlId",
+          "id",
+          "notComparable",
+          "objectKey",
+          "origin",
+          "recipeSha256",
+          "text"
+        ],
+        "type": "object"
+      },
+      "GetHistoryArchivesItemOrigin": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "scheduleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduleName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "scheduleId",
+          "scheduleName"
+        ],
+        "type": "object"
+      },
+      "GetHistoryArchivesItemText": {
+        "properties": {
+          "chars": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "chars",
+          "sha256",
+          "stage"
+        ],
+        "type": "object"
+      },
+      "GetHistoryResponseContent": {
+        "properties": {
+          "archives": {
+            "items": {
+              "$ref": "#/components/schemas/GetHistoryArchivesItem"
+            },
+            "type": "array"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archives",
+          "next",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetInlineScriptResponseContent": {
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "phase",
+          "sha256",
+          "source"
+        ],
+        "type": "object"
+      },
+      "GetLinkGraphBundlesItem": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "urls": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "from",
+          "outcome",
+          "urls"
+        ],
+        "type": "object"
+      },
+      "GetLinkGraphHostsItem": {
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "urls": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "hostname",
+          "urls"
+        ],
+        "type": "object"
+      },
+      "GetLinkGraphPagesItem": {
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "in": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "out": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetLinkGraphPagesItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "depth",
+          "id",
+          "in",
+          "out",
+          "parent",
+          "reason",
+          "state",
+          "title",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetLinkGraphPagesItemOut": {
+        "properties": {
+          "closed": {
+            "format": "double",
+            "type": "number"
+          },
+          "followed": {
+            "format": "double",
+            "type": "number"
+          },
+          "known": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxDepth": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxPages": {
+            "format": "double",
+            "type": "number"
+          },
+          "nofollow": {
+            "format": "double",
+            "type": "number"
+          },
+          "skip": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "closed",
+          "followed",
+          "known",
+          "maxDepth",
+          "maxPages",
+          "nofollow",
+          "skip"
+        ],
+        "type": "object"
+      },
+      "GetLinkGraphResponseContent": {
+        "properties": {
+          "bundles": {
+            "items": {
+              "$ref": "#/components/schemas/GetLinkGraphBundlesItem"
+            },
+            "type": "array"
+          },
+          "crawlId": {
+            "type": "string"
+          },
+          "cross": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "crossTruncated": {
+            "type": "boolean"
+          },
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/GetLinkGraphHostsItem"
+            },
+            "type": "array"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/GetLinkGraphPagesItem"
+            },
+            "type": "array"
+          },
+          "recorded": {
+            "type": "boolean"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetLinkGraphSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bundles",
+          "crawlId",
+          "cross",
+          "crossTruncated",
+          "hosts",
+          "pages",
+          "recorded",
+          "summary"
+        ],
+        "type": "object"
+      },
+      "GetLinkGraphSummary": {
+        "properties": {
+          "captured": {
+            "format": "double",
+            "type": "number"
+          },
+          "closed": {
+            "format": "double",
+            "type": "number"
+          },
+          "failed": {
+            "format": "double",
+            "type": "number"
+          },
+          "hosts": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxDepth": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxPages": {
+            "format": "double",
+            "type": "number"
+          },
+          "nofollow": {
+            "format": "double",
+            "type": "number"
+          },
+          "pending": {
+            "format": "double",
+            "type": "number"
+          },
+          "skip": {
+            "format": "double",
+            "type": "number"
+          },
+          "skipped": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "captured",
+          "closed",
+          "failed",
+          "hosts",
+          "maxDepth",
+          "maxPages",
+          "nofollow",
+          "pending",
+          "skip",
+          "skipped"
         ],
         "type": "object"
       },
@@ -115,11 +2061,1997 @@
         ],
         "type": "object"
       },
+      "GetPageLinksInItem": {
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "text"
+        ],
+        "type": "object"
+      },
+      "GetPageLinksOutItem": {
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seq": {
+            "format": "double",
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome",
+          "rule",
+          "seq",
+          "text",
+          "to",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetPageLinksResponseContent": {
+        "properties": {
+          "in": {
+            "items": {
+              "$ref": "#/components/schemas/GetPageLinksInItem"
+            },
+            "type": "array"
+          },
+          "out": {
+            "items": {
+              "$ref": "#/components/schemas/GetPageLinksOutItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "in",
+          "out"
+        ],
+        "type": "object"
+      },
+      "GetPageLogLog": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/GetPageLogLogCounts"
+          },
+          "dropped": {
+            "format": "double",
+            "type": "number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/GetPageLogLogLinesItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "counts",
+          "dropped",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "GetPageLogLogCounts": {
+        "properties": {
+          "debug": {
+            "format": "double",
+            "type": "number"
+          },
+          "error": {
+            "format": "double",
+            "type": "number"
+          },
+          "info": {
+            "format": "double",
+            "type": "number"
+          },
+          "warn": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "debug",
+          "error",
+          "info",
+          "warn"
+        ],
+        "type": "object"
+      },
+      "GetPageLogLogLinesItem": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "data": {},
+          "dpr": {
+            "format": "double",
+            "type": "number"
+          },
+          "level": {
+            "type": "string"
+          },
+          "ms": {
+            "format": "double",
+            "type": "number"
+          },
+          "msg": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "at",
+          "level",
+          "ms",
+          "msg",
+          "source"
+        ],
+        "type": "object"
+      },
+      "GetPageLogResponseContent": {
+        "properties": {
+          "log": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetPageLogLog"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "$ref": "#/components/schemas/ListPagesPagesItem"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "log",
+          "page",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceArchive": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "objectKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "objectKey"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCapture": {
+        "properties": {
+          "captureProcessingTimeMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureCompleteness"
+          },
+          "document": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureDocument"
+          },
+          "errorDetails": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureErrorDetails"
+          },
+          "failureScreenshot": {
+            "type": "boolean"
+          },
+          "httpStatusCode": {
+            "format": "double",
+            "type": "number"
+          },
+          "random": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureRandom"
+          },
+          "screenshots": {
+            "items": {
+              "$ref": "#/components/schemas/GetPageTraceCaptureScreenshotsItem"
+            },
+            "type": "array"
+          },
+          "settle": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureSettle"
+          },
+          "status": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string"
+          },
+          "waczStats": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureWaczStats"
+          },
+          "windowsNotOpened": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "captureProcessingTimeMs",
+          "failureScreenshot",
+          "status",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureCompleteness": {
+        "properties": {
+          "bodylessUrls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "crashedTargets": {
+            "items": {
+              "$ref": "#/components/schemas/GetPageTraceCaptureCompletenessCrashedTargetsItem"
+            },
+            "type": "array"
+          },
+          "truncatedUrls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "uninterceptedUrls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "complete"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureCompletenessCrashedTargetsItem": {
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "type"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureDocument": {
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "withheld": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "GetPageTraceCaptureErrorDetails": {
+        "properties": {
+          "httpStatusCode": {
+            "format": "double",
+            "type": "number"
+          },
+          "httpStatusText": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "rendererStatus": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string"
+          },
+          "timeoutMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "type"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureRandom": {
+        "properties": {
+          "documents": {
+            "format": "double",
+            "type": "number"
+          },
+          "draws": {
+            "format": "double",
+            "type": "number"
+          },
+          "recorded": {
+            "type": "boolean"
+          },
+          "skipped": {
+            "type": "string"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recorded"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureScreenshotsItem": {
+        "properties": {
+          "bytes": {
+            "format": "double",
+            "type": "number"
+          },
+          "date": {
+            "type": "string"
+          },
+          "record": {
+            "type": "string"
+          },
+          "skipped": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureSettle": {
+        "properties": {
+          "cpu": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureSettleNetwork"
+          },
+          "devicePixelRatio": {
+            "format": "double",
+            "type": "number"
+          },
+          "dom": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureSettleNetwork"
+          },
+          "endedBy": {
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureSettleLimits"
+          },
+          "load": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureSettleLoad"
+          },
+          "network": {
+            "$ref": "#/components/schemas/GetPageTraceCaptureSettleNetwork"
+          },
+          "strategy": {
+            "type": "string"
+          },
+          "waitedMs": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpu",
+          "devicePixelRatio",
+          "dom",
+          "endedBy",
+          "limits",
+          "load",
+          "network",
+          "strategy",
+          "waitedMs"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureSettleLimits": {
+        "properties": {
+          "maxMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "minMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "networkConcurrency": {
+            "format": "double",
+            "type": "number"
+          },
+          "quietMs": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "maxMs",
+          "minMs",
+          "networkConcurrency",
+          "quietMs"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceCaptureSettleLoad": {
+        "properties": {
+          "atMs": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "GetPageTraceCaptureSettleNetwork": {
+        "properties": {
+          "quietAtMs": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "GetPageTraceCaptureWaczStats": {
+        "properties": {
+          "totalBlocked": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalBodyBytes": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalDenied": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalFailed": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalIncomplete": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalNotIntercepted": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalRecorded": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalSkippedContentType": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalSkippedSecret": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalSkippedUrlPolicy": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalTruncatedTaskCap": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalTruncatedTooLarge": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "totalBlocked",
+          "totalBodyBytes",
+          "totalDenied",
+          "totalFailed",
+          "totalIncomplete",
+          "totalNotIntercepted",
+          "totalRecorded",
+          "totalSkippedContentType",
+          "totalSkippedSecret",
+          "totalSkippedUrlPolicy",
+          "totalTruncatedTaskCap",
+          "totalTruncatedTooLarge"
+        ],
+        "type": "object"
+      },
+      "GetPageTracePage": {
+        "properties": {
+          "archiveId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bundledRev": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capturedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "logCounts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListPagesPagesItemLogCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "robotsExemptionId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "screenshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListPagesPagesItemScreenshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taskId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archiveId",
+          "bundledRev",
+          "capturedAt",
+          "depth",
+          "finishedAt",
+          "id",
+          "logCounts",
+          "reason",
+          "robotsExemptionId",
+          "screenshot",
+          "state",
+          "submittedAt",
+          "taskId",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceResponseContent": {
+        "properties": {
+          "archive": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetPageTraceArchive"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetPageTraceCapture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "log": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetPageLogLog"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "page": {
+            "$ref": "#/components/schemas/GetPageTracePage"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trace": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetPageTraceTrace"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "archive",
+          "capture",
+          "log",
+          "page",
+          "reason",
+          "trace"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceTrace": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/GetPageTraceTraceCounts"
+          },
+          "dropped": {
+            "format": "double",
+            "type": "number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/GetPageTraceTraceLinesItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "counts",
+          "dropped",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceTraceCounts": {
+        "properties": {
+          "denied": {
+            "format": "double",
+            "type": "number"
+          },
+          "evicted": {
+            "format": "double",
+            "type": "number"
+          },
+          "failed": {
+            "format": "double",
+            "type": "number"
+          },
+          "finished": {
+            "format": "double",
+            "type": "number"
+          },
+          "notArchived": {
+            "format": "double",
+            "type": "number"
+          },
+          "pending": {
+            "format": "double",
+            "type": "number"
+          },
+          "redirected": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "denied",
+          "evicted",
+          "failed",
+          "finished",
+          "notArchived",
+          "pending",
+          "redirected"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceTraceLinesItem": {
+        "properties": {
+          "dpr": {
+            "format": "double",
+            "type": "number"
+          },
+          "durationMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "encodedBytes": {
+            "format": "double",
+            "type": "number"
+          },
+          "endUnobservable": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "hop": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "initiator": {
+            "$ref": "#/components/schemas/GetPageTraceTraceLinesItemInitiator"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "ms": {
+            "format": "double",
+            "type": "number"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "record": {
+            "type": "string"
+          },
+          "resourceType": {
+            "type": "string"
+          },
+          "response": {
+            "$ref": "#/components/schemas/GetPageTraceTraceLinesItemResponse"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "timing": {
+            "$ref": "#/components/schemas/GetPageTraceTraceLinesItemTiming"
+          },
+          "url": {
+            "type": "string"
+          },
+          "urlCut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hop",
+          "id",
+          "kind",
+          "method",
+          "ms",
+          "outcome",
+          "startedAt",
+          "url"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceTraceLinesItemInitiator": {
+        "properties": {
+          "line": {
+            "format": "double",
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceTraceLinesItemResponse": {
+        "properties": {
+          "fromCache": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "status": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "GetPageTraceTraceLinesItemTiming": {
+        "properties": {
+          "connectMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "dnsMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "receiveMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "sendMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "tlsMs": {
+            "format": "double",
+            "type": "number"
+          },
+          "waitMs": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "connectMs",
+          "dnsMs",
+          "receiveMs",
+          "sendMs",
+          "tlsMs",
+          "waitMs"
+        ],
+        "type": "object"
+      },
+      "GetScreenshotOutputPayload": {
+        "contentEncoding": "byte",
+        "contentMediaType": "image/webp",
+        "type": "string"
+      },
+      "GetScreenshotStage": {
+        "enum": [
+          "after-load",
+          "after-capture-scripts"
+        ],
+        "type": "string"
+      },
       "HealthStatus": {
         "enum": [
           "ok"
         ],
         "type": "string"
+      },
+      "IndexCrawlResponseContent": {
+        "properties": {
+          "failed": {
+            "format": "double",
+            "type": "number"
+          },
+          "indexed": {
+            "format": "double",
+            "type": "number"
+          },
+          "pages": {
+            "format": "double",
+            "type": "number"
+          },
+          "pending": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "failed",
+          "indexed",
+          "pages",
+          "pending"
+        ],
+        "type": "object"
+      },
+      "InternalFailureResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ListArchivesArchivesItem": {
+        "properties": {
+          "capturedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "objectKey": {
+            "type": "string"
+          },
+          "screenshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListPagesPagesItemScreenshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "waczComplete": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "capturedAt",
+          "id",
+          "labels",
+          "objectKey",
+          "screenshot",
+          "sourceUrl",
+          "taskId",
+          "waczComplete"
+        ],
+        "type": "object"
+      },
+      "ListArchivesResponseContent": {
+        "properties": {
+          "archives": {
+            "items": {
+              "$ref": "#/components/schemas/ListArchivesArchivesItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "archives"
+        ],
+        "type": "object"
+      },
+      "ListChangesResponseContent": {
+        "properties": {
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ListChangesRunsItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs"
+        ],
+        "type": "object"
+      },
+      "ListChangesRunsItem": {
+        "properties": {
+          "crawlId": {
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pagesChanged": {
+            "format": "double",
+            "type": "number"
+          },
+          "pagesCompared": {
+            "format": "double",
+            "type": "number"
+          },
+          "prev": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListChangesRunsItemPrev"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "scheduleId": {
+            "type": "string"
+          },
+          "scheduleName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduledFor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "significance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "crawlId",
+          "error",
+          "headline",
+          "pagesChanged",
+          "pagesCompared",
+          "prev",
+          "restricted",
+          "scheduleId",
+          "scheduleName",
+          "scheduledFor",
+          "significance",
+          "startedAt",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ListChangesRunsItemPrev": {
+        "properties": {
+          "crawlId": {
+            "type": "string"
+          },
+          "scheduledFor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "crawlId",
+          "scheduledFor",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "ListCrawlsCrawlsItem": {
+        "properties": {
+          "crawlId": {
+            "type": "string"
+          },
+          "dispatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemDispatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errorParams": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastJob": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemLastJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linksRecorded": {
+            "type": "boolean"
+          },
+          "maxDepth": {
+            "format": "double",
+            "type": "number"
+          },
+          "orgId": {
+            "type": "string"
+          },
+          "pagesCaptured": {
+            "format": "double",
+            "type": "number"
+          },
+          "pagesDiscovered": {
+            "format": "double",
+            "type": "number"
+          },
+          "pagesFailed": {
+            "format": "double",
+            "type": "number"
+          },
+          "replayBundle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemReplayBundle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedClient": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requestedSessionName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runRequestedBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runRequestedByName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListCrawlsCrawlsItemSchedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduleMissed": {
+            "format": "double",
+            "type": "number"
+          },
+          "scheduledFor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seeds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "stopReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waczCount": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "crawlId",
+          "dispatch",
+          "error",
+          "errorKey",
+          "errorParams",
+          "finishedAt",
+          "lastJob",
+          "linksRecorded",
+          "maxDepth",
+          "orgId",
+          "pagesCaptured",
+          "pagesDiscovered",
+          "pagesFailed",
+          "replayBundle",
+          "requestedBy",
+          "requestedByName",
+          "requestedClient",
+          "requestedSessionName",
+          "runRequestedBy",
+          "runRequestedByName",
+          "schedule",
+          "scheduleMissed",
+          "scheduledFor",
+          "seeds",
+          "startedAt",
+          "state",
+          "stopReason",
+          "waczCount"
+        ],
+        "type": "object"
+      },
+      "ListCrawlsCrawlsItemDispatch": {
+        "properties": {
+          "attempts": {
+            "format": "double",
+            "type": "number"
+          },
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "lastError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempts",
+          "depth",
+          "lastError",
+          "state"
+        ],
+        "type": "object"
+      },
+      "ListCrawlsCrawlsItemLastJob": {
+        "properties": {
+          "depth": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "depth",
+          "id"
+        ],
+        "type": "object"
+      },
+      "ListCrawlsCrawlsItemReplayBundle": {
+        "properties": {
+          "builtAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "digestKey": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pages": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rev": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signedRev": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "builtAt",
+          "digestKey",
+          "error",
+          "key",
+          "pages",
+          "rev",
+          "signError",
+          "signedRev"
+        ],
+        "type": "object"
+      },
+      "ListCrawlsCrawlsItemSchedule": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "ListCrawlsResponseContent": {
+        "properties": {
+          "crawls": {
+            "items": {
+              "$ref": "#/components/schemas/ListCrawlsCrawlsItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "crawls"
+        ],
+        "type": "object"
+      },
+      "ListCrawlsState": {
+        "enum": [
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "ListDecisionsAction": {
+        "enum": [
+          "follow",
+          "capture",
+          "skip"
+        ],
+        "type": "string"
+      },
+      "ListDecisionsDecisionsItem": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "crawlId": {
+            "type": "string"
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "links": {
+            "format": "double",
+            "type": "number"
+          },
+          "pattern": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "format": "double",
+            "type": "number"
+          },
+          "seeds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "startedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "crawlId",
+          "hostname",
+          "links",
+          "pattern",
+          "rule",
+          "seeds",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "ListDecisionsResponseContent": {
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ListDecisionsDecisionsItem"
+            },
+            "type": "array"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "decisions",
+          "truncated"
+        ],
+        "type": "object"
+      },
+      "ListPagesPagesItem": {
+        "properties": {
+          "archiveId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bundledRev": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capturedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "type": "string"
+          },
+          "logCounts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListPagesPagesItemLogCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "robotsExemptionId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "screenshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListPagesPagesItemScreenshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "taskId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archiveId",
+          "bundledRev",
+          "capturedAt",
+          "depth",
+          "id",
+          "logCounts",
+          "reason",
+          "robotsExemptionId",
+          "screenshot",
+          "state",
+          "taskId",
+          "url"
+        ],
+        "type": "object"
+      },
+      "ListPagesPagesItemLogCounts": {
+        "properties": {
+          "debug": {
+            "format": "double",
+            "type": "number"
+          },
+          "dropped": {
+            "format": "double",
+            "type": "number"
+          },
+          "error": {
+            "format": "double",
+            "type": "number"
+          },
+          "info": {
+            "format": "double",
+            "type": "number"
+          },
+          "warn": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "debug",
+          "dropped",
+          "error",
+          "info",
+          "warn"
+        ],
+        "type": "object"
+      },
+      "ListPagesPagesItemScreenshot": {
+        "properties": {
+          "bytes": {
+            "format": "double",
+            "type": "number"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "skipped": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage"
+        ],
+        "type": "object"
+      },
+      "ListPagesResponseContent": {
+        "properties": {
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/ListPagesPagesItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "next",
+          "pages"
+        ],
+        "type": "object"
+      },
+      "NotFoundResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
       },
       "OrganizationAccess": {
         "properties": {
@@ -144,6 +4076,643 @@
         ],
         "type": "object"
       },
+      "ReportLevelCompiled": {
+        "properties": {
+          "hostTypes": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLevelCompiledScriptsItem"
+            },
+            "type": "array"
+          },
+          "typescript": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostTypes",
+          "scripts",
+          "typescript"
+        ],
+        "type": "object"
+      },
+      "ReportLevelCompiledScriptsItem": {
+        "properties": {
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "sha256",
+          "version"
+        ],
+        "type": "object"
+      },
+      "ReportLevelNextItem": {
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "host": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "depth",
+          "host",
+          "url"
+        ],
+        "type": "object"
+      },
+      "ReportLevelRequestContent": {
+        "properties": {
+          "compiled": {
+            "$ref": "#/components/schemas/ReportLevelCompiled"
+          },
+          "depth": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLevelResultsItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "compiled",
+          "depth",
+          "results"
+        ],
+        "type": "object"
+      },
+      "ReportLevelResponseContent": {
+        "properties": {
+          "next": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLevelNextItem"
+            },
+            "type": "array"
+          },
+          "stopReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "next",
+          "stopReason"
+        ],
+        "type": "object"
+      },
+      "ReportLevelResultsItem": {
+        "properties": {
+          "correlationId": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "description": "RFC 3339 形式の日時。",
+            "type": "string"
+          },
+          "linksLocation": {
+            "type": "string"
+          },
+          "manifestError": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "manifestLocation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "robotsExemptionId": {
+            "pattern": "^[1-9][0-9]{0,17}$",
+            "type": "string"
+          },
+          "skipReason": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReportLevelResultsItemStatus"
+          },
+          "submittedAt": {
+            "description": "RFC 3339 形式の日時。",
+            "type": "string"
+          },
+          "taskId": {
+            "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+            "type": "string"
+          },
+          "url": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "url"
+        ],
+        "type": "object"
+      },
+      "ReportLevelResultsItemStatus": {
+        "enum": [
+          "captured",
+          "failed",
+          "skipped"
+        ],
+        "type": "string"
+      },
+      "SearchHitsItem": {
+        "properties": {
+          "archiveId": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "highlight": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "objectKey": {
+            "type": "string"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "textTruncated": {
+            "type": "boolean"
+          },
+          "textWithheld": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "archiveId",
+          "capturedAt",
+          "objectKey",
+          "stage",
+          "textTruncated",
+          "textWithheld",
+          "title",
+          "url"
+        ],
+        "type": "object"
+      },
+      "SearchResponseContent": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHitsItem"
+            },
+            "type": "array"
+          },
+          "total": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "hits",
+          "total"
+        ],
+        "type": "object"
+      },
+      "SignArchiveResponseContent": {
+        "properties": {
+          "expiresIn": {
+            "format": "double",
+            "type": "number"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiresIn",
+          "url"
+        ],
+        "type": "object"
+      },
+      "StartCrawlRequestContent": {
+        "properties": {
+          "hostParallelism": {
+            "description": "並列に処理するホスト数。既定は 4。",
+            "maximum": 32,
+            "minimum": 1,
+            "type": "number"
+          },
+          "maxDepth": {
+            "description": "最大深さ。既定は 2。",
+            "maximum": 10,
+            "minimum": 0,
+            "type": "number"
+          },
+          "maxPages": {
+            "description": "既定は 30 と起点数の大きい方。",
+            "maximum": 10000,
+            "minimum": 1,
+            "type": "number"
+          },
+          "perHostDelayMs": {
+            "description": "同じホストへの待ち時間。既定は 2000 ミリ秒。",
+            "maximum": 600000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "recordRandom": {
+            "type": "boolean"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/StartCrawlRulesItem"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "type": "array"
+          },
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/StartCrawlScriptsItem"
+            },
+            "type": "array"
+          },
+          "seeds": {
+            "description": "起点の HTTP または HTTPS URL。",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "userAgent": {
+            "maxLength": 512,
+            "type": "string"
+          },
+          "variables": {
+            "$ref": "#/components/schemas/StartCrawlVariables",
+            "description": "最大32個。名前は英小文字で始まる英小文字、数字、下線の64文字以内。値は4096文字以内。"
+          }
+        },
+        "required": [
+          "seeds"
+        ],
+        "type": "object"
+      },
+      "StartCrawlResponseContent": {
+        "properties": {
+          "crawlId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "crawlId"
+        ],
+        "type": "object"
+      },
+      "StartCrawlRulesItem": {
+        "oneOf": [
+          {
+            "properties": {
+              "follow": {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "follow"
+            ],
+            "title": "follow",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "capture": {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "capture"
+            ],
+            "title": "capture",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "skip": {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "skip"
+            ],
+            "title": "skip",
+            "type": "object"
+          }
+        ]
+      },
+      "StartCrawlScriptsItem": {
+        "oneOf": [
+          {
+            "properties": {
+              "catalog": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "catalog"
+            ],
+            "title": "catalog",
+            "type": "object"
+          },
+          {
+            "properties": {
+              "inline": {
+                "$ref": "#/components/schemas/StartCrawlScriptsItemInline"
+              }
+            },
+            "required": [
+              "inline"
+            ],
+            "title": "inline",
+            "type": "object"
+          }
+        ]
+      },
+      "StartCrawlScriptsItemInline": {
+        "properties": {
+          "name": {
+            "maxLength": 57,
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "params": {
+            "items": {
+              "$ref": "#/components/schemas/StartCrawlScriptsItemInlineParamsItem"
+            },
+            "maxItems": 32,
+            "type": "array"
+          },
+          "phase": {
+            "$ref": "#/components/schemas/StartCrawlScriptsItemInlinePhase"
+          },
+          "source": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "phase",
+          "source"
+        ],
+        "type": "object"
+      },
+      "StartCrawlScriptsItemInlineParamsItem": {
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/StartCrawlScriptsItemInlineParamsItemArchive"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StartCrawlScriptsItemInlineParamsItemKind"
+          },
+          "name": {
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "StartCrawlScriptsItemInlineParamsItemArchive": {
+        "enum": [
+          "keep"
+        ],
+        "type": "string"
+      },
+      "StartCrawlScriptsItemInlineParamsItemKind": {
+        "enum": [
+          "variable",
+          "secret"
+        ],
+        "type": "string"
+      },
+      "StartCrawlScriptsItemInlinePhase": {
+        "enum": [
+          "behavior",
+          "preload"
+        ],
+        "type": "string"
+      },
+      "StartCrawlVariables": {
+        "additionalProperties": {
+          "type": "string"
+        },
+        "propertyNames": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "SummarizeChangesRequestContent": {
+        "properties": {
+          "since": {
+            "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since"
+        ],
+        "type": "object"
+      },
+      "SummarizeChangesResponseContent": {
+        "properties": {
+          "added": {
+            "format": "double",
+            "type": "number"
+          },
+          "after": {
+            "$ref": "#/components/schemas/CompareArchivesBefore"
+          },
+          "before": {
+            "$ref": "#/components/schemas/CompareArchivesBefore"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hunks": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlChangesPagesItemQuotesItem"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipeDiffers": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "removed": {
+            "format": "double",
+            "type": "number"
+          },
+          "reused": {
+            "type": "boolean"
+          },
+          "sameBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "significance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stageDiffers": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GetCrawlChangesSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "added",
+          "after",
+          "before",
+          "headline",
+          "hunks",
+          "quotes",
+          "reason",
+          "recipeDiffers",
+          "removed",
+          "reused",
+          "sameBy",
+          "significance",
+          "stageDiffers",
+          "state",
+          "summary",
+          "url"
+        ],
+        "type": "object"
+      },
       "UnauthorizedResponseContent": {
         "description": "呼び出し元を認証できませんでした。",
         "properties": {
@@ -155,16 +4724,2311 @@
           "error"
         ],
         "type": "object"
+      },
+      "UnavailableResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "UnprocessableResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "UpstreamFailureResponseContent": {
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "hint": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "development": {
+        "in": "header",
+        "name": "X-Capture-Ledger-Subject",
+        "type": "apiKey"
       }
     }
   },
   "info": {
-    "description": "capture-ledger の HTTP API。配備によって利用できる操作が異なります。",
+    "description": "capture-ledger の HTTP API。配備によって利用できる操作が異なります。\nJWT を使う配備では Authorization: Bearer にアクセストークンを指定します。\n開発用ヘッダ認証では X-Capture-Ledger-Subject と X-Capture-Ledger-Organizations を使います。\nアクセス権がない場合、対象の存在を知らせないため 404 を返す操作があります。",
     "title": "capture-ledger",
     "version": "1"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/archives": {
+      "get": {
+        "description": "閲覧できるアーカイブを取得します。before は取り込み日時のカーソルです。",
+        "operationId": "ListArchives",
+        "parameters": [
+          {
+            "description": "RFC 3339 形式の日時。",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "RFC 3339 形式の日時。",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListArchivesResponseContent"
+                }
+              }
+            },
+            "description": "ListArchives 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "アーカイブ"
+        ]
+      }
+    },
+    "/api/archives/{id}/changes": {
+      "get": {
+        "description": "指定した取り込みと since の取り込みを比較します。",
+        "operationId": "CompareArchives",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareArchivesResponseContent"
+                }
+              }
+            },
+            "description": "CompareArchives 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnprocessableResponseContent"
+                }
+              }
+            },
+            "description": "Unprocessable 422 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "履歴"
+        ]
+      }
+    },
+    "/api/archives/{id}/changes/summary": {
+      "post": {
+        "description": "Claude で差分を要約します。同じ比較の保存済みの結果を再利用した場合は reused が真です。Claude の設定が必要です。",
+        "operationId": "SummarizeChanges",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummarizeChangesRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummarizeChangesResponseContent"
+                }
+              }
+            },
+            "description": "SummarizeChanges 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnprocessableResponseContent"
+                }
+              }
+            },
+            "description": "Unprocessable 422 response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetExceededResponseContent"
+                }
+              }
+            },
+            "description": "BudgetExceeded 429 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "履歴"
+        ]
+      }
+    },
+    "/api/archives/{id}/screenshots/{stage}": {
+      "get": {
+        "description": "指定した節目のスクリーンショットを WebP のバイト列で取得します。",
+        "operationId": "GetScreenshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "stage",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/GetScreenshotStage"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetScreenshotOutputPayload"
+                }
+              }
+            },
+            "description": "GetScreenshot 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "アーカイブ"
+        ]
+      }
+    },
+    "/api/archives/{id}/url": {
+      "post": {
+        "description": "閲覧できるアーカイブの署名付き URL と有効秒数を返します。権限がない場合も404です。",
+        "operationId": "SignArchive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignArchiveResponseContent"
+                }
+              }
+            },
+            "description": "SignArchive 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "アーカイブ"
+        ]
+      }
+    },
+    "/api/changes": {
+      "get": {
+        "description": "定期実行の差分を新しい順に最大50件返します。before で前の回へ進みます。",
+        "operationId": "ListChanges",
+        "parameters": [
+          {
+            "description": "RFC 3339 形式の日時。",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "RFC 3339 形式の日時。",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListChangesResponseContent"
+                }
+              }
+            },
+            "description": "ListChanges 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "差分"
+        ]
+      }
+    },
+    "/api/crawl-rules/check": {
+      "get": {
+        "description": "起点と規則を実行前に検査します。seed と rule は繰り返し指定できます。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "CheckCrawlRules",
+        "parameters": [
+          {
+            "explode": true,
+            "in": "query",
+            "name": "seed",
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "style": "form"
+          },
+          {
+            "explode": true,
+            "in": "query",
+            "name": "rule",
+            "schema": {
+              "items": {
+                "maxLength": 2056,
+                "pattern": "^(follow|capture|skip):",
+                "type": "string"
+              },
+              "maxItems": 32,
+              "type": "array"
+            },
+            "style": "form"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckCrawlRulesResponseContent"
+                }
+              }
+            },
+            "description": "CheckCrawlRules 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls": {
+      "get": {
+        "description": "クロールを新しい順に一覧します。次のページには最後の startedAt を before に指定します。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "ListCrawls",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "$ref": "#/components/schemas/ListCrawlsState"
+            }
+          },
+          {
+            "description": "RFC 3339 形式の日時。",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "RFC 3339 形式の日時。",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListCrawlsResponseContent"
+                }
+              }
+            },
+            "description": "ListCrawls 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      },
+      "post": {
+        "description": "クロールを開始します。組織ごとに同じ鍵と本文で再送すると24時間以内は最初の受付結果を返します。本文が異なると422です。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "StartCrawl",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "pattern": "^[!-~]{1,255}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Capture-Ledger-Session-Name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartCrawlRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartCrawlResponseContent"
+                }
+              }
+            },
+            "description": "StartCrawl 202 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponseContent"
+                }
+              }
+            },
+            "description": "Conflict 409 response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnprocessableResponseContent"
+                }
+              }
+            },
+            "description": "Unprocessable 422 response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            },
+            "description": "Unavailable 503 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}": {
+      "get": {
+        "description": "起点、適用した規則、進捗と失敗を取得します。シークレットの値は返しません。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetCrawl",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCrawlResponseContent"
+                }
+              }
+            },
+            "description": "GetCrawl 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/changes": {
+      "get": {
+        "description": "指定した回のページ別の差分と要約を取得します。",
+        "operationId": "GetCrawlChanges",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCrawlChangesResponseContent"
+                }
+              }
+            },
+            "description": "GetCrawlChanges 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "差分"
+        ]
+      }
+    },
+    "/api/crawls/{id}/decisions": {
+      "get": {
+        "description": "適用した規則とリンクごとの判定を取得します。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetCrawlDecisions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetCrawlDecisionsResponseContent"
+                }
+              }
+            },
+            "description": "GetCrawlDecisions 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/diagnostics": {
+      "get": {
+        "description": "Capture scripts を型検査して診断を返します。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetDiagnostics",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDiagnosticsResponseContent"
+                }
+              }
+            },
+            "description": "GetDiagnostics 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            },
+            "description": "Unavailable 503 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/failed": {
+      "post": {
+        "description": "走行中のクロールを失敗として閉じます。すでに終了していれば closed は偽です。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "CloseCrawl",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCrawlRequestContent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloseCrawlResponseContent"
+                }
+              }
+            },
+            "description": "CloseCrawl 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/index": {
+      "post": {
+        "description": "未登録のページを索引に追加します。部分的な失敗は failed で確認できます。",
+        "operationId": "IndexCrawl",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexCrawlResponseContent"
+                }
+              }
+            },
+            "description": "IndexCrawl 202 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            },
+            "description": "Unavailable 503 response"
+          }
+        },
+        "tags": [
+          "検索"
+        ]
+      }
+    },
+    "/api/crawls/{id}/inline/{name}": {
+      "get": {
+        "description": "クロールに指定したインラインの capture scriptのソースを読みます。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetInlineScript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 57,
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetInlineScriptResponseContent"
+                }
+              }
+            },
+            "description": "GetInlineScript 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/inline/{name}/fix": {
+      "post": {
+        "description": "Claude に型エラーの修正を依頼し、検査に通った案を返します。Claude と費用の記録先が設定された場合に利用できます。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "FixInlineScript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 57,
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmptyObject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FixInlineScriptResponseContent"
+                }
+              }
+            },
+            "description": "FixInlineScript 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponseContent"
+                }
+              }
+            },
+            "description": "Conflict 409 response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnprocessableResponseContent"
+                }
+              }
+            },
+            "description": "Unprocessable 422 response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetExceededResponseContent"
+                }
+              }
+            },
+            "description": "BudgetExceeded 429 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            },
+            "description": "Unavailable 503 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/links": {
+      "get": {
+        "description": "クロール内のページのつながりを取得します。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetLinkGraph",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetLinkGraphResponseContent"
+                }
+              }
+            },
+            "description": "GetLinkGraph 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/links/{page}": {
+      "get": {
+        "description": "指定したページから出るリンクと判定を取得します。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetPageLinks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]{1,18}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPageLinksResponseContent"
+                }
+              }
+            },
+            "description": "GetPageLinks 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/pages": {
+      "get": {
+        "description": "ページを行番号順に取得します。次の呼び出しでは next を after に渡します。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "ListPages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "pattern": "^[0-9]{1,18}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "maximum": 500,
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPagesResponseContent"
+                }
+              }
+            },
+            "description": "ListPages 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      },
+      "post": {
+        "description": "実行フローから段の結果を報告し、次の段の起点を受け取ります。段に割り当てられた鍵が必要です。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "ReportLevel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "pattern": "^[!-~]{1,255}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportLevelRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportLevelResponseContent"
+                }
+              }
+            },
+            "description": "ReportLevel 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponseContent"
+                }
+              }
+            },
+            "description": "Conflict 409 response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnprocessableResponseContent"
+                }
+              }
+            },
+            "description": "Unprocessable 422 response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalFailureResponseContent"
+                }
+              }
+            },
+            "description": "InternalFailure 500 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/pages/{page}/log": {
+      "get": {
+        "description": "ページの実行ログを取得します。ログが無いときは reason を確認してください。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetPageLog",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]{1,18}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPageLogResponseContent"
+                }
+              }
+            },
+            "description": "GetPageLog 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/pages/{page}/trace": {
+      "get": {
+        "description": "ページの実行経緯とログを取得します。記録が無い場合は reason を確認してください。",
+        "operationId": "GetPageTrace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]{1,18}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPageTraceResponseContent"
+                }
+              }
+            },
+            "description": "GetPageTrace 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "トレース"
+        ]
+      }
+    },
+    "/api/crawls/{id}/pages/{page}/trace/failure-screenshot": {
+      "get": {
+        "description": "失敗時の WebP を Base64 で符号化した JSON として取得します。",
+        "operationId": "GetFailureScreenshot",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]{1,18}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFailureScreenshotResponseContent"
+                }
+              }
+            },
+            "description": "GetFailureScreenshot 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "トレース"
+        ]
+      }
+    },
+    "/api/decisions": {
+      "get": {
+        "description": "ドメインごとの判定を検索します。上限を超えた場合は truncated が真になります。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "ListDecisions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "domain",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "schema": {
+              "maximum": 3650,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "action",
+            "schema": {
+              "$ref": "#/components/schemas/ListDecisionsAction"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListDecisionsResponseContent"
+                }
+              }
+            },
+            "description": "ListDecisions 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/history": {
+      "get": {
+        "description": "指定 URL の取り込み履歴を読みます。続きは next を before に渡します。",
+        "operationId": "GetHistory",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "url",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 形式の日時。",
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "RFC 3339 形式の日時。",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHistoryResponseContent"
+                }
+              }
+            },
+            "description": "GetHistory 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "履歴"
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "description": "認証された呼び出し元の所属と権限を返します。クロールの webhook が無い配備でも使えます。",
@@ -206,6 +7070,94 @@
         ]
       }
     },
+    "/api/search": {
+      "get": {
+        "description": "閲覧できる取り込みの本文を検索します。クロールとアーカイブで対象を絞れます。",
+        "operationId": "Search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "crawlId",
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archiveId",
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseContent"
+                }
+              }
+            },
+            "description": "Search 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            },
+            "description": "Unavailable 503 response"
+          }
+        },
+        "tags": [
+          "検索"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "description": "API サーバーが応答するかを調べます。認証は不要です。",
@@ -222,10 +7174,19 @@
             "description": "GetHealth 200 response"
           }
         },
+        "security": [],
         "tags": [
           "稼働状況"
         ]
       }
     }
-  }
+  },
+  "security": [
+    {
+      "bearer": []
+    },
+    {
+      "development": []
+    }
+  ]
 }
