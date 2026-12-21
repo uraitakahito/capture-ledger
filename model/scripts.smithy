@@ -2,8 +2,8 @@ $version: "2"
 
 namespace dev.captureledger
 
-/// カタログのキャプチャスクリプトを一覧します。
-@tags(["スクリプト"])
+/// カタログの capture scriptsを一覧します。
+@tags(["Capture scripts"])
 @readonly
 @http(method: "GET", uri: "/api/capture-scripts", code: 200)
 operation ListScripts {
@@ -18,8 +18,8 @@ operation ListScripts {
     ]
 }
 
-/// 指定したスクリプトの版を一覧します。
-@tags(["スクリプト"])
+/// 指定した capture scriptの版を一覧します。
+@tags(["Capture scripts"])
 @readonly
 @http(method: "GET", uri: "/api/capture-scripts/{id}/versions", code: 200)
 operation ListScriptVersions {
@@ -47,7 +47,7 @@ operation ListScriptVersions {
 }
 
 /// 指定した版のソースと宣言を読みます。
-@tags(["スクリプト"])
+@tags(["Capture scripts"])
 @readonly
 @http(method: "GET", uri: "/api/capture-scripts/{id}/versions/{version}", code: 200)
 operation GetScriptVersion {
@@ -106,8 +106,8 @@ operation GetScriptVersion {
     ]
 }
 
-/// スクリプトの型検査で利用するホストの型定義を取得します。
-@tags(["スクリプト"])
+/// Capture scripts の型検査で利用するホストの型定義を取得します。
+@tags(["Capture scripts"])
 @readonly
 @http(method: "GET", uri: "/api/host-types", code: 200)
 operation GetHostTypes {
@@ -136,7 +136,7 @@ operation GetHostTypes {
 }
 
 /// インライン TypeScript を検査し、変数の宣言と診断を返します。コンパイルサービスの設定が必要です。
-@tags(["スクリプト"])
+@tags(["Capture scripts"])
 @http(method: "POST", uri: "/api/capture-scripts/check", code: 200)
 operation CheckScript {
     input := {

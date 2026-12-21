@@ -7439,7 +7439,7 @@
     },
     "/api/capture-scripts": {
       "get": {
-        "description": "カタログのキャプチャスクリプトを一覧します。",
+        "description": "カタログの capture scriptsを一覧します。",
         "operationId": "ListScripts",
         "responses": {
           "200": {
@@ -7474,7 +7474,7 @@
           }
         },
         "tags": [
-          "スクリプト"
+          "Capture scripts"
         ]
       }
     },
@@ -7555,13 +7555,13 @@
           }
         },
         "tags": [
-          "スクリプト"
+          "Capture scripts"
         ]
       }
     },
     "/api/capture-scripts/{id}/versions": {
       "get": {
-        "description": "指定したスクリプトの版を一覧します。",
+        "description": "指定した capture scriptの版を一覧します。",
         "operationId": "ListScriptVersions",
         "parameters": [
           {
@@ -7627,7 +7627,7 @@
           }
         },
         "tags": [
-          "スクリプト"
+          "Capture scripts"
         ]
       }
     },
@@ -7708,7 +7708,7 @@
           }
         },
         "tags": [
-          "スクリプト"
+          "Capture scripts"
         ]
       }
     },
@@ -9591,7 +9591,7 @@
     },
     "/api/host-types": {
       "get": {
-        "description": "スクリプトの型検査で利用するホストの型定義を取得します。",
+        "description": "Capture scripts の型検査で利用するホストの型定義を取得します。",
         "operationId": "GetHostTypes",
         "responses": {
           "200": {
@@ -9636,7 +9636,7 @@
           }
         },
         "tags": [
-          "スクリプト"
+          "Capture scripts"
         ]
       }
     },
@@ -10261,7 +10261,7 @@
     },
     "/api/schedules/{id}/repin": {
       "post": {
-        "description": "予定に固定したスクリプトなどを現在の設定で解決し直します。",
+        "description": "予定に固定した capture scriptsなどを現在の設定で解決し直します。",
         "operationId": "RepinSchedule",
         "parameters": [
           {

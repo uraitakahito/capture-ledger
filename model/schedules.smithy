@@ -487,7 +487,7 @@ operation RunSchedule {
     ]
 }
 
-/// 予定に固定したスクリプトなどを現在の設定で解決し直します。
+/// 予定に固定した capture scriptsなどを現在の設定で解決し直します。
 @tags(["定期実行"])
 @http(method: "POST", uri: "/api/schedules/{id}/repin", code: 200)
 operation RepinSchedule {
