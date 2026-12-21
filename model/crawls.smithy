@@ -242,7 +242,7 @@ operation GetCrawl {
     ]
 }
 
-/// クロールに指定したインラインスクリプトのソースを読みます。 クロールの webhook を設定した配備で利用できます。
+/// クロールに指定したインラインの capture scriptのソースを読みます。 クロールの webhook を設定した配備で利用できます。
 @tags(["クロール"])
 @readonly
 @http(method: "GET", uri: "/api/crawls/{id}/inline/{name}", code: 200)
@@ -282,7 +282,7 @@ operation GetInlineScript {
     ]
 }
 
-/// スクリプトを型検査して診断を返します。 クロールの webhook を設定した配備で利用できます。
+/// Capture scripts を型検査して診断を返します。 クロールの webhook を設定した配備で利用できます。
 @tags(["クロール"])
 @readonly
 @http(method: "GET", uri: "/api/crawls/{id}/diagnostics", code: 200)
