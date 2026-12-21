@@ -35,13 +35,31 @@ service CaptureLedger {
         GetHistory
         CompareArchives
         SummarizeChanges
+        CreateReplayBundle
+        ListExemptions
+        CreateExemption
+        RevokeExemption
         SignArchive
         ListArchives
         GetScreenshot
+        CreateSchedule
+        ListSchedules
+        GetSchedule
+        PauseSchedule
+        ResumeSchedule
+        RunSchedule
+        RepinSchedule
+        DeleteSchedule
+        ListScripts
+        ListScriptVersions
+        GetScriptVersion
+        GetHostTypes
+        CheckScript
         IndexCrawl
         Search
         GetPageTrace
         GetFailureScreenshot
+        UploadArtifact
     ]
 }
 

@@ -21,4 +21,17 @@ spec.components.securitySchemes = {
 };
 spec.security = [{ bearer: [] }, { development: [] }];
 spec.paths["/healthz"].get.security = [];
+// 画像と内部の成果物は Base64 変換をせず HTTP 本文に流す。
+for (const name of ["GetScreenshotOutputPayload", "UploadArtifactInputPayload"]) {
+  spec.components.schemas[name] = { type: "string", format: "binary" };
+}
+spec.components.securitySchemes.sinkToken = {
+  type: "http",
+  scheme: "bearer",
+  description: "クロール専用の受け取りトークン",
+};
+spec.paths["/api/sink/{crawlId}/{filename}"].put.security = [{ sinkToken: [] }];
+for (const path of ["/api/robots-exemptions", "/api/robots-exemptions/{id}/revoke"]) {
+  spec.paths[path].post.security = [{ bearer: [] }];
+}
 console.log(JSON.stringify(spec));

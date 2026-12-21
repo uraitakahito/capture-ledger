@@ -1220,6 +1220,83 @@ structure CompareArchivesBefore {
     stage: String
 }
 
+structure ListExemptionsExemptionsItem {
+    @required
+    usedLast24h: Double
+
+    @required
+    id: String
+
+    @required
+    orgId: String
+
+    @required
+    host: String
+
+    @required
+    pathPattern: String
+
+    @required
+    scope: String
+
+    @required
+    appliesTo: String
+
+    @required
+    userAgent: String
+
+    @required
+    reason: String
+
+    @required
+    dailyLimit: Double
+
+    @required
+    linkLimit: Double
+
+    @required
+    createdBy: String
+
+    @required
+    @nullable
+    createdByName: String
+
+    @required
+    createdAt: String
+
+    @required
+    expiresAt: String
+
+    @required
+    @nullable
+    revokedAt: String
+
+    @required
+    @nullable
+    revokedBy: String
+
+    @required
+    @nullable
+    revokedByName: String
+
+    @required
+    state: String
+}
+
+list ListExemptionsExemptions {
+    member: ListExemptionsExemptionsItem
+}
+
+enum CreateExemptionScope {
+    SEEDS = "seeds"
+    LINKS = "links"
+}
+
+enum CreateExemptionAppliesTo {
+    ALL = "all"
+    HUMAN = "human"
+}
+
 structure ListArchivesArchivesItem {
     @required
     id: String
@@ -1259,6 +1336,363 @@ enum GetScreenshotStage {
 
 @mediaType("image/webp")
 blob WebP
+
+structure ScheduledCrawl {
+    /// 起点の HTTP または HTTPS URL。
+    @required
+    @length(min: 1)
+    seeds: SeedUrls
+
+    @length(min: 1, max: 32)
+    rules: StartCrawlRules
+
+    /// 最大深さ。既定は 2。
+    @range(min: 0, max: 10)
+    maxDepth: Long
+
+    /// 既定は 30 と起点数の大きい方。
+    @range(min: 1, max: 10000)
+    maxPages: Long
+
+    /// 同じホストへの待ち時間。既定は 2000 ミリ秒。
+    @range(min: 0, max: 600000)
+    perHostDelayMs: Long
+
+    /// 並列に処理するホスト数。既定は 4。
+    @range(min: 1, max: 32)
+    hostParallelism: Long
+
+    @length(max: 512)
+    userAgent: String
+
+    recordRandom: Boolean
+
+    /// 最大32個。名前は英小文字で始まる英小文字、数字、下線の64文字以内。値は4096文字以内。
+    @length(max: 32)
+    variables: StartCrawlVariables
+
+    scripts: StartCrawlScripts
+}
+
+structure CreateScheduleBlockedBy {
+    @required
+    crawlId: String
+
+    @required
+    startedAt: String
+}
+
+structure CreateScheduleScriptsItem {
+    @required
+    id: String
+
+    @required
+    version: Double
+
+    @required
+    @nullable
+    latest: Double
+}
+
+list CreateScheduleScripts {
+    member: CreateScheduleScriptsItem
+}
+
+structure CreateScheduleRecentRunsItemChange {
+    @required
+    state: String
+
+    @required
+    pagesCompared: Double
+
+    @required
+    pagesChanged: Double
+
+    @required
+    @nullable
+    significance: String
+
+    @required
+    @nullable
+    headline: String
+}
+
+structure CreateScheduleRecentRunsItem {
+    @required
+    @nullable
+    error: String
+
+    @required
+    crawlId: String
+
+    @required
+    state: String
+
+    @required
+    @nullable
+    scheduledFor: String
+
+    @required
+    startedAt: String
+
+    @required
+    @nullable
+    finishedAt: String
+
+    @required
+    scheduleMissed: Double
+
+    @required
+    @nullable
+    runRequestedByName: String
+
+    @required
+    pagesCaptured: Double
+
+    @required
+    pagesFailed: Double
+
+    @required
+    @nullable
+    errorKey: String
+
+    @required
+    @nullable
+    errorParams: Document
+
+    @required
+    @nullable
+    change: CreateScheduleRecentRunsItemChange
+}
+
+list CreateScheduleRecentRuns {
+    member: CreateScheduleRecentRunsItem
+}
+
+structure ListSchedulesSchedulesItem {
+    @required
+    id: String
+
+    @required
+    name: String
+
+    @required
+    orgId: String
+
+    @required
+    cron: String
+
+    @required
+    timezone: String
+
+    @required
+    enabled: Boolean
+
+    @required
+    health: String
+
+    @required
+    @nullable
+    blockedBy: CreateScheduleBlockedBy
+
+    @required
+    nextRunAt: String
+
+    @required
+    @nullable
+    runRequestedAt: String
+
+    @required
+    @nullable
+    runRequestedBy: String
+
+    @required
+    @nullable
+    runRequestedByName: String
+
+    @required
+    seeds: Strings
+
+    @required
+    maxDepth: Double
+
+    @required
+    maxPages: Double
+
+    @required
+    scripts: CreateScheduleScripts
+
+    @required
+    outdated: Boolean
+
+    @required
+    pinnedAt: String
+
+    @required
+    createdBy: String
+
+    @required
+    @nullable
+    createdByName: String
+
+    @required
+    createdAt: String
+
+    @required
+    recentRuns: CreateScheduleRecentRuns
+}
+
+list ListSchedulesSchedules {
+    member: ListSchedulesSchedulesItem
+}
+
+list ListScriptsScriptsItemParamsItemSchemaEnum {
+    member: Document
+}
+
+structure ListScriptsScriptsItemParamsItemSchema {
+    @required
+    type: String
+
+    minLength: Double
+
+    maxLength: Double
+
+    enum: ListScriptsScriptsItemParamsItemSchemaEnum
+}
+
+structure ListScriptsScriptsItemParamsItem {
+    @required
+    name: String
+
+    @required
+    kind: String
+
+    @required
+    required: Boolean
+
+    summary: String
+
+    schema: ListScriptsScriptsItemParamsItemSchema
+
+    archive: String
+}
+
+list ListScriptsScriptsItemParams {
+    member: ListScriptsScriptsItemParamsItem
+}
+
+structure ListScriptsScriptsItem {
+    @required
+    id: String
+
+    @required
+    version: Double
+
+    @required
+    phase: String
+
+    @required
+    sha256: String
+
+    @required
+    sites: Strings
+
+    @required
+    params: ListScriptsScriptsItemParams
+
+    @required
+    enabled: Boolean
+}
+
+list ListScriptsScripts {
+    member: ListScriptsScriptsItem
+}
+
+structure ListScriptVersionsVersionsItem {
+    @required
+    version: Double
+
+    @required
+    phase: String
+
+    @required
+    sha256: String
+
+    @required
+    sites: Strings
+
+    @required
+    params: ListScriptsScriptsItemParams
+
+    @required
+    enabled: Boolean
+
+    @required
+    bytes: Double
+
+    @required
+    createdAt: String
+}
+
+list ListScriptVersionsVersions {
+    member: ListScriptVersionsVersionsItem
+}
+
+structure GetScriptVersionParamsItemSchema {
+    @required
+    type: String
+
+    minLength: Double
+
+    maxLength: Double
+
+    enum: Strings
+}
+
+structure GetScriptVersionParamsItem {
+    @required
+    name: String
+
+    @required
+    kind: String
+
+    @required
+    required: Boolean
+
+    summary: String
+
+    schema: GetScriptVersionParamsItemSchema
+
+    archive: String
+}
+
+list GetScriptVersionParams {
+    member: GetScriptVersionParamsItem
+}
+
+enum CheckScriptPhase {
+    PRELOAD = "preload"
+    BEHAVIOR = "behavior"
+}
+
+structure CheckScriptDiagnosticsItem {
+    file: String
+
+    line: Double
+
+    col: Double
+
+    @required
+    code: String
+
+    @required
+    message: String
+}
+
+list CheckScriptDiagnostics {
+    member: CheckScriptDiagnosticsItem
+}
 
 structure SearchHitsItem {
     highlight: Strings

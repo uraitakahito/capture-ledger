@@ -10,6 +10,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  smithy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: bash scripts/smithy.sh check
+      - run: bash scripts/smithy.sh diff
+
   # vendored の契約 (BrowserHive の OpenAPI) が submodule の物と一致しているか。
   #
   # `openapi:sync` は submodule から `src/rpc/generated/browserhive/` へ cp するだけなので、

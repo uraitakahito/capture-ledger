@@ -36,6 +36,17 @@ structure Conflict {
 }
 
 @error("client")
+@httpError(413)
+structure TooLarge {
+    @required
+    error: String
+
+    message: String
+
+    hint: String
+}
+
+@error("client")
 @httpError(422)
 structure Unprocessable {
     @required
