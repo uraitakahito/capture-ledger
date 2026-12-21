@@ -1,0 +1,29 @@
+{
+  "version": "1.0",
+  "sources": ["model"],
+  "maven": {
+    "repositories": [
+      {
+        "id": "google-mirror",
+        "url": "https://maven-central.storage-download.googleapis.com/maven2"
+      },
+      {
+        "id": "central",
+        "url": "https://repo.maven.apache.org/maven2"
+      }
+    ],
+    "dependencies": [
+      "software.amazon.smithy:smithy-aws-traits:1.74.1",
+      "software.amazon.smithy:smithy-openapi:1.74.1"
+    ]
+  },
+  "plugins": {
+    "openapi": {
+      "service": "dev.captureledger#CaptureLedger",
+      "protocol": "aws.protocols#restJson1",
+      "version": "3.1.0",
+      "tags": true,
+      "addReferenceDescriptions": true
+    }
+  }
+}
