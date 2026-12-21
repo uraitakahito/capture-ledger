@@ -1,0 +1,1685 @@
+$version: "2"
+
+namespace dev.captureledger
+
+structure ListChangesRunsItemPrev {
+    @required
+    crawlId: String
+
+    @required
+    @nullable
+    startedAt: String
+
+    @required
+    @nullable
+    scheduledFor: String
+}
+
+structure ListChangesRunsItem {
+    @required
+    crawlId: String
+
+    @required
+    scheduleId: String
+
+    @required
+    @nullable
+    scheduleName: String
+
+    @required
+    startedAt: String
+
+    @required
+    @nullable
+    scheduledFor: String
+
+    @required
+    @nullable
+    prev: ListChangesRunsItemPrev
+
+    @required
+    state: String
+
+    @required
+    pagesCompared: Double
+
+    @required
+    pagesChanged: Double
+
+    @required
+    @nullable
+    significance: String
+
+    @required
+    @nullable
+    headline: String
+
+    @required
+    @nullable
+    error: String
+
+    @required
+    restricted: Boolean
+}
+
+list ListChangesRuns {
+    member: ListChangesRunsItem
+}
+
+structure GetCrawlChangesSummary {
+    @required
+    evidence: Boolean
+
+    @required
+    model: String
+
+    @required
+    promptVersion: String
+
+    @required
+    usd: Double
+}
+
+list GetCrawlChangesPagesItemHunks {
+    member: Strings
+}
+
+structure GetCrawlChangesPagesItemQuotesItem {
+    @required
+    text: String
+
+    @required
+    verified: Boolean
+}
+
+list GetCrawlChangesPagesItemQuotes {
+    member: GetCrawlChangesPagesItemQuotesItem
+}
+
+structure GetCrawlChangesPagesItemBefore {
+    @required
+    archiveId: String
+
+    @required
+    objectKey: String
+
+    @required
+    sourceUrl: String
+
+    @required
+    capturedAt: String
+
+    @required
+    @nullable
+    browserhiveVersion: String
+}
+
+structure GetCrawlChangesPagesItem {
+    @required
+    url: String
+
+    @required
+    @nullable
+    stage: String
+
+    @required
+    state: String
+
+    @required
+    added: Double
+
+    @required
+    removed: Double
+
+    @required
+    hunks: GetCrawlChangesPagesItemHunks
+
+    @required
+    @nullable
+    significance: String
+
+    @required
+    @nullable
+    headline: String
+
+    @required
+    quotes: GetCrawlChangesPagesItemQuotes
+
+    @required
+    @nullable
+    before: GetCrawlChangesPagesItemBefore
+
+    @required
+    @nullable
+    after: GetCrawlChangesPagesItemBefore
+}
+
+list GetCrawlChangesPages {
+    member: GetCrawlChangesPagesItem
+}
+
+structure GetCrawlChangesUnchangedItem {
+    @required
+    url: String
+
+    @required
+    @nullable
+    stage: String
+
+    @required
+    before: GetCrawlChangesPagesItemBefore
+
+    @required
+    after: GetCrawlChangesPagesItemBefore
+}
+
+list GetCrawlChangesUnchanged {
+    member: GetCrawlChangesUnchangedItem
+}
+
+union StartCrawlRulesItem {
+    @length(min: 1, max: 2048)
+    follow: String
+
+    @length(min: 1, max: 2048)
+    capture: String
+
+    @length(min: 1, max: 2048)
+    skip: String
+}
+
+list StartCrawlRules {
+    member: StartCrawlRulesItem
+}
+
+map StartCrawlVariables {
+    key: String
+    value: String
+}
+
+enum StartCrawlScriptsItemInlinePhase {
+    BEHAVIOR = "behavior"
+    PRELOAD = "preload"
+}
+
+enum StartCrawlScriptsItemInlineParamsItemKind {
+    VARIABLE = "variable"
+    SECRET = "secret"
+}
+
+enum StartCrawlScriptsItemInlineParamsItemArchive {
+    KEEP = "keep"
+}
+
+structure StartCrawlScriptsItemInlineParamsItem {
+    @required
+    @pattern("^[a-z][a-z0-9_]*$")
+    @length(max: 64)
+    name: String
+
+    @required
+    kind: StartCrawlScriptsItemInlineParamsItemKind
+
+    required: Boolean
+
+    summary: String
+
+    archive: StartCrawlScriptsItemInlineParamsItemArchive
+}
+
+list StartCrawlScriptsItemInlineParams {
+    member: StartCrawlScriptsItemInlineParamsItem
+}
+
+structure StartCrawlScriptsItemInline {
+    @required
+    @pattern("^[a-z][a-z0-9-]*$")
+    @length(max: 57)
+    name: String
+
+    @required
+    phase: StartCrawlScriptsItemInlinePhase
+
+    @required
+    @length(min: 1)
+    source: String
+
+    @length(max: 32)
+    params: StartCrawlScriptsItemInlineParams
+}
+
+union StartCrawlScriptsItem {
+    @length(min: 1)
+    catalog: String
+
+    inline: StartCrawlScriptsItemInline
+}
+
+list StartCrawlScripts {
+    member: StartCrawlScriptsItem
+}
+
+enum ListCrawlsState {
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+}
+
+structure ListCrawlsCrawlsItemSchedule {
+    @required
+    id: String
+
+    @required
+    name: String
+}
+
+structure ListCrawlsCrawlsItemLastJob {
+    @required
+    id: String
+
+    @required
+    @nullable
+    depth: Double
+}
+
+structure ListCrawlsCrawlsItemDispatch {
+    @required
+    depth: Double
+
+    @required
+    state: String
+
+    @required
+    attempts: Double
+
+    @required
+    @nullable
+    lastError: String
+}
+
+structure ListCrawlsCrawlsItemReplayBundle {
+    @required
+    @nullable
+    key: String
+
+    @required
+    @nullable
+    rev: Double
+
+    @required
+    @nullable
+    pages: Double
+
+    @required
+    @nullable
+    builtAt: String
+
+    @required
+    @nullable
+    error: String
+
+    @required
+    @nullable
+    signedRev: Double
+
+    @required
+    @nullable
+    digestKey: String
+
+    @required
+    @nullable
+    signError: String
+}
+
+structure ListCrawlsCrawlsItem {
+    @required
+    @nullable
+    schedule: ListCrawlsCrawlsItemSchedule
+
+    @required
+    @nullable
+    scheduledFor: String
+
+    @required
+    scheduleMissed: Double
+
+    @required
+    @nullable
+    runRequestedBy: String
+
+    @required
+    @nullable
+    runRequestedByName: String
+
+    @required
+    orgId: String
+
+    @required
+    startedAt: String
+
+    @required
+    @nullable
+    finishedAt: String
+
+    @required
+    maxDepth: Double
+
+    @required
+    pagesDiscovered: Double
+
+    @required
+    linksRecorded: Boolean
+
+    @required
+    pagesCaptured: Double
+
+    @required
+    pagesFailed: Double
+
+    @required
+    @nullable
+    error: String
+
+    @required
+    @nullable
+    errorKey: String
+
+    @required
+    @nullable
+    errorParams: Document
+
+    @required
+    waczCount: Double
+
+    @required
+    @nullable
+    lastJob: ListCrawlsCrawlsItemLastJob
+
+    @required
+    @nullable
+    dispatch: ListCrawlsCrawlsItemDispatch
+
+    @required
+    @nullable
+    replayBundle: ListCrawlsCrawlsItemReplayBundle
+
+    @required
+    @nullable
+    requestedByName: String
+
+    @required
+    @nullable
+    requestedClient: String
+
+    @required
+    @nullable
+    requestedSessionName: String
+
+    @required
+    crawlId: String
+
+    @required
+    state: String
+
+    @required
+    @nullable
+    stopReason: String
+
+    @required
+    seeds: Strings
+
+    @required
+    requestedBy: String
+}
+
+list ListCrawlsCrawls {
+    member: ListCrawlsCrawlsItem
+}
+
+structure GetCrawlFailuresItem {
+    @required
+    page: String
+
+    @required
+    url: String
+
+    @required
+    depth: Double
+
+    @required
+    @nullable
+    reason: String
+}
+
+list GetCrawlFailures {
+    member: GetCrawlFailuresItem
+}
+
+structure GetCrawlSecretsItemRotated {
+    @required
+    depth: Double
+
+    @required
+    @nullable
+    editedAt: String
+}
+
+structure GetCrawlSecretsItem {
+    @required
+    name: String
+
+    @required
+    path: String
+
+    @required
+    @nullable
+    editedAt: String
+
+    @required
+    @nullable
+    rotated: GetCrawlSecretsItemRotated
+
+    @required
+    @nullable
+    archive: String
+}
+
+list GetCrawlSecrets {
+    member: GetCrawlSecretsItem
+}
+
+structure GetCrawlScriptsItemInline {
+    @required
+    name: String
+
+    @required
+    phase: String
+
+    @required
+    bytes: Double
+}
+
+structure GetCrawlScriptsItemCompiledWith {
+    @required
+    typescript: String
+
+    @required
+    hostTypes: String
+}
+
+structure GetCrawlScriptsItem {
+    inline: GetCrawlScriptsItemInline
+
+    @required
+    id: String
+
+    @required
+    version: Double
+
+    @required
+    phase: String
+
+    @required
+    sha256: String
+
+    @required
+    sites: Strings
+
+    @required
+    @nullable
+    jsSha256: String
+
+    @required
+    @nullable
+    compiledWith: GetCrawlScriptsItemCompiledWith
+}
+
+list GetCrawlScripts {
+    member: GetCrawlScriptsItem
+}
+
+structure GetCrawlRulesItem {
+    follow: String
+    capture: String
+    skip: String
+}
+
+list GetCrawlRules {
+    member: GetCrawlRulesItem
+}
+
+structure GetDiagnosticsDiagnosticsItem {
+    line: Double
+
+    col: Double
+
+    @required
+    code: String
+
+    @required
+    message: String
+
+    script: String
+
+    file: String
+}
+
+list GetDiagnosticsDiagnostics {
+    member: GetDiagnosticsDiagnosticsItem
+}
+
+structure ListPagesPagesItemLogCounts {
+    @required
+    debug: Double
+
+    @required
+    info: Double
+
+    @required
+    warn: Double
+
+    @required
+    error: Double
+
+    @required
+    dropped: Double
+}
+
+structure ListPagesPagesItemScreenshot {
+    @required
+    stage: String
+
+    bytes: Double
+
+    skipped: String
+
+    problem: String
+}
+
+structure ListPagesPagesItem {
+    @required
+    id: String
+
+    @required
+    url: String
+
+    @required
+    depth: Double
+
+    @required
+    state: String
+
+    @required
+    @nullable
+    reason: String
+
+    @required
+    @nullable
+    taskId: String
+
+    @required
+    @nullable
+    archiveId: String
+
+    @required
+    @nullable
+    capturedAt: String
+
+    @required
+    @nullable
+    bundledRev: Double
+
+    @required
+    @nullable
+    logCounts: ListPagesPagesItemLogCounts
+
+    @required
+    @nullable
+    robotsExemptionId: String
+
+    @required
+    @nullable
+    screenshot: ListPagesPagesItemScreenshot
+}
+
+list ListPagesPages {
+    member: ListPagesPagesItem
+}
+
+structure GetPageLogLogLinesItem {
+    @required
+    at: String
+
+    @required
+    ms: Double
+
+    dpr: Double
+
+    @required
+    source: String
+
+    script: String
+
+    @required
+    level: String
+
+    @required
+    msg: String
+
+    data: Document
+
+    truncated: Boolean
+}
+
+list GetPageLogLogLines {
+    member: GetPageLogLogLinesItem
+}
+
+structure GetPageLogLogCounts {
+    @required
+    debug: Double
+
+    @required
+    info: Double
+
+    @required
+    warn: Double
+
+    @required
+    error: Double
+}
+
+structure GetPageLogLog {
+    @required
+    lines: GetPageLogLogLines
+
+    @required
+    counts: GetPageLogLogCounts
+
+    @required
+    dropped: Double
+}
+
+structure FixInlineScriptEditsItem {
+    @required
+    from: Double
+
+    @required
+    to: Double
+
+    @required
+    before: Strings
+
+    @required
+    after: Strings
+}
+
+list FixInlineScriptEdits {
+    member: FixInlineScriptEditsItem
+}
+
+structure FixInlineScriptNotesItem {
+    @required
+    code: String
+
+    @required
+    line: Double
+
+    @required
+    why: String
+}
+
+list FixInlineScriptNotes {
+    member: FixInlineScriptNotesItem
+}
+
+structure FixInlineScriptUsage {
+    @required
+    inputTokens: Double
+
+    @required
+    outputTokens: Double
+
+    @required
+    cacheReadTokens: Double
+
+    @required
+    cacheWriteTokens: Double
+
+    @required
+    usd: Double
+}
+
+structure GetCrawlDecisionsDecisionsItem {
+    @required
+    depth: Double
+
+    @required
+    rule: Double
+
+    @required
+    action: String
+
+    @required
+    hostname: String
+
+    @required
+    links: Double
+
+    @required
+    samples: Strings
+}
+
+list GetCrawlDecisionsDecisions {
+    member: GetCrawlDecisionsDecisionsItem
+}
+
+structure GetCrawlDecisionsRobotsItem {
+    @required
+    hostname: String
+
+    @required
+    pages: Double
+
+    @required
+    limited: Double
+
+    @required
+    samples: Strings
+}
+
+list GetCrawlDecisionsRobots {
+    member: GetCrawlDecisionsRobotsItem
+}
+
+structure GetCrawlDecisionsRobotsOverriddenItem {
+    @required
+    exemptionId: String
+
+    @required
+    hostname: String
+
+    @required
+    pages: Double
+
+    @required
+    failed: Double
+
+    @required
+    samples: Strings
+}
+
+list GetCrawlDecisionsRobotsOverridden {
+    member: GetCrawlDecisionsRobotsOverriddenItem
+}
+
+structure GetLinkGraphSummary {
+    @required
+    failed: Double
+
+    @required
+    pending: Double
+
+    @required
+    captured: Double
+
+    @required
+    skipped: Double
+
+    @required
+    maxPages: Double
+
+    @required
+    maxDepth: Double
+
+    @required
+    closed: Double
+
+    @required
+    skip: Double
+
+    @required
+    nofollow: Double
+
+    @required
+    hosts: Double
+}
+
+structure GetLinkGraphPagesItemOut {
+    @required
+    maxDepth: Double
+
+    @required
+    maxPages: Double
+
+    @required
+    skip: Double
+
+    @required
+    followed: Double
+
+    @required
+    known: Double
+
+    @required
+    closed: Double
+
+    @required
+    nofollow: Double
+}
+
+structure GetLinkGraphPagesItem {
+    @required
+    id: String
+
+    @required
+    @nullable
+    parent: String
+
+    @required
+    depth: Double
+
+    @required
+    url: String
+
+    @required
+    @nullable
+    title: String
+
+    @required
+    state: String
+
+    @required
+    @nullable
+    reason: String
+
+    @required
+    @nullable
+    out: GetLinkGraphPagesItemOut
+
+    @required
+    @nullable
+    in: Double
+}
+
+list GetLinkGraphPages {
+    member: GetLinkGraphPagesItem
+}
+
+structure GetLinkGraphBundlesItem {
+    @required
+    from: String
+
+    @required
+    outcome: String
+
+    @required
+    urls: Double
+}
+
+list GetLinkGraphBundles {
+    member: GetLinkGraphBundlesItem
+}
+
+structure GetLinkGraphHostsItem {
+    @required
+    hostname: String
+
+    @required
+    urls: Double
+}
+
+list GetLinkGraphHosts {
+    member: GetLinkGraphHostsItem
+}
+
+structure GetPageLinksOutItem {
+    @required
+    seq: Double
+
+    @required
+    url: String
+
+    @required
+    text: String
+
+    @required
+    @nullable
+    rule: Double
+
+    @required
+    outcome: String
+
+    @required
+    @nullable
+    to: String
+}
+
+list GetPageLinksOut {
+    member: GetPageLinksOutItem
+}
+
+structure GetPageLinksInItem {
+    @required
+    from: String
+
+    @required
+    text: String
+}
+
+list GetPageLinksIn {
+    member: GetPageLinksInItem
+}
+
+enum ListDecisionsAction {
+    FOLLOW = "follow"
+    CAPTURE = "capture"
+    SKIP = "skip"
+}
+
+structure ListDecisionsDecisionsItem {
+    @required
+    crawlId: String
+
+    @required
+    startedAt: String
+
+    @required
+    seeds: Strings
+
+    @required
+    rule: Double
+
+    @required
+    action: String
+
+    @required
+    @nullable
+    pattern: String
+
+    @required
+    hostname: String
+
+    @required
+    links: Double
+}
+
+list ListDecisionsDecisions {
+    member: ListDecisionsDecisionsItem
+}
+
+structure CheckCrawlRulesSeedsItem {
+    @required
+    url: String
+
+    @required
+    valid: Boolean
+
+    site: String
+
+    followed: Boolean
+}
+
+list CheckCrawlRulesSeeds {
+    member: CheckCrawlRulesSeedsItem
+}
+
+structure CheckCrawlRulesRulesItem {
+    coveredBy: Double
+
+    @required
+    rule: Double
+
+    @required
+    action: String
+
+    @required
+    kind: String
+
+    @required
+    pattern: String
+}
+
+list CheckCrawlRulesRules {
+    member: CheckCrawlRulesRulesItem
+}
+
+structure ReportLevelCompiledScriptsItem {
+    @required
+    @length(min: 1)
+    id: String
+
+    @required
+    @range(min: 1)
+    version: Long
+
+    @required
+    @pattern("^[0-9a-f]{64}$")
+    sha256: String
+}
+
+list ReportLevelCompiledScripts {
+    member: ReportLevelCompiledScriptsItem
+}
+
+structure ReportLevelCompiled {
+    @required
+    @length(min: 1)
+    typescript: String
+
+    @required
+    @length(min: 1)
+    hostTypes: String
+
+    @required
+    scripts: ReportLevelCompiledScripts
+}
+
+enum ReportLevelResultsItemStatus {
+    CAPTURED = "captured"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+}
+
+structure ReportLevelResultsItem {
+    @required
+    @length(min: 1)
+    url: String
+
+    @required
+    status: ReportLevelResultsItemStatus
+
+    skipReason: String
+
+    @pattern("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
+    taskId: String
+
+    correlationId: String
+
+    @documentation("RFC 3339 形式の日時。")
+    submittedAt: String
+
+    @documentation("RFC 3339 形式の日時。")
+    finishedAt: String
+
+    linksLocation: String
+
+    @pattern("^[1-9][0-9]{0,17}$")
+    robotsExemptionId: String
+
+    @length(min: 1)
+    manifestLocation: String
+
+    @length(min: 1)
+    manifestError: String
+}
+
+list ReportLevelResults {
+    member: ReportLevelResultsItem
+}
+
+structure ReportLevelNextItem {
+    @required
+    url: String
+
+    @required
+    host: String
+
+    @required
+    depth: Double
+}
+
+list ReportLevelNext {
+    member: ReportLevelNextItem
+}
+
+structure GetHistoryArchivesItemOrigin {
+    @required
+    kind: String
+
+    @required
+    @nullable
+    scheduleId: String
+
+    @required
+    @nullable
+    scheduleName: String
+}
+
+structure GetHistoryArchivesItemText {
+    @required
+    @nullable
+    stage: String
+
+    @required
+    @nullable
+    sha256: String
+
+    @required
+    @nullable
+    chars: Double
+}
+
+structure GetHistoryArchivesItem {
+    @required
+    id: String
+
+    @required
+    capturedAt: String
+
+    @required
+    objectKey: String
+
+    @required
+    @nullable
+    crawlId: String
+
+    @required
+    origin: GetHistoryArchivesItemOrigin
+
+    @required
+    @nullable
+    recipeSha256: String
+
+    @required
+    @nullable
+    browserhiveVersion: String
+
+    @required
+    @nullable
+    text: GetHistoryArchivesItemText
+
+    @required
+    @nullable
+    notComparable: String
+}
+
+list GetHistoryArchives {
+    member: GetHistoryArchivesItem
+}
+
+structure CompareArchivesBefore {
+    @required
+    archiveId: String
+
+    @required
+    objectKey: String
+
+    @required
+    sourceUrl: String
+
+    @required
+    capturedAt: String
+
+    @required
+    @nullable
+    browserhiveVersion: String
+
+    @required
+    @nullable
+    stage: String
+}
+
+structure ListArchivesArchivesItem {
+    @required
+    id: String
+
+    @required
+    taskId: String
+
+    @required
+    sourceUrl: String
+
+    @required
+    labels: Strings
+
+    @required
+    @nullable
+    waczComplete: Boolean
+
+    @required
+    capturedAt: String
+
+    @required
+    objectKey: String
+
+    @required
+    @nullable
+    screenshot: ListPagesPagesItemScreenshot
+}
+
+list ListArchivesArchives {
+    member: ListArchivesArchivesItem
+}
+
+enum GetScreenshotStage {
+    AFTER_LOAD = "after-load"
+    AFTER_CAPTURE_SCRIPTS = "after-capture-scripts"
+}
+
+@mediaType("image/webp")
+blob WebP
+
+structure SearchHitsItem {
+    highlight: Strings
+
+    @required
+    archiveId: String
+
+    @required
+    @nullable
+    stage: String
+
+    @required
+    url: String
+
+    @required
+    title: String
+
+    @required
+    objectKey: String
+
+    @required
+    capturedAt: String
+
+    @required
+    textTruncated: Boolean
+
+    @required
+    @nullable
+    textWithheld: String
+}
+
+list SearchHits {
+    member: SearchHitsItem
+}
+
+structure GetPageTracePage {
+    @required
+    @nullable
+    submittedAt: String
+
+    @required
+    @nullable
+    finishedAt: String
+
+    @required
+    id: String
+
+    @required
+    url: String
+
+    @required
+    depth: Double
+
+    @required
+    state: String
+
+    @required
+    @nullable
+    reason: String
+
+    @required
+    @nullable
+    taskId: String
+
+    @required
+    @nullable
+    archiveId: String
+
+    @required
+    @nullable
+    capturedAt: String
+
+    @required
+    @nullable
+    bundledRev: Double
+
+    @required
+    @nullable
+    logCounts: ListPagesPagesItemLogCounts
+
+    @required
+    @nullable
+    robotsExemptionId: String
+
+    @required
+    @nullable
+    screenshot: ListPagesPagesItemScreenshot
+}
+
+structure GetPageTraceArchive {
+    @required
+    id: String
+
+    @required
+    @nullable
+    objectKey: String
+}
+
+structure GetPageTraceCaptureRandom {
+    @required
+    recorded: Boolean
+
+    documents: Double
+
+    draws: Double
+
+    truncated: Boolean
+
+    skipped: String
+}
+
+structure GetPageTraceCaptureScreenshotsItem {
+    @required
+    stage: String
+
+    url: String
+
+    date: String
+
+    record: String
+
+    bytes: Double
+
+    skipped: String
+}
+
+list GetPageTraceCaptureScreenshots {
+    member: GetPageTraceCaptureScreenshotsItem
+}
+
+structure GetPageTraceCaptureDocument {
+    url: String
+    withheld: String
+}
+
+structure GetPageTraceCaptureCompletenessCrashedTargetsItem {
+    @required
+    type: String
+
+    url: String
+
+    @required
+    status: String
+}
+
+list GetPageTraceCaptureCompletenessCrashedTargets {
+    member: GetPageTraceCaptureCompletenessCrashedTargetsItem
+}
+
+structure GetPageTraceCaptureCompleteness {
+    bodylessUrls: Strings
+
+    truncatedUrls: Strings
+
+    @required
+    complete: Boolean
+
+    uninterceptedUrls: Strings
+
+    crashedTargets: GetPageTraceCaptureCompletenessCrashedTargets
+}
+
+structure GetPageTraceCaptureWaczStats {
+    @required
+    totalRecorded: Double
+
+    @required
+    totalBlocked: Double
+
+    @required
+    totalSkippedContentType: Double
+
+    @required
+    totalTruncatedTooLarge: Double
+
+    @required
+    totalTruncatedTaskCap: Double
+
+    @required
+    totalFailed: Double
+
+    @required
+    totalIncomplete: Double
+
+    @required
+    totalBodyBytes: Double
+
+    @required
+    totalDenied: Double
+
+    @required
+    totalSkippedUrlPolicy: Double
+
+    @required
+    totalNotIntercepted: Double
+
+    @required
+    totalSkippedSecret: Double
+}
+
+structure GetPageTraceCaptureSettleLimits {
+    @required
+    minMs: Double
+
+    @required
+    maxMs: Double
+
+    @required
+    quietMs: Double
+
+    @required
+    networkConcurrency: Double
+}
+
+structure GetPageTraceCaptureSettleNetwork {
+    quietAtMs: Double
+}
+
+structure GetPageTraceCaptureSettleLoad {
+    atMs: Double
+}
+
+structure GetPageTraceCaptureSettle {
+    @required
+    strategy: String
+
+    @required
+    endedBy: String
+
+    @required
+    waitedMs: Double
+
+    @required
+    devicePixelRatio: Double
+
+    @required
+    limits: GetPageTraceCaptureSettleLimits
+
+    @required
+    network: GetPageTraceCaptureSettleNetwork
+
+    @required
+    dom: GetPageTraceCaptureSettleNetwork
+
+    @required
+    load: GetPageTraceCaptureSettleLoad
+
+    @required
+    cpu: GetPageTraceCaptureSettleNetwork
+}
+
+structure GetPageTraceCaptureErrorDetails {
+    @required
+    type: String
+
+    @required
+    message: String
+
+    httpStatusCode: Double
+
+    httpStatusText: String
+
+    timeoutMs: Double
+
+    step: String
+
+    rendererStatus: String
+}
+
+structure GetPageTraceCapture {
+    @required
+    failureScreenshot: Boolean
+
+    random: GetPageTraceCaptureRandom
+
+    screenshots: GetPageTraceCaptureScreenshots
+
+    windowsNotOpened: Double
+
+    document: GetPageTraceCaptureDocument
+
+    completeness: GetPageTraceCaptureCompleteness
+
+    waczStats: GetPageTraceCaptureWaczStats
+
+    settle: GetPageTraceCaptureSettle
+
+    errorDetails: GetPageTraceCaptureErrorDetails
+
+    httpStatusCode: Double
+
+    @required
+    status: String
+
+    @required
+    timestamp: String
+
+    @required
+    captureProcessingTimeMs: Double
+}
+
+structure GetPageTraceTraceLinesItemInitiator {
+    @required
+    type: String
+
+    url: String
+
+    line: Double
+}
+
+structure GetPageTraceTraceLinesItemResponse {
+    @required
+    status: Double
+
+    protocol: String
+
+    fromCache: Boolean
+}
+
+structure GetPageTraceTraceLinesItemTiming {
+    @required
+    dnsMs: Double
+
+    @required
+    connectMs: Double
+
+    @required
+    tlsMs: Double
+
+    @required
+    sendMs: Double
+
+    @required
+    waitMs: Double
+
+    @required
+    receiveMs: Double
+}
+
+structure GetPageTraceTraceLinesItem {
+    @required
+    kind: String
+
+    @required
+    id: String
+
+    @required
+    hop: Double
+
+    dpr: Double
+
+    @required
+    url: String
+
+    urlCut: Boolean
+
+    @required
+    method: String
+
+    resourceType: String
+
+    initiator: GetPageTraceTraceLinesItemInitiator
+
+    @required
+    startedAt: String
+
+    @required
+    ms: Double
+
+    response: GetPageTraceTraceLinesItemResponse
+
+    timing: GetPageTraceTraceLinesItemTiming
+
+    durationMs: Double
+
+    encodedBytes: Double
+
+    @required
+    outcome: String
+
+    error: String
+
+    endUnobservable: Boolean
+
+    record: String
+}
+
+list GetPageTraceTraceLines {
+    member: GetPageTraceTraceLinesItem
+}
+
+structure GetPageTraceTraceCounts {
+    @required
+    finished: Double
+
+    @required
+    redirected: Double
+
+    @required
+    failed: Double
+
+    @required
+    pending: Double
+
+    @required
+    notArchived: Double
+
+    @required
+    denied: Double
+
+    @required
+    evicted: Double
+}
+
+structure GetPageTraceTrace {
+    @required
+    lines: GetPageTraceTraceLines
+
+    @required
+    counts: GetPageTraceTraceCounts
+
+    @required
+    dropped: Double
+}

@@ -15,4 +15,10 @@ for (const [id, shape] of Object.entries(shapes)) {
     schema.properties[key] = { anyOf: [schema.properties[key], { type: "null" }] };
   }
 }
+spec.components.securitySchemes = {
+  bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+  development: { type: "apiKey", in: "header", name: "X-Capture-Ledger-Subject" },
+};
+spec.security = [{ bearer: [] }, { development: [] }];
+spec.paths["/healthz"].get.security = [];
 console.log(JSON.stringify(spec));
