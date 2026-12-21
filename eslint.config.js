@@ -33,7 +33,7 @@ export default tseslint.config(
     },
   },
   {
-    // Node.js だけで動かす生成・公開スクリプトは tsconfig の対象外。
+    // Node.js だけで動かす生成・公開ツールは tsconfig の対象外。
     files: ["scripts/*.mjs"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: { process: "readonly", console: "readonly" } },
