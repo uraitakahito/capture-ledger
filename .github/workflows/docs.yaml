@@ -99,6 +99,10 @@ jobs:
       # a half-translated page or a stale snippet, and the check is seconds.
       - name: Build and verify
         run: pnpm run site:check
+      - name: Redoc で両言語の全操作を確認
+        run: pnpm run site:api
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs-site/dist

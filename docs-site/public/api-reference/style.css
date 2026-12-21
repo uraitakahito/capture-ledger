@@ -1,0 +1,30 @@
+/* API リファレンス (OpenAPI) のページの上の帯。Redoc の画面の字は、init.js の theme で整える。 */
+body {
+  margin: 0;
+}
+.api-reference-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    "Hiragino Sans",
+    "Noto Sans JP",
+    sans-serif;
+}
+.api-reference-bar a {
+  color: #4183c4;
+  text-decoration: none;
+}
+.api-reference-note {
+  color: #555;
+  flex: 1 1 20rem;
+}

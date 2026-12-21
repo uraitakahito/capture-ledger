@@ -13,3 +13,4 @@ docs-site/src/assets/picker/shots-manifest.json
 smithy-lock.json
 generated
 build/smithy
+docs-site/public/api-reference/redoc

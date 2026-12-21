@@ -39,6 +39,10 @@ on:
       # src/** also covers the checker itself (src/tools/check-doc-refs.ts).
       - "src/**"
       - "docs-site/**"
+      - "generated/openapi.json"
+      - "model/**"
+      - "scripts/check-api-docs.mjs"
+      - "scripts/docs-redoc.sh"
       # The pinned BrowserHive version is read out of this submodule at build
       # time, so a bump can break the build (an off-tag pin fails `git
       # describe`) while touching nothing else the filter lists.
@@ -55,6 +59,10 @@ on:
       # src/** also covers the checker itself (src/tools/check-doc-refs.ts).
       - "src/**"
       - "docs-site/**"
+      - "generated/openapi.json"
+      - "model/**"
+      - "scripts/check-api-docs.mjs"
+      - "scripts/docs-redoc.sh"
       # The pinned BrowserHive version is read out of this submodule at build
       # time, so a bump can break the build (an off-tag pin fails `git
       # describe`) while touching nothing else the filter lists.
@@ -152,3 +160,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build site and verify doc references
         run: pnpm run site:check
+      - name: Redoc で両言語の全操作を確認
+        run: pnpm run site:api
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome

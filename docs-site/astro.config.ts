@@ -44,6 +44,11 @@ export default defineConfig({
       // ナビゲーションは翻訳しないので、これが無いと日本語ドキュメントは
       // 翻訳済みのページが英語の目次にぶら下がった状態になる。
       sidebar: [
+        {
+          label: "API reference",
+          translations: { ja: "API リファレンス" },
+          link: "/api-reference/",
+        },
         { label: "Quickstart", translations: { ja: "クイックスタート" }, slug: "quickstart" },
         {
           label: "Guides",

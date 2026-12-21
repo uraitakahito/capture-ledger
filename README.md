@@ -31,3 +31,22 @@ BrowserHive checkout with `pnpm run docs:local`.
 ## License
 
 [Unlicense](./LICENSE).
+
+## HTTP API reference
+
+Edit the Smithy files under `model/` alongside the Fastify handlers. Run
+`pnpm run smithy:format` and `pnpm run smithy`, then commit
+`generated/openapi.json` with the model. The generator uses Bash, curl,
+unzip, jq, shasum and Node.js. The pinned Smithy CLI includes Java.
+After changing Maven dependencies, run `pnpm run smithy:lock` first and
+commit `smithy-lock.json`. The existing `openapi:*` scripts are for BrowserHive.
+
+- `pnpm run smithy:check` verifies formatting and regenerates the spec in a temporary directory.
+- `pnpm run smithy:diff` compares against the latest release tag. Fetch tags first.
+- `pnpm run site:check` builds the site and verifies the distributed spec and links.
+- `pnpm run site:api` checks all operations in both languages after the build.
+  Set `PUPPETEER_EXECUTABLE_PATH` to a local Chrome if necessary.
+
+Keep operation IDs stable. Other projects link to
+`/capture-ledger/api-reference/#operation/StartCrawl` and its Japanese equivalent
+under `/capture-ledger/ja/`. Both pages use the same Japanese descriptions.
