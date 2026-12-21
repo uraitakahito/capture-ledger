@@ -9,3 +9,7 @@ docs-site/dist
 # docs の画面の絵の manifest。src/tools/docs-shots/docs-shots.ts の生成物で、手でも prettier でも直さない ——
 # 直すと、何も変えずに撮り直したときに差分が出るようになる。
 docs-site/src/assets/picker/shots-manifest.json
+.smithy-cli
+smithy-lock.json
+generated
+build/smithy

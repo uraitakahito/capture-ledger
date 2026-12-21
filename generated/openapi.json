@@ -1,0 +1,231 @@
+{
+  "components": {
+    "schemas": {
+      "AccessByOrganization": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/OrganizationAccess"
+        },
+        "propertyNames": {
+          "type": "string"
+        },
+        "type": "object"
+      },
+      "AccessState": {
+        "enum": [
+          "ok",
+          "unavailable",
+          "overloaded",
+          "unconfigured"
+        ],
+        "type": "string"
+      },
+      "ExemptionAccess": {
+        "properties": {
+          "organizations": {
+            "$ref": "#/components/schemas/AccessByOrganization",
+            "description": "state が ok の場合だけ、組織ごとの権限を返します。"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AccessState"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "ForbiddenResponseContent": {
+        "description": "権限または機械のトークンの scope が足りません。",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "GetHealthResponseContent": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/HealthStatus"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "GetMeResponseContent": {
+        "properties": {
+          "canSubmit": {
+            "description": "クロールを開始できるか。",
+            "type": "boolean"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "description": "アプリクライアント。不明なら null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "machine": {
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "description": "表示名。不明なら null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "organizations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "robotsExemptions": {
+            "$ref": "#/components/schemas/ExemptionAccess"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "canSubmit",
+          "client",
+          "machine",
+          "name",
+          "organizations",
+          "robotsExemptions",
+          "subject"
+        ],
+        "type": "object"
+      },
+      "HealthStatus": {
+        "enum": [
+          "ok"
+        ],
+        "type": "string"
+      },
+      "OrganizationAccess": {
+        "properties": {
+          "area": {
+            "type": "string"
+          },
+          "edit": {
+            "type": "boolean"
+          },
+          "manage": {
+            "type": "boolean"
+          },
+          "view": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "area",
+          "edit",
+          "manage",
+          "view"
+        ],
+        "type": "object"
+      },
+      "UnauthorizedResponseContent": {
+        "description": "呼び出し元を認証できませんでした。",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "capture-ledger の HTTP API。配備によって利用できる操作が異なります。",
+    "title": "capture-ledger",
+    "version": "1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/me": {
+      "get": {
+        "description": "認証された呼び出し元の所属と権限を返します。クロールの webhook が無い配備でも使えます。",
+        "operationId": "GetMe",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetMeResponseContent"
+                }
+              }
+            },
+            "description": "GetMe 200 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "利用者"
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "description": "API サーバーが応答するかを調べます。認証は不要です。",
+        "operationId": "GetHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHealthResponseContent"
+                }
+              }
+            },
+            "description": "GetHealth 200 response"
+          }
+        },
+        "tags": [
+          "稼働状況"
+        ]
+      }
+    }
+  }
+}

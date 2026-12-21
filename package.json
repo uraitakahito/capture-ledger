@@ -102,6 +102,11 @@
     "dist"
   ],
   "scripts": {
+    "smithy": "bash scripts/smithy.sh",
+    "smithy:check": "bash scripts/smithy.sh check",
+    "smithy:format": "bash scripts/smithy.sh format",
+    "smithy:lock": "bash scripts/smithy.sh lock",
+    "smithy:diff": "bash scripts/smithy.sh diff",
     "build": "pnpm run clean && tsc -p tsconfig.build.json",
     "build:tools": "tsc -p tsconfig.tools.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/tools/docs-shots --noEmit",
