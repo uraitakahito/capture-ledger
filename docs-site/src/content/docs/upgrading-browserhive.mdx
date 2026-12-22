@@ -15,7 +15,7 @@ the `chromium-server-docker` BrowserHive was tested against, the signing service
 (`generated/openapi.json`) the manifest is checked against. It is not the only upstream
 pin: the object store's startup config comes from `.upstream/seaweedfs`, the WACZ viewers
 from `.upstream/replayweb-player` (unmodified ReplayWeb.page) and `.upstream/capture-player`
-(the modified Web Capture viewer), the capture fixtures from `.upstream/capture-fixtures` and the
+(the modified Web Capture viewer), the capture fixtures from `.upstream/web-fixtures` and the
 capture scripts from `.upstream/capture-scripts`. Each is pinned to its own tag and none moves
 with this one (the head of `docker-compose.yml` says why the ones the stack builds from are separate).
 
@@ -42,7 +42,7 @@ pnpm run openapi:check     # must exit 0 once committed
 #    without it, stack:up recreates every container in the stack.
 pnpm run dev:down
 pnpm run dev:up
-pnpm run stack:up --profile capture-fixtures capture-fixtures
+pnpm run stack:up --profile web-fixtures web-fixtures
 
 # 4. Prove it end to end.
 pnpm run check

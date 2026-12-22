@@ -71,7 +71,7 @@ _versions_for() {
 export_submodule_versions() {
   echo "submodule の版:"
   _versions_for BROWSERHIVE .upstream/browserhive || return 1
-  _versions_for CAPTURE_FIXTURES .upstream/capture-fixtures || return 1
+  _versions_for WEB_FIXTURES .upstream/web-fixtures || return 1
   _versions_for REPLAYWEB_PLAYER .upstream/replayweb-player || return 1
   _versions_for CAPTURE_PLAYER .upstream/capture-player || return 1
   echo

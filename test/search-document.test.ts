@@ -19,35 +19,35 @@ import {
 const HEADER = '{"format": "json-pages-1.0", "id": "pages", "title": "All Pages"}';
 
 const PAGE =
-  '{"id": "09791c9f-264b-40ee-8a40-40dc0362f6e6", "url": "http://capture-fixtures.browserhive:8080/responsive-images", "ts": "2026-09-07T22:06:40.697Z", "title": "responsive", "text": "responsive\\n  image"}';
+  '{"id": "09791c9f-264b-40ee-8a40-40dc0362f6e6", "url": "http://web-fixtures.browserhive:8080/responsive-images", "ts": "2026-09-07T22:06:40.697Z", "title": "responsive", "text": "responsive\\n  image"}';
 
 /**
- * 時点ごとの 2 行 (検索前と検索後)。BrowserHive v23.0.0 の e2e が capture-fixtures の
+ * 時点ごとの 2 行 (検索前と検索後)。BrowserHive v23.0.0 の e2e が web-fixtures の
  * `/marked/search/public` を撮った WACZ から採った物。行の url は写しの urn。
  */
 const PAGE_AFTER_LOAD =
-  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa-after-load","url":"urn:browserhive:snapshot:after-load:http://capture-fixtures-1-a.browserhive:8080/marked/search/public?tag=sn1","ts":"2026-11-02T12:10:54.239Z","stage":"after-load","title":"search","text":"search\\n\\nbefore-public-sn1\\n\\nquery  token  search"}';
+  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa-after-load","url":"urn:browserhive:snapshot:after-load:http://web-fixtures-1-a.browserhive:8080/marked/search/public?tag=sn1","ts":"2026-11-02T12:10:54.239Z","stage":"after-load","title":"search","text":"search\\n\\nbefore-public-sn1\\n\\nquery  token  search"}';
 const PAGE_AFTER_BEHAVIORS =
-  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa-after-behaviors","url":"urn:browserhive:snapshot:after-behaviors:http://capture-fixtures-1-a.browserhive:8080/marked/search/public/result?tag=sn1","ts":"2026-11-02T12:10:54.800Z","stage":"after-behaviors","title":"search","text":"search\\n\\nafter-public-sn1\\n\\nquery  token  search\\n個人 情報 1\\n個人 情報 2\\n個人 情報 3"}';
+  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa-after-behaviors","url":"urn:browserhive:snapshot:after-behaviors:http://web-fixtures-1-a.browserhive:8080/marked/search/public/result?tag=sn1","ts":"2026-11-02T12:10:54.800Z","stage":"after-behaviors","title":"search","text":"search\\n\\nafter-public-sn1\\n\\nquery  token  search\\n個人 情報 1\\n個人 情報 2\\n個人 情報 3"}';
 /** 同じ行を、capture scripts の後の時点の名で書いた物 (CAPTURE-506 の後の BrowserHive)。 */
 const PAGE_AFTER_CAPTURE_SCRIPTS =
-  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa-after-capture-scripts","url":"urn:browserhive:snapshot:after-capture-scripts:http://capture-fixtures-1-a.browserhive:8080/marked/search/public/result?tag=sn1","ts":"2026-11-02T12:10:54.800Z","stage":"after-capture-scripts","title":"search","text":"search\\n\\nafter-public-sn1\\n\\nquery  token  search\\n個人 情報 1\\n個人 情報 2\\n個人 情報 3"}';
+  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa-after-capture-scripts","url":"urn:browserhive:snapshot:after-capture-scripts:http://web-fixtures-1-a.browserhive:8080/marked/search/public/result?tag=sn1","ts":"2026-11-02T12:10:54.800Z","stage":"after-capture-scripts","title":"search","text":"search\\n\\nafter-public-sn1\\n\\nquery  token  search\\n個人 情報 1\\n個人 情報 2\\n個人 情報 3"}';
 
 /**
  * WACZ Profile 1.18.0 の文書の行（1 行目。`stage` が無く、`url` は要求の URL）。上の 2 行と同じ取り込みを、
  * 1.18.0 の形に組んだ物（題と本文は capture scripts の後に読んだ物で、after-capture-scripts の行と同じ文）。
  */
 const PAGE_DOCUMENT =
-  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa","url":"http://capture-fixtures-1-a.browserhive:8080/marked/search/public?tag=sn1","ts":"2026-11-02T12:10:53.912Z","title":"search","text":"search\\n\\nafter-public-sn1\\n\\nquery  token  search\\n個人 情報 1\\n個人 情報 2\\n個人 情報 3"}';
+  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa","url":"http://web-fixtures-1-a.browserhive:8080/marked/search/public?tag=sn1","ts":"2026-11-02T12:10:53.912Z","title":"search","text":"search\\n\\nafter-public-sn1\\n\\nquery  token  search\\n個人 情報 1\\n個人 情報 2\\n個人 情報 3"}';
 
 /** 方針が伏せた文書の行。写しは撮られず、この 1 行だけになる。 */
 const PAGE_DOCUMENT_WITHHELD =
-  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa","url":"http://capture-fixtures-1-a.browserhive:8080/marked/search/secret?tag=sn4","ts":"2026-11-02T12:10:53.912Z","textWithheld":"no-archive"}';
+  '{"id":"6d67beaf-8bcc-44aa-b7e3-2af7ca55c0fa","url":"http://web-fixtures-1-a.browserhive:8080/marked/search/secret?tag=sn4","ts":"2026-11-02T12:10:53.912Z","textWithheld":"no-archive"}';
 
 const ARCHIVE: ArchiveRow = {
   id: "11111111-1111-1111-1111-111111111111",
   objectKey: "09791c9f__e2e.wacz",
-  sourceUrl: "http://capture-fixtures.browserhive:8080/responsive-images",
+  sourceUrl: "http://web-fixtures.browserhive:8080/responsive-images",
   labels: [],
   capturedAt: new Date("2026-09-07T22:06:40.697Z"),
 };
@@ -72,7 +72,7 @@ describe("pages.jsonl の解析", () => {
     // ドキュメントが検索に出る —— しかも URL を持たないので、開くこともできない。
     const pages = parsePagesJsonl(`${HEADER}\n${PAGE}\n`);
     expect(pages).toHaveLength(1);
-    expect(pages[0]!.url).toBe("http://capture-fixtures.browserhive:8080/responsive-images");
+    expect(pages[0]!.url).toBe("http://web-fixtures.browserhive:8080/responsive-images");
   });
 
   it("url を持たない行はページとして扱わない", () => {

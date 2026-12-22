@@ -123,7 +123,7 @@ try {
   check("021: 対象サイトの CHECK は大文字のホスト名を断る", said === "23514", said);
   said = await insertSites(["google.com:443"]);
   check("021: 対象サイトの CHECK はポートを断る", said === "23514", said);
-  said = await insertSites(["xn--wgv71a.jp", "capture-fixtures.capture-ledger"]);
+  said = await insertSites(["xn--wgv71a.jp", "web-fixtures.capture-ledger"]);
   check("021: 対象サイトの CHECK は punycode と開発のホスト名を通す", said === "ok", said);
 
   run = cli(["show", id, "--version", "1"]);

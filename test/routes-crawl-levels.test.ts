@@ -19,10 +19,10 @@ import { recordingDb, type RecordedQuery } from "./recording-db.js";
 
 const CRAWL = "d272d256-e528-4581-bb4e-8d9477d78196";
 const SUBJECT = { "x-capture-ledger-subject": "alice", "x-capture-ledger-organizations": "acme" };
-const FIXTURES = "http://capture-fixtures.capture-ledger:8080";
+const FIXTURES = "http://web-fixtures.capture-ledger:8080";
 const SEED = `${FIXTURES}/links/hub`;
 const LEAF = `${FIXTURES}/links/leaf/1`;
-const HOST = "capture-fixtures.capture-ledger:8080";
+const HOST = "web-fixtures.capture-ledger:8080";
 const COMPILED = { typescript: "6.0.3", hostTypes: "v0.2.0", scripts: [] };
 
 const crawlRow = (overrides: Record<string, unknown> = {}) => ({
@@ -243,7 +243,7 @@ describe("終わりの commit", () => {
       "11",
       0,
       LEAF,
-      "capture-fixtures.capture-ledger",
+      "web-fixtures.capture-ledger",
       "",
       1,
       "followed",

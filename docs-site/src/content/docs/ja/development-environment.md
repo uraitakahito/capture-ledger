@@ -534,23 +534,25 @@ warn はほかに 3 つあります。名乗りの設定がどちらも無い（
 
 ### 自分の持ち物をクロールする
 
-スタックには取り込み対象のフィクスチャ [capture-fixtures](https://github.com/uraitakahito/capture-fixtures) が
+スタックには取り込み対象のフィクスチャ [web-fixtures](https://github.com/uraitakahito/web-fixtures) が
 profile 付きで入っている。見知らぬサイトに向けずにクロールを試せる:
 
 ```sh
-pnpm run stack:up --profile capture-fixtures capture-fixtures
+pnpm run stack:up --profile web-fixtures web-fixtures
 ```
+
+旧コマンド `pnpm run stack:up --profile capture-fixtures capture-fixtures` も使えます。この単独起動では、保存済みの起点 `capture-fixtures.capture-ledger:8080` と新しい名前が同じサーバーを指します。
 
 サービス名を付ける。無いと `stack:up` はスタックの全部のコンテナを作り直す。
 
-宛先は 2 つある。コンテナ（取り込む BrowserHive）からは名前の `capture-fixtures.capture-ledger:8080` で、起点の
+宛先は 2 つある。コンテナ（取り込む BrowserHive）からは名前の `web-fixtures.capture-ledger:8080` で、起点の
 URL もこちらで書く。host からは `127.0.0.1:18085` に publish してある —— macOS 26 は Apple 署名でないバイナリ
 （`node` を含む）がコンテナの subnet へ繋ぐのを止めるので、host の道具（e2e・doctor）は名前では届かない
 （[スタックで作業する](#スタックで作業する)）。
 起点にするのは `/links/hub` —— `/links/*` はどれもそのページを 1 か所だけ変えたもので、
 それが「誤った規則を適用しているクローラ」と「単に壊れているクローラ」を分ける。
 
-capture-fixtures はリクエストログも持っていて、**それを使うことがこのフィクスチャの要点**:
+web-fixtures はリクエストログも持っていて、**それを使うことがこのフィクスチャの要点**:
 
 ```sh
 curl -s http://127.0.0.1:18085/__request-counts
@@ -560,7 +562,7 @@ curl -s http://127.0.0.1:18085/__request-counts
 **実際に要求された**こと。「robots を尊重した」は後者でしか決着しない —— 記録に無い
 ページは、取りに行かなかったのか、取りに行って捨てたのか、記録からは区別できない。
 
-capture-fixtures は `.upstream/browserhive` 経由ではなく `.upstream/capture-fixtures` に**直接** vendor して
+web-fixtures は `.upstream/browserhive` 経由ではなく `.upstream/web-fixtures` に**直接** vendor して
 いる。2 つの pin は別々の都合で動く —— capture-ledger の試験が要る頁（`/links/*` など）が BrowserHive の pin に入るとは
 限らず、経由すると BrowserHive の版上げを待つことになる。どちらももう一方を待つ理由が無い。
 

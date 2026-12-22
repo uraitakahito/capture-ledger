@@ -46,8 +46,8 @@ describe("本物の docker-compose.yml", () => {
     expect(decide(["--profile=search", "opensearch"]).check).toBe(false);
   });
 
-  it("profile とサービスが同じ名でも、値と名を分けて読む (--profile capture-fixtures capture-fixtures)", () => {
-    expect(decide(["--profile", "capture-fixtures", "capture-fixtures"]).check).toBe(false);
+  it("profile とサービスが同じ名でも、値と名を分けて読む (--profile web-fixtures web-fixtures)", () => {
+    expect(decide(["--profile", "web-fixtures", "web-fixtures"]).check).toBe(false);
   });
 
   it("知らない旗が来たら確かめる (値を取るかが分からない)", () => {
