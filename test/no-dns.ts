@@ -9,7 +9,7 @@
  * checkCaptureAddress は引けない名前を通す）。答えが要る試験は、試験の中で
  * vi.mock("node:dns/promises") を使って差し込む。
  *
- * 同じファイルを 6 repo に置く（browserhive・capture-ledger・capture-scheduler・capture-fixtures・
+ * 同じファイルを 6 repo に置く（browserhive・capture-ledger・capture-scheduler・web-fixtures・
  * capture-workbench・wacz-validator）。直すときは 6 つとも直す。
  */
 import dns from "node:dns";

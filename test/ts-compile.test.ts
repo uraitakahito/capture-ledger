@@ -134,7 +134,7 @@ describe("ts-compile-service のクライアント", () => {
   });
 
   it("200 でも形が違えば、通ったと読まずに投げる（同じ番号で別の物が答えている）", async () => {
-    answering(200, "<html>capture-fixtures</html>");
+    answering(200, "<html>web-fixtures</html>");
     await expect(
       tsCompileAt({ base: BASE, timeoutMs: 1000 }).compile([SCRIPT], []),
     ).rejects.toThrow(TsCompileUnreachable);

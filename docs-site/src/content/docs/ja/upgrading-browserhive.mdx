@@ -15,7 +15,7 @@ capture-ledger は `main` ではなく **特定の BrowserHive の版**に固定
 OpenAPI 文書（`generated/openapi.json`）が入っています。**ピンはこれだけではありません。** object
 store の起動設定は `.upstream/seaweedfs`、WACZ のビューアは `.upstream/replayweb-player`（改変していない ReplayWeb.page）と
 `.upstream/capture-player`（改変した Web Capture のビューア）、
-取り込み対象のフィクスチャは `.upstream/capture-fixtures`、capture scripts は `.upstream/capture-scripts`
+取り込み対象のフィクスチャは `.upstream/web-fixtures`、capture scripts は `.upstream/capture-scripts`
 から来ます。それぞれが自分のタグに固定されていて、この submodule を上げても動きません（スタックが
 build に使う物を分けてある理由は、`docker-compose.yml` の冒頭にあります）。
 
@@ -42,7 +42,7 @@ pnpm run openapi:check     # コミット後に exit 0 になること
 #    無いと stack:up はスタックの全部のコンテナを作り直す。
 pnpm run dev:down
 pnpm run dev:up
-pnpm run stack:up --profile capture-fixtures capture-fixtures
+pnpm run stack:up --profile web-fixtures web-fixtures
 
 # 4. 端から端まで確認する。
 pnpm run check

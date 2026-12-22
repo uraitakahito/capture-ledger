@@ -147,7 +147,7 @@ describe("受け皿の型を読む", () => {
 describe("対象サイトの形（021 の CHECK と capture-scripts の check と同じ式）", () => {
   it("小文字のホスト名・punycode・開発のホスト名は通す", () => {
     expect(
-      sitesRefusal(["www.google.com", "xn--wgv71a.jp", "capture-fixtures.capture-ledger"]),
+      sitesRefusal(["www.google.com", "xn--wgv71a.jp", "web-fixtures.capture-ledger"]),
     ).toBeUndefined();
   });
 

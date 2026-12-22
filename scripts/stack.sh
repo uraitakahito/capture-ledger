@@ -22,10 +22,9 @@
 #
 #   ./scripts/stack.sh up            # 起動 (-d -b は既定で付く)
 #   ./scripts/stack.sh down          # 停止
-#   ./scripts/stack.sh up --profile capture-fixtures capture-fixtures   # そのサービスだけ起こす (名前が無いと全部作り直す)
+#   ./scripts/stack.sh up --profile web-fixtures web-fixtures   # そのサービスだけ起こす (名前が無いと全部作り直す)
 #
-# 余分な引数はそのまま container-compose へ渡る。`capture-fixtures` と `search` を包まないのは、
-# どちらも黙っては壊れないから —— capture-fixtures は実行時に起点として選ぶもので、
+# web-fixtures 単独の起動は旧名の DNS alias を付ける。ほかの引数は container-compose に渡す。
 # search は無ければ capture-ledger の API が起動で止まる (CAPTURE-53 から検索は必須。dev:up の段 search が起こす)。
 #
 # `up` は起動の前に、道具・DNS ドメイン・submodule を確かめ、足りなければ名前を挙げて
@@ -36,6 +35,16 @@ cd "$(dirname "$0")/.."
 
 SUBCOMMAND="${1:-up}"
 shift || true
+
+# 旧版の案内にある --profile capture-fixtures capture-fixtures も同じサービスへ渡す。
+for arg in "$@"; do
+  shift
+  case "$arg" in
+    capture-fixtures) arg=web-fixtures ;;
+    --profile=capture-fixtures) arg=--profile=web-fixtures ;;
+  esac
+  set -- "$@" "$arg"
+done
 
 # ## store はこのスタックに居ない
 #
@@ -162,6 +171,41 @@ case "${SUBCOMMAND}" in
     # shellcheck source=scripts/submodule-versions.sh
     . "$(dirname "$0")/submodule-versions.sh"
     export_submodule_versions
+
+    # container-compose 1.3.1 は networks.default.aliases を渡さない。
+    # 単独起動では compose のビルドとラベルを保ち、Apple Container で旧名も登録する。
+    if [[ "$*" = "--profile web-fixtures web-fixtures" || "$*" = "--profile=web-fixtures web-fixtures" ]]; then
+      name=web-fixtures.capture-ledger
+      container-compose --profile web-fixtures build web-fixtures
+      # 停止中でも旧コンテナの名前は予約される。永続領域のない旧 fixture だけを移行する。
+      legacy=capture-fixtures.capture-ledger
+      if details=$(container inspect "$legacy" 2>/dev/null); then
+        node -e '
+          const [{ configuration: c, status }] = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+          if (status.state !== "stopped" || c.mounts?.length ||
+              c.labels["com.docker.compose.project"] !== "capture-ledger" ||
+              c.labels["com.docker.compose.service"] !== "capture-fixtures") {
+            console.error("旧 capture-fixtures の状態とマウントを確認し、停止してから再実行してください。");
+            process.exit(1);
+          }
+        ' <<< "$details"
+        container delete "$legacy"
+      fi
+      if details=$(container inspect "$name" 2>/dev/null); then
+        # 他のプロジェクトが作った同名のコンテナは置き換えない。
+        node -e '
+          const labels = JSON.parse(require("node:fs").readFileSync(0, "utf8"))[0].configuration.labels;
+          if (labels["com.docker.compose.project"] !== "capture-ledger" ||
+              labels["com.docker.compose.service"] !== "web-fixtures") process.exit(1);
+        ' <<< "$details"
+        container delete --force "$name"
+      fi
+      exec container run -d --name "$name" \
+        --label com.docker.compose.project=capture-ledger \
+        --label com.docker.compose.service=web-fixtures \
+        --network default,alias=capture-fixtures.capture-ledger \
+        --publish 127.0.0.1:18085:8080 web-fixtures:latest
+    fi
 
     # `-d -b` を既定にするのは、docs がずっとそう案内してきたから。
     exec container-compose ${profile_args[@]+"${profile_args[@]}"} up -d -b ${env_args[@]+"${env_args[@]}"} "$@"

@@ -23,7 +23,7 @@ const hit = (archiveId: string, title: string, stage: string | null = null) => (
   _source: {
     archiveId,
     stage,
-    url: `http://capture-fixtures.capture-ledger:8080/${title}`,
+    url: `http://web-fixtures.capture-ledger:8080/${title}`,
     title,
     objectKey: `${archiveId}.wacz`,
     capturedAt: "2026-09-07T22:06:40.697Z",

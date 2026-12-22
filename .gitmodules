@@ -7,9 +7,9 @@
 [submodule ".upstream/replayweb-player"]
 	path = .upstream/replayweb-player
 	url = git@github.com:uraitakahito/replayweb-player.git
-[submodule ".upstream/capture-fixtures"]
-	path = .upstream/capture-fixtures
-	url = https://github.com/uraitakahito/capture-fixtures.git
+[submodule ".upstream/web-fixtures"]
+	path = .upstream/web-fixtures
+	url = https://github.com/uraitakahito/web-fixtures.git
 [submodule ".upstream/capture-scripts"]
 	path = .upstream/capture-scripts
 	url = https://github.com/uraitakahito/capture-scripts.git

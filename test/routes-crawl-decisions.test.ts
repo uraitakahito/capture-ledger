@@ -21,7 +21,7 @@ import { recordingDb, type RecordedQuery } from "./recording-db.js";
 
 const CRAWL = "d272d256-e528-4581-bb4e-8d9477d78196";
 const SUBJECT = { "x-capture-ledger-subject": "alice", "x-capture-ledger-organizations": "acme" };
-const FIXTURES = "http://capture-fixtures.capture-ledger:8080";
+const FIXTURES = "http://web-fixtures.capture-ledger:8080";
 const COMPILED = { typescript: "6.0.3", hostTypes: "v0.2.0", scripts: [] };
 
 const crawlRow = (
@@ -171,14 +171,14 @@ describe("段の報告で、規則が決めたことを残す", () => {
       1,
       3,
       "follow",
-      "capture-fixtures.capture-ledger",
+      "web-fixtures.capture-ledger",
       1,
       [`${FIXTURES}/links/leaf/1`],
       CRAWL,
       1,
       2,
       "skip",
-      "capture-fixtures.capture-ledger",
+      "web-fixtures.capture-ledger",
       1,
       [`${FIXTURES}/links/trap/1`],
       CRAWL,
@@ -203,7 +203,7 @@ describe("段の報告で、規則が決めたことを残す", () => {
       CRAWL,
       `${FIXTURES}/links/leaf/1`,
       1,
-      "capture-fixtures.capture-ledger:8080",
+      "web-fixtures.capture-ledger:8080",
       "11",
       "pending",
       CRAWL,
@@ -224,7 +224,7 @@ describe("段の報告で、規則が決めたことを残す", () => {
         [], // crawl_decisions
         [{ url: seed }], // crawl_pages の URL
         [], // ホストごとの最後の時刻 (次の段がありうるので、終わりの commit の前に引く)
-        [{ url: `${FIXTURES}/links/leaf/1`, host: "capture-fixtures.capture-ledger:8080" }], // 次の段の行
+        [{ url: `${FIXTURES}/links/leaf/1`, host: "web-fixtures.capture-ledger:8080" }], // 次の段の行
       ],
       links: { "hub.links.json": { links: [{ href: `${FIXTURES}/links/leaf/1` }] } },
     });
@@ -358,7 +358,7 @@ describe("次の段を送る前に、シークレットの更新時刻を読み�
     [{ url: seed }], // crawl_pages の URL
     [], // ホストごとの最後の時刻 (次の段がありうるので、終わりの commit の前に引く)
     // (替わっていれば) secrets の更新は level-responder が答える
-    [{ url: `${FIXTURES}/links/leaf/1`, host: "capture-fixtures.capture-ledger:8080" }], // 次の段の行
+    [{ url: `${FIXTURES}/links/leaf/1`, host: "web-fixtures.capture-ledger:8080" }], // 次の段の行
   ];
   const links = { "rules.links.json": { links: [{ href: `${FIXTURES}/links/leaf/1` }] } };
   const report = (built: Built) =>
@@ -555,7 +555,7 @@ describe("クロール 1 本の判断を読む", () => {
   // `limited` は、そのうち例外の行の残りの枚数が尽きて見送った数 (理由 `robots-exemption-limit`)
   const robots = [
     {
-      hostname: "capture-fixtures.capture-ledger",
+      hostname: "web-fixtures.capture-ledger",
       pages: 3,
       limited: 2,
       samples: [`${FIXTURES}/links/hidden`, `${FIXTURES}/exempt/a`, `${FIXTURES}/exempt/b`],
@@ -565,7 +565,7 @@ describe("クロール 1 本の判断を読む", () => {
   const robotsOverridden = [
     {
       exemptionId: "7",
-      hostname: "capture-fixtures.capture-ledger",
+      hostname: "web-fixtures.capture-ledger",
       pages: 2,
       failed: 1,
       samples: [`${FIXTURES}/exempt/`, `${FIXTURES}/exempt/c`, `${FIXTURES}/exempt/d`],
@@ -898,7 +898,7 @@ describe("切った物があるときだけ、打ち切りと言う", () => {
   const seed = `${FIXTURES}/start`;
   const page = `${FIXTURES}/a`;
   const unseen = `${FIXTURES}/b`;
-  const HOST = "capture-fixtures.capture-ledger:8080";
+  const HOST = "web-fixtures.capture-ledger:8080";
 
   /** `page` を撮った報告を投げる。そのページのリンクが `hrefs`、既に行のある URL が `known`。 */
   const reportPage = async (opts: {

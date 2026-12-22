@@ -32,10 +32,10 @@
 #   .upstream/seaweedfs          object store の検査と片付けの script (package.json の check:store-name・store:wipe)
 #   .upstream/replayweb-player   改変していない ReplayWeb.page のビューア (ここから建てる)
 #   .upstream/capture-player     ReplayWeb.page を改変した Web Capture のビューア (ここから建てる)
-#   .upstream/capture-fixtures   取り込み対象のフィクスチャ (profile: capture-fixtures。ここから建てる)
+#   .upstream/web-fixtures   取り込み対象のフィクスチャ (profile: web-fixtures。ここから建てる)
 #   .upstream/capture-scripts    登録済みの capture scripts の元 (pnpm run capture-scripts import が読む)
 #
-# capture-fixtures を browserhive 越しではなく **直接** vendor しているのは、あちらの pin が
+# web-fixtures を browserhive 越しではなく **直接** vendor しているのは、あちらの pin が
 # 別の都合で動くため。capture-ledger の試験が要る頁 (`/links/*` など) が browserhive の pin に入るとは
 # 限らない —— 経由すると browserhive の版上げを待つことになる。版はそれぞれの submodule が持つ。
 #
@@ -336,7 +336,7 @@ services:
 
   # クロールの e2e が辿るフィクスチャ origin。既定では起動しない:
   #
-  #   pnpm run stack:up --profile capture-fixtures capture-fixtures
+  #   pnpm run stack:up --profile web-fixtures web-fixtures
   #
   # **host 側からは loopback で引く。** macOS 26 では Apple 署名でないバイナリ (node) が
   # コンテナの subnet へ TCP を張れず、DNS 名は引けるのに `EHOSTUNREACH` になる
@@ -344,24 +344,29 @@ services:
   # v10.6.0 で全部のポートを loopback へ寄せたのと同じ理由で、ここも publish する。
   #
   # **コンテナ側からは今までどおり名前で引く** —— 取り込むのは browserhive なので、
-  # 起点の URL は capture-fixtures.capture-ledger:8080 のままでなければならない。
-  # つまり capture-fixtures は 2 つの宛先を持つ: 中からは名前、外からは 127.0.0.1:18085。
+  # 起点の URL は web-fixtures.capture-ledger:8080 のままでなければならない。
+  # つまり web-fixtures は 2 つの宛先を持つ: 中からは名前、外からは 127.0.0.1:18085。
   #
   # 取り込み対象がここに居るので、browserhive 側に
   # BROWSERHIVE_ALLOW_PRIVATE_TARGETS=true が要る (上に入れてある)。
-  capture-fixtures:
+  web-fixtures:
     build:
-      context: ./.upstream/capture-fixtures
+      context: ./.upstream/web-fixtures
       args:
-        # browserhive と同じ理由。capture-fixtures は `/__version` でこれを出す。
-        GIT_TAG: "${CAPTURE_FIXTURES_TAG:-}"
-        GIT_REV: "${CAPTURE_FIXTURES_REV:-dev}"
-    profiles: ["capture-fixtures"]
+        # browserhive と同じ理由。web-fixtures は `/__version` でこれを出す。
+        GIT_TAG: "${WEB_FIXTURES_TAG:-}"
+        GIT_REV: "${WEB_FIXTURES_REV:-dev}"
+    profiles: ["web-fixtures", "capture-fixtures"]
+    networks:
+      default:
+        aliases:
+          - capture-fixtures
+          - capture-fixtures.capture-ledger
     ports:
       # e2e と doctor が host の node から叩くポート。**browserhive の e2e スタックと
       # 番号を分ける** —— あちらは 18080-18082 を publish するので、両方を同時に
       # 起こすと後から起きたほうが bind できずに落ちる (実測 2026-09-20:
-      # `Service 'capture-fixtures' failed to start`、しかも 18080 には
+      # `Service 'web-fixtures' failed to start`、しかも 18080 には
       # **browserhive 側の fixtures が答え続ける**ので、気づかずに緑を見る)。
       - "127.0.0.1:18085:8080"
 

@@ -5,7 +5,7 @@
  * **Claude を本当に呼ぶので、お金が掛かる** (回 2 本 = 2 回。見本ごとと合計の費用を出す。1 回 $0.20 を超えたら止める)。
  * CI では走らない。DB も保管庫も使わない —— 周回と同じ `summarizeChanges` に、組み立てた差分を直に渡す。
  *
- * 見本は作った文 (capture-fixtures の `/changing/*` と同じ形) と、首相官邸のトップ (www.kantei.go.jp・2026-11-06 と
+ * 見本は作った文 (web-fixtures の `/changing/*` と同じ形) と、首相官邸のトップ (www.kantei.go.jp・2026-11-06 と
  * 11-07 JST に撮った 2 本の差分の一部・提案に載せた行) だけ。capture-ledger は public の repo なので、ほかの実サイトの
  * 文字は入れない。
  *
