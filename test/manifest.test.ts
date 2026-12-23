@@ -448,7 +448,6 @@ describe("readManifest", () => {
     expect(report.failureScreenshot).toBe("s3://archives/01J8Z0.failure.webp");
   });
 
-  /** BrowserHive が項目を足す版上げで、capture-ledger が止まらないため。 */
   /**
    * v35.0.0 で頼める形式から png が消え、契約の `CaptureArtifacts` も `png` を持たなくなった。それより前に
    * png を頼んで撮った manifest は保管庫に残っていて、書き直さない。読めなくなると、もう在る記録が
@@ -463,6 +462,7 @@ describe("readManifest", () => {
     expect(readManifest({ ...v12Manifest, artifacts }).artifacts).toEqual(artifacts);
   });
 
+  /** BrowserHive が項目を足す版上げで、capture-ledger が止まらないため。 */
   it("契約に無い項目は通す", () => {
     expect(readManifest({ ...v12Manifest, addedInV13: 1 }).taskId).toBe("01J8Z0");
   });
