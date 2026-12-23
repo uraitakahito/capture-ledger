@@ -3,7 +3,7 @@
     "info": {
         "title": "BrowserHive",
         "version": "2026-09-24",
-        "description": "BrowserHive の capture API。\n\n**1 往復で結果が返る。** `Capture` は取り込みが終わるまで返らず、応答に結果を載せる。\n\nこの server は **browser 1 台ぶん** しか知らない。並列は呼ぶ側が endpoint を並べて作る。\nだから queue も pool も無く、走行中に呼ばれたら待たせずに `Busy` (429) を返す ——\n空いている台を探すのは呼ぶ側の仕事。\n\n形と値域の検証は生成した server が行い、外れれば `ValidationException` (400)。契約に無い欄も\n同じ 400 で断る (生成した server に渡す前に)。"
+        "description": "BrowserHive の capture API。\n\n`Capture` は取り込みが終わるまで返らず、応答に結果を載せる。\n\nこの server は **browser 1 台ぶん** しか知らない。並列は呼ぶ側が endpoint を並べて作る。\nだから queue も pool も無く、走行中に呼ばれたら待たせずに `Busy` (429) を返す ——\n空いている台を探すのは呼ぶ側の仕事。\n\n形と値域の検証は生成した server が行い、外れれば `ValidationException` (400)。契約に無い欄も\n同じ 400 で断る (生成した server に渡す前に)。"
     },
     "paths": {
         "/captures": {
