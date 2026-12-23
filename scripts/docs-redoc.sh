@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# docs の API リファレンス (docs-site/public/api-reference/。日本語は /api-reference/、英語は /en/api-reference/) が
+# docs の API リファレンス (docs-site/public/api-reference/。英語は /api-reference/、日本語は /ja/api-reference/) が
 # OpenAPI (generated/openapi.json) を描くのに使う Redoc (https://github.com/Redocly/redoc。MIT) を、npm の tarball から取り、
 # docs-site/public/api-reference/redoc/ に置く。置いた物は repo に入れ、手で直さない。
 #   scripts/docs-redoc.sh          下の版の tarball を取り、npm の integrity (sha512) を見て、redoc.standalone.js と許諾の文を置き直す

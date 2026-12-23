@@ -2406,7 +2406,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
   );
 
   /**
-   * 中身を隠す capture script 1 本の、走る JavaScript (原本) を預かる (CAPTURE-74)。flow が、変換の後・取り込みの前に送る。
+   * 中身を隠す capture script 1 本の、ページに置く JavaScript (原本) を預かる (CAPTURE-74)。flow が、変換の後・取り込みの前に送る。
    *
    * **受けたと答えるまで、flow は取り込みを始めない** —— アーカイブに残るのは指紋だけなので、原本が無いまま撮ると、後から
    * 「置いたのはこのコードだ」と示せなくなる。原本は中身の SHA-256 を鍵に 1 つだけ持ち (`052`)、どのクロールの物かは

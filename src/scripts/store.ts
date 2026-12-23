@@ -2,7 +2,8 @@
  * ページの中で走らせる capture scripts (`capture_scripts`) を足す・見る・切り替える・消す。
  * `pnpm run capture-scripts` の芯で、クロールを始めるときの解決もここが持つ。
  *
- * **開発用の道具の中身で、認可は通らない。** DB に直接書く。
+ * **ここは認可を見ない。** DB に直に読み書きする。API の経路 (`api/scripts.ts`・`api/crawls.ts`・`api/schedules.ts`) は、
+ * 呼ぶ前に自分で許可を見る。CLI (`scripts/cli.ts`) は開発用の道具で、見ない。
  *
  * ## 版は足すもので、書き換えるものではない
  *
