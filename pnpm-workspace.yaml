@@ -55,7 +55,7 @@ allowBuilds:
 #   brace-expansion "^5.0.9" —— 要求元 minimatch 10.2.6 の範囲は ^5.0.8 で、lockfile は 5.0.9
 #   axios "^1.18.1"          —— 要求元 @openfga/sdk 0.9.7 が 1.19.0 を完全一致で指定している
 # js-yaml (旧 ^4.3.0) は、もともと移していない。修正版へは lockfile の更新で上がる。
-# axios は、2026-10 に別の勧告で足し直した (2026-11 に再び外した。下の記録)。
+# axios は、2026-10 に別の勧告で足し直した (2026-11 に再び外した。下の記録)。2026-12 にまた足した (overrides の中)。
 #
 # 2026-10 に外したもの (上の検査が「もう要らない」と判定した):
 #   lodash-es "^4.18.1"      —— mermaid 12.1.0 が chevrotain を 13.2 に上げ、
@@ -86,6 +86,16 @@ overrides:
   # adapter を渡す (svgo/lib/xast.js)。上の css-what と同じく、build で svgo は動かない。
   # 外す条件: svgo が css-select ^7 を求めるようになった時 (`npm view svgo dependencies.css-select`)。
   css-select>domutils: ^4.1.0
+  # GHSA-26pv-57r2-4g6r (moderate, 2026-12) は axios 1.22.0 で直る。axios の要求元は @openfga/sdk だけで、
+  # 最新の 0.9.8 が axios を "1.21.1" と完全一致で求めるので、lockfile の更新では越えられない
+  # (Dependabot の security update も同じ訳で落ちた)。2026-10 の axios の override も、この訳で足した (鍵を親で絞るのは今回から。下)。
+  # 勧告は baseURL が "/" だけの時に path の頭の \ や tab で別の host へ向けられる物で、SDK は
+  # apiUrl と path を自分で繋いだ絶対 URL を渡し baseURL を使わないので、この repo の使い方は当たらない。
+  # 当たらなくても、runtime の依存に勧告の版を残さないために上げる。
+  # 1.22.0 の変化: proxy-from-env が runtime の依存から消えた (proxy の読み取りを axios が自前で持つ)。
+  # 鍵を @openfga/sdk に絞るのは、ほかの依存が axios を別の範囲で求めた時に 1 系へ縛らないため。
+  # 外す条件: @openfga/sdk が axios を 1.22.0 以上で求めるようになった時 (`npm view @openfga/sdk dependencies.axios`)。
+  "@openfga/sdk>axios": ^1.22.0
 
 # audit から外す勧告。外すのは、上流が修正版を受け取れず、override でも越えられないものだけ。
 # 1 件ごとに、なぜ越えられないかと、外す条件を書く。
