@@ -82,7 +82,7 @@ behavior も、サイト別の behavior もありません。送らなければ�
 それも頼んだクロール（[`recordRandom`](#乱数を記録する)）に限ります。入れるのは頁の JS より先です。
 
 **だから capture scripts がここに在ります。** 既定を持てるのは「このクロールは何を走らせるか」を
-決める側だけなので、capture-ledger が `scripts` 表を持ち、解決した結果をクロールの行に
+決める側だけなので、capture-ledger が `capture_scripts` 表を持ち、解決した結果をクロールの行に
 固定します。
 
 ソースの出どころは [capture-scripts](https://github.com/uraitakahito/capture-scripts) で、
