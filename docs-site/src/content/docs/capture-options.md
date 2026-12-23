@@ -364,8 +364,9 @@ pnpm run capture-scripts disclose --crawl <crawl id> --out ./disclosed --by "<yo
 ```
 
 For each capture script this writes the JavaScript placed in the page (`hidden-1.js`) and the random value (`hidden-1.nonce`) into
-an empty folder, with `hidden-scripts.jsonl`, one line each of alias, name, version, random value and digest. Hand the
-recipient the first two. It prints the command they check with, and never the random value itself:
+an empty folder, with `hidden-scripts.jsonl`, one line each of alias, name, version, random value, digest and the SHA-256 of
+the JavaScript alone. Hand the recipient the first two. Keep `hidden-scripts.jsonl` to yourself and off the screen: it holds
+the random value of every capture script. It prints the command the recipient checks with, and never the random value itself:
 
 ```sh
 cat hidden-1.nonce hidden-1.js | shasum -a 256
@@ -385,7 +386,8 @@ disclosed what, and when, is kept in
 its word.
 
 **It can be shown only for as long as the ledger's database survives.** Only the database keeps both the JavaScript and the random values. Windmill's run
-records hold them too, but how long they stay is a Windmill setting, so do not rely on them.
+records hold them too, but how long they stay is a Windmill setting, so do not rely on them. **Anyone who can see the runs in
+Windmill can read both the JavaScript and the random values**, so limit who can to the people who may read the database.
 Backing up the database is the operator's responsibility. The ledger keeps both without a time limit and does not delete
 them.
 
