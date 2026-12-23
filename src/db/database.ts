@@ -431,7 +431,7 @@ export interface CrawlScript {
   /**
    * 隠すのに要る物。クロールを始めるとき (`insertCrawl`) に、`archive` の在る本にだけ付ける。
    * **nonce は API の答えにも、段の控え (`crawl_levels.args`) にも、log にも出さない** —— 出すのは
-   * `pnpm run capture-scripts disclose` だけ。
+   * `pnpm run capture-scripts disclose` だけ。flow に渡す (`crawl/launch.ts`) ので、Windmill の run の引数には載る。
    */
   hidden?: HiddenScriptMark;
 }

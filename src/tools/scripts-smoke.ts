@@ -704,8 +704,9 @@ try {
     .digest("hex");
   const told = await disclosures();
   check(
-    "053: disclose は、原本をバイトのまま書き、指紋と確かめの命令を出し、記録を 1 行残す",
+    "053: disclose は、原本をバイトのまま書き、指紋と確かめの命令を出し (乱数は印字しない)、記録を 1 行残す",
     run.status === 0 &&
+      !`${run.stdout}${run.stderr}`.includes(NONCE) &&
       run.stdout.includes(`sha256:${digest}`) &&
       readFileSync(join(out, "hidden-1.js"), "utf8") === HIDDEN_JS &&
       told.length === 1 &&

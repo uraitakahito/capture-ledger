@@ -331,11 +331,12 @@ flow は、変換の後・取り込みの前に、走らせる JavaScript（原�
 pnpm run capture-scripts disclose --crawl <クロールの id> --out ./disclosed --by "<出す人の名前>"
 ```
 
-空の folder に、`hidden-1.js` のような原本と、別名・元の名前・版・乱数・指紋を 1 行ずつ書いた `hidden-scripts.jsonl` を出します。
-画面には、受け取った人が打つ確かめの命令も出ます。
+空の folder に、1 本につき原本（`hidden-1.js`）と乱数（`hidden-1.nonce`）を、それに別名・元の名前・版・乱数・指紋・JavaScript だけの
+SHA-256 を 1 行ずつ書いた `hidden-scripts.jsonl` を出します。受け取った人には、原本と乱数の file を渡します。`hidden-scripts.jsonl` は
+どの本の乱数も持つので、渡さず、画面にも出しません。画面には、受け取った人が打つ確かめの命令が出ます。乱数は出ません。
 
 ```sh
-{ printf '%s' '<乱数>'; cat hidden-1.js; } | shasum -a 256
+cat hidden-1.nonce hidden-1.js | shasum -a 256
 ```
 
 出た値が、アーカイブの `digest` の `sha256:` の後と同じなら、そのクロールがページに置いたのはそのコードです。
@@ -348,8 +349,9 @@ pnpm run capture-scripts disclose --crawl <クロールの id> --out ./disclosed
 [`hidden_script_disclosures`](/capture-ledger/ja/databases/hidden-script-sources/#出した記録) に残ります。`--by` は申告で、確かめません。
 
 **後から示せるのは、capture-ledger の DB が残っている間だけです。** 原本と乱数をそろえて持ち続けるのは、DB だけです。
-Windmill の run の記録にも載りますが、いつまで残るかは Windmill の設定で決まるので、頼れません。DB のバックアップは、
-運用する側の責めです。capture-ledger は原本と乱数を期限なしで持ち、消しません。
+Windmill の run の記録にも載りますが、いつまで残るかは Windmill の設定で決まるので、頼れません。**Windmill の run を見られる人は、
+原本も乱数も読めます。** 見てよい人は、DB と同じに絞ります。DB のバックアップは、運用する側の責めです。
+capture-ledger は原本と乱数を期限なしで持ち、消しません。
 
 #### 中身の入ったアーカイブができてしまったら
 
