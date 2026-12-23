@@ -78,6 +78,14 @@ overrides:
   # svgoOptimizer を設定する時は、svgo が css-what 8 で動くかを確かめ直すこと。
   # 外す条件: svgo (と css-select) が css-what ^8 を求めるようになった時 (svg/svgo#2349)。
   css-what: ^8.1.0
+  # GHSA-42h4-gpjh-8xhf・GHSA-67qx-9g9r-35qr (high)、GHSA-qx47-vpjg-465w・GHSA-f3vc-4w2g-4762・
+  # GHSA-5pwf-qwq7-cwxj・GHSA-pvqx-4ghw-x6gp (moderate) (2026-12) は domutils 4.1.0 で直り、3 系に直しは
+  # 無い。domutils は docs-site の astro → svgo 4.1.0 → css-select 6 → domutils ^3.2.2 で入り、svgo の
+  # 最新も css-select ^6 のままなので lockfile の更新では越えられない (browserhive の t-bk5g と同じ形)。
+  # css-select 6 が domutils を使うのは adapter を渡されなかった時の既定だけで、svgo は呼ぶたびに自前の
+  # adapter を渡す (svgo/lib/xast.js)。上の css-what と同じく、build で svgo は動かない。
+  # 外す条件: svgo が css-select ^7 を求めるようになった時 (`npm view svgo dependencies.css-select`)。
+  css-select>domutils: ^4.1.0
 
 # audit から外す勧告。外すのは、上流が修正版を受け取れず、override でも越えられないものだけ。
 # 1 件ごとに、なぜ越えられないかと、外す条件を書く。
