@@ -20,7 +20,8 @@
  * どれか 1 つでも期待と違えば、全部を並べてから終了コード 1。
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import pg from "pg";
@@ -49,6 +50,12 @@ const withDecl = `${id}-params`;
 // catalog の並びが既定の実行順になることを見る 2 本。id と逆の順に書く (`029`)
 const orderZ = `${id}-order-z`;
 const orderA = `${id}-order-a`;
+// 中身を隠す版 (`051`) を足す 1 本と、それを走らせたことにするクロール (`052`・`053`)
+const hiding = `${id}-hide`;
+const hiddenCrawl = randomUUID();
+// 隠した物の原本。pid を書くので、ほかの行とは重ならない
+const HIDDEN_JS = `/* ${id} の隠した物 */\n`;
+const NONCE = "ab".repeat(32);
 // 中身の違う 2 本。古い版を読めたかを、中身で区別する
 const A = `// ${id} の v1\nglobalThis.__bh.report({ v: 1 });\n`;
 const B = `// ${id} の v2\nglobalThis.__bh.report({ v: 2 });\n`;
@@ -590,11 +597,141 @@ try {
     `${why(run)} ${JSON.stringify(chosen).slice(0, 200)}`,
   );
 
+  // 051: 中身を隠す版。省いた add は最新版の物を受け継ぎ、source と言えば残す版に戻る
+  run = cli(["add", hiding, "--file", write("h1.ts", A), "--archive", "digest"]);
+  check(
+    "051: add --archive digest は、中身を残さない版を足す",
+    run.status === 0 && run.stdout.includes("中身はアーカイブに残さない"),
+    why(run),
+  );
+  run = cli(["add", hiding, "--file", write("h2.ts", B)]);
+  check(
+    "051: --archive を省いて中身を直しても、隠したまま",
+    run.status === 0 && run.stdout.includes(`${hiding} v2`) && run.stdout.includes("残さない"),
+    why(run),
+  );
+  run = cli(["add", hiding, "--file", write("h2.ts", B), "--archive", "source"]);
+  check(
+    "051: --archive source で、残す版に戻る (中身が同じでも版を足す)",
+    run.status === 0 && run.stdout.includes(`${hiding} v3`) && !run.stdout.includes("残さない"),
+    why(run),
+  );
+  run = cli([
+    "add",
+    hiding,
+    "--file",
+    write("h2.ts", B),
+    "--archive",
+    "digest",
+    "--options",
+    '{"n":1}',
+  ]);
+  check(
+    "051: 渡す値を持つ隠す版は、CLI が読める文で断る",
+    run.status === 1 && run.stderr.includes("渡す値 (options) を持てない"),
+    why(run),
+  );
+  const insertScript = (scriptId: string, archive: string, options: string) =>
+    pool
+      .query(
+        "INSERT INTO capture_scripts (id, version, phase, source, archive, options) VALUES ($1, 99, 'behavior', 'x;', $2, $3::jsonb)",
+        [scriptId, archive, options],
+      )
+      .then(
+        () => "ok",
+        (err: { code?: unknown }) => String(err.code),
+      );
+  said = await insertScript(hiding, "digest", '{"n":1}');
+  check("051: CHECK は、渡す値を持つ隠す版を断る", said === "23514", said);
+  said = await insertScript(hiding, "none", "{}");
+  check("051: CHECK は、source と digest のほかを断る", said === "23514", said);
+  said = await insertScript(`hidden-${id}`, "source", "{}");
+  check("051: CHECK は、hidden- で始まる id を断る", said === "23514", said);
+
+  // 052・053: 原本と開示。クロールの行は、flow が原本を預けた後の形を直に作る
+  const jsSha256 = createHash("sha256").update(HIDDEN_JS, "utf8").digest("hex");
+  await pool.query(
+    `INSERT INTO crawls (id, seeds, rules, max_depth, max_pages, per_host_delay_ms, host_parallelism, ` +
+      `org_id, requested_by, state, capture_scripts) ` +
+      `VALUES ($1, ARRAY['https://smoke.invalid/'], '[]'::jsonb, 0, 1, 0, 1, $2, $2, 'failed', $3::jsonb)`,
+    [
+      hiddenCrawl,
+      id,
+      JSON.stringify([
+        {
+          id: hiding,
+          version: 1,
+          phase: "behavior",
+          source: A,
+          sha256: "0".repeat(64),
+          options: {},
+          archive: "digest",
+          hidden: { alias: "hidden-1", nonce: NONCE },
+          jsSha256,
+        },
+      ]),
+    ],
+  );
+  const disclosures = async () =>
+    (
+      await pool.query<{ alias: string; disclosed_by: string }>(
+        "SELECT alias, disclosed_by FROM hidden_script_disclosures WHERE crawl_id = $1",
+        [hiddenCrawl],
+      )
+    ).rows;
+  const out = join(work, "disclosed");
+  const disclose = ["disclose", "--crawl", hiddenCrawl, "--out", out, "--by", "smoke"];
+  run = cli(disclose);
+  check(
+    "053: 原本が届いていないクロールの disclose は断り、記録も書かない",
+    run.status === 1 && run.stderr.includes("hidden-1") && (await disclosures()).length === 0,
+    why(run),
+  );
+  await pool.query("INSERT INTO hidden_script_sources (source) VALUES ($1)", [HIDDEN_JS]);
+  const keptSha = await pool.query<{ sha256: string }>(
+    "SELECT sha256 FROM hidden_script_sources WHERE source = $1",
+    [HIDDEN_JS],
+  );
+  check(
+    "052: 原本の鍵は、UTF-8 の SHA-256 (flow が言う物と同じ)",
+    keptSha.rows[0]?.sha256 === jsSha256,
+    JSON.stringify(keptSha.rows),
+  );
+  run = cli(disclose);
+  const digest = createHash("sha256")
+    .update(NONCE, "ascii")
+    .update(HIDDEN_JS, "utf8")
+    .digest("hex");
+  const told = await disclosures();
+  check(
+    "053: disclose は、原本をバイトのまま書き、指紋と確かめの命令を出し、記録を 1 行残す",
+    run.status === 0 &&
+      run.stdout.includes(`sha256:${digest}`) &&
+      readFileSync(join(out, "hidden-1.js"), "utf8") === HIDDEN_JS &&
+      told.length === 1 &&
+      told[0]?.disclosed_by === "smoke",
+    `${why(run)} ${JSON.stringify(told)}`,
+  );
+  // 印字した確かめの命令を、受け取った人と同じく shell で打つ
+  const command = run.stdout.split("\n").find((line) => line.includes("shasum")) ?? "false";
+  const shell = spawnSync("sh", ["-c", command], { cwd: out, encoding: "utf8" });
+  check(
+    "053: 印字した確かめの命令は、アーカイブの行と同じ指紋を出す",
+    shell.stdout.startsWith(digest),
+    `${shell.stdout} ${shell.stderr}`,
+  );
+  run = cli(disclose);
+  check(
+    "053: 空でない folder には出さず、記録も増やさない",
+    run.status === 1 && (await disclosures()).length === 1,
+    why(run),
+  );
+
   run = cli(["rm", id, imported]);
   check("rm で消せる", run.status === 0, why(run));
 } finally {
   await pool.query(
-    "DELETE FROM capture_scripts WHERE id IN ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+    "DELETE FROM capture_scripts WHERE id IN ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     [
       id,
       imported,
@@ -607,8 +744,12 @@ try {
       `${id}-pcheck`,
       orderZ,
       orderA,
+      hiding,
     ],
   );
+  // クロールの行より先に消す (記録は `crawls` を指す)
+  await pool.query("DELETE FROM hidden_script_disclosures WHERE crawl_id = $1", [hiddenCrawl]);
+  await pool.query("DELETE FROM hidden_script_sources WHERE source = $1", [HIDDEN_JS]);
   // 024 の CHECK を当てたクロールの行 (通った 1 行だけ残る。org_id に自分の id を書いてある)
   await pool.query("DELETE FROM crawls WHERE org_id = $1", [id]);
   await pool.query("DELETE FROM host_types WHERE source = $1", [TYPES]);

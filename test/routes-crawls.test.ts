@@ -332,6 +332,8 @@ interface FakeScript {
   sites: string[];
   /** 宣言（`024`）。本物の行は必ず持つ (NOT NULL DEFAULT '[]') */
   params: ScriptParam[];
+  /** アーカイブに残す物（`051`）。省けば、残す版と同じに読む */
+  archive?: "source" | "digest";
   enabled: boolean;
 }
 
@@ -2001,6 +2003,8 @@ describe("走らせるものの解決", () => {
         sites: [],
         jsSha256: null,
         compiledWith: null,
+        archive: "source",
+        alias: null,
       },
     ]);
     expect(res.body).not.toContain("/* v2 */");
@@ -2084,12 +2088,98 @@ describe("走らせるものの解決", () => {
       sites: [],
       jsSha256: null,
       compiledWith: null,
+      archive: "source",
+      alias: null,
       inline: { name: INLINE.name, phase: INLINE.phase, bytes: Buffer.byteLength(INLINE.source) },
     });
     expect(body.scripts[1]).not.toHaveProperty("inline");
     expect(body.scripts[1]).not.toHaveProperty("source");
     expect(res.body, "その場の TS の source が詳しい所に在る").not.toContain("void 0");
     expect(res.body).not.toContain("/* v2 */");
+  });
+
+  it("中身を隠すと頼んだ TS は hidden_scripts の側に載り、GET は別名を言って乱数を言わない", async () => {
+    const crawls: FakeCrawl[] = [];
+    const sent: DispatchedCrawl[] = [];
+    const app = await buildApp(
+      depsWith({
+        crawls,
+        allowed: true,
+        scripts: CATALOG,
+        dispatch: (crawl) => {
+          sent.push(crawl);
+          return Promise.resolve(undefined);
+        },
+      }),
+    );
+    const started = await app.inject({
+      method: "POST",
+      url: "/api/crawls",
+      headers: startHeaders(),
+      payload: {
+        seeds: [SEED],
+        scripts: [{ catalog: "autoscroll" }, { inline: { ...INLINE, archive: "digest" } }],
+      },
+    });
+    expect(started.statusCode).toBe(202);
+    const res = await app.inject({ method: "GET", url: `/api/crawls/${crawls[0]!.id}` });
+    await app.close();
+
+    expect(sent[0]?.scripts.map((s) => s.id)).toEqual(["autoscroll"]);
+    const [hidden] = sent[0]!.hiddenScripts;
+    expect(hidden).toMatchObject({ position: 1, alias: "hidden-1", id: "inline-close-banner" });
+    expect(hidden?.nonce).toMatch(/^[0-9a-f]{64}$/);
+    // 行と最初の段は、同じ乱数を使う (行の物で開示するので、ずれると指紋が合わない)
+    expect(crawls[0]?.captureScripts[1]).toMatchObject({
+      hidden: { alias: "hidden-1", nonce: hidden!.nonce },
+    });
+    expect(res.json<{ scripts: unknown[] }>().scripts).toMatchObject([
+      { id: "autoscroll", archive: "source", alias: null },
+      { id: "inline-close-banner", archive: "digest", alias: "hidden-1" },
+    ]);
+    expect(res.body).not.toContain(hidden!.nonce);
+  });
+
+  it("隠せない組は 400 で名指し、クロールを立てない", async () => {
+    const same = { ...INLINE, name: "same" };
+    const withOptions = CATALOG.map((s) => ({ ...s, archive: "digest" as const }));
+    const cases: [FakeScript[], unknown[], object][] = [
+      [
+        withOptions,
+        [{ catalog: "autoscroll" }],
+        { error: "hidden scripts cannot have options", ids: ["autoscroll"] },
+      ],
+      [
+        CATALOG,
+        [{ inline: { ...INLINE, archive: "digest" } }, { inline: same }],
+        {
+          error: "the same source is both hidden and not hidden",
+          ids: ["inline-close-banner", "inline-same"],
+        },
+      ],
+    ];
+    for (const [scripts, asked, answer] of cases) {
+      const crawls: FakeCrawl[] = [];
+      const app = await buildApp(depsWith({ crawls, allowed: true, scripts }));
+      const res = await app.inject({
+        method: "POST",
+        url: "/api/crawls",
+        headers: startHeaders(),
+        payload: { seeds: [SEED], scripts: asked },
+      });
+      await app.close();
+      expect(res.statusCode).toBe(400);
+      expect(res.json()).toEqual(answer);
+      expect(crawls).toEqual([]);
+    }
+  });
+
+  it("archive は digest だけを受ける —— source と書いた頼みを、隠す物と読み違えない", async () => {
+    const { res } = await start({
+      seeds: [SEED],
+      scripts: [{ inline: { ...INLINE, archive: "source" } }],
+    });
+    expect(res.statusCode).toBe(400);
   });
 
   /** 始めた行を 1 本持つ偽の DB に、名前で引くエンドポイントを 1 回打つ。 */
@@ -2480,7 +2570,7 @@ describe("直しのエンドポイント", () => {
       crawlId: crawls[0]!.id,
       target: { crawlId: crawls[0]!.id, inline: "press" },
       model: "claude-opus-5-5",
-      promptVersion: "fix/4",
+      promptVersion: "fix/5",
       effort: "medium",
       rounds: 1,
       createdBy: "alice",

@@ -625,6 +625,49 @@ operation CheckCrawlRules {
     ]
 }
 
+/// 中身を隠す capture script 1 本の、ページに置く JavaScript を預けます。実行フローが、取り込みを始める前に送ります。同じ物は何度送っても変わりません。終わったクロールは受けません（404）。 クロールの webhook を設定した配備で利用できます。
+@tags(["クロール"])
+@http(method: "POST", uri: "/api/crawls/{id}/hidden-scripts", code: 200)
+operation KeepHiddenScript {
+    input := {
+        @required
+        @httpLabel
+        @pattern("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
+        id: String
+
+        /// アーカイブに残る名前。
+        @required
+        @pattern("^hidden-[1-9][0-9]*$")
+        @length(max: 32)
+        alias: String
+
+        /// `source` の UTF-8 の SHA-256。
+        @required
+        @pattern("^[0-9a-f]{64}$")
+        sha256: String
+
+        @required
+        @length(min: 1)
+        source: String
+    }
+
+    output := {
+        @required
+        alias: String
+
+        @required
+        sha256: String
+    }
+
+    errors: [
+        Unauthorized
+        Forbidden
+        BadRequest
+        NotFound
+        Conflict
+    ]
+}
+
 /// 実行フローから段の結果を報告し、次の段の起点を受け取ります。段に割り当てられた鍵が必要です。 クロールの webhook を設定した配備で利用できます。
 @tags(["クロール"])
 @http(method: "POST", uri: "/api/crawls/{id}/pages", code: 200)

@@ -222,6 +222,47 @@ describe("決まりの文", () => {
 });
 
 describe("直し方を訊く輪", () => {
+  it("中身を隠す capture script は、検査には入れ、中身も誤りの文も Claude に渡さない", async () => {
+    const hidden = script("members-only", "const secretStep = 1;\n");
+    const { asked, model } = fakeModel([reply(GOOD), reply(GOOD)]);
+    const about = (id: string, message: string) => ({
+      script: id,
+      line: 1,
+      col: 1,
+      code: "TS1",
+      message,
+    });
+    const compile = fakeCompile([
+      {
+        ...STILL_BROKEN,
+        diagnostics: [
+          ...STILL_BROKEN.diagnostics,
+          { file: "members-only.ts", line: 1, col: 1, code: "TS1", message: "secretStep again" },
+        ],
+      },
+      PASSES,
+    ]);
+    await fixInline({
+      scripts: [...SCRIPTS, hidden],
+      inlineId: INLINE.id,
+      withheldIds: [hidden.id, INLINE.id],
+      diagnostics: [...DIAGNOSTICS, about(hidden.id, "secretStep is unused")],
+      typescript: "6.0.3",
+      hostTypes: "declare var __bh: unknown;",
+      tsCompile: compile.tsCompile,
+      variableNames: [],
+      claude: model,
+    });
+    expect(compile.asked[0]?.map((s) => s.id)).toContain(hidden.id);
+    expect(asked).toHaveLength(2);
+    const told = JSON.stringify(asked);
+    expect(told).not.toContain("secretStep");
+    expect(told).not.toContain(hidden.id);
+    expect(told).toContain("が 1 本、一緒に走る。");
+    // 直す TS そのものは、隠す物でも渡す
+    expect(told).toContain("const press = (el) => el.click();");
+  });
+
   it("型の通る案なら 1 往復で返し、その場の TS だけを替えた組み合わせを検査に通す", async () => {
     const { model } = fakeModel([reply(GOOD)]);
     const { asked, tsCompile } = fakeCompile([PASSES]);

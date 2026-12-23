@@ -43,6 +43,7 @@ const CRAWL: DispatchedCrawl = {
       options: { maxSteps: 60 },
     },
   ],
+  hiddenScripts: [],
   variables: { query: "個人情報" },
   secrets: { api_token: "f/waggle_secrets/api_token" },
   secretArchive: { api_token: "keep" },
@@ -104,6 +105,7 @@ describe("webhook の本文", () => {
       capture_formats: CRAWL.captureFormats,
       signing: CRAWL.signing,
       scripts: CRAWL.scripts,
+      hidden_scripts: [],
       artifact_sink: SINK,
       variables: CRAWL.variables,
       secrets: CRAWL.secrets,
@@ -263,6 +265,7 @@ describe("投げる係の時計", () => {
     lastError: "crawl webhook → 502",
     createdAt,
     crawlState,
+    captureScripts: CRAWL.scripts,
   });
   const setup = (
     results: readonly (readonly object[])[],

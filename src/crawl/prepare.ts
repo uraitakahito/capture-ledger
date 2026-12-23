@@ -26,6 +26,7 @@ import {
   VALUES_MAX,
   type RequestedScript,
 } from "../scripts/store.js";
+import { bothHiddenAndShown, hiddenWithOptions } from "../scripts/hidden.js";
 import { TsCompileUnreachable, type TsCompile } from "../scripts/ts-compile.js";
 import { hint, type Hint } from "../types/hint.js";
 import { checkRules, DEFAULT_RULES, ruleOf } from "./rules.js";
@@ -186,6 +187,8 @@ export const CRAWL_BODY_SCHEMA = {
               name: { type: "string", pattern: "^[a-z][a-z0-9-]*$", maxLength: 57 },
               phase: { type: "string", enum: ["behavior", "preload"] },
               source: { type: "string", minLength: 1 },
+              // 中身をアーカイブに残さず、別名と指紋だけを残す (CAPTURE-74)。省けば残す
+              archive: { type: "string", enum: ["digest"] },
               // シークレットの宣言 (catalog.json の params と同じ形)。変数は source の `defineParams` で
               // 宣言するので、kind: variable は handler が断る。重複と required の既定も handler
               params: {
@@ -469,6 +472,17 @@ export const prepareCrawl = async (
   }
   if (resolved.kind === "duplicate") {
     return refused(400, { error: "duplicate script ids", ids: resolved.ids });
+  }
+
+  // **中身を隠せない組は、始める前に断る。** 渡す値を持つ本は、別名では値を引けず黙って既定の値で動く。同じ中身を
+  // 残す側でも頼めば、そちらの行に中身が残る (BrowserHive は取り込みをみな 400 で断る)
+  const withOptions = hiddenWithOptions(resolved.scripts);
+  if (withOptions.length > 0) {
+    return refused(400, { error: "hidden scripts cannot have options", ids: withOptions });
+  }
+  const both = bothHiddenAndShown(resolved.scripts);
+  if (both.length > 0) {
+    return refused(400, { error: "the same source is both hidden and not hidden", ids: both });
   }
 
   // **名指しで入れたサイト用の capture scripts は、起点のどれかがそのサイトにあること。** 通すと、どのページでも

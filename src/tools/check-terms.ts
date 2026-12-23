@@ -137,7 +137,7 @@ const NOT_KUCHI = /切り口|入口|出口|窓口|口座/gu;
  */
 const OLD_RANDOM =
   /乱数\s*[をのは]\s*控え|控えた\s*乱数|控える\s*スクリプト|控え(?:た|なかった)\s*取り込み/u;
-/** browserhive の契約の写し。OLD_RANDOM と「頁」はここを見ない（写しの字は browserhive が決め、browserhive の lint:terms が見る）。 */
+/** browserhive の契約の写し。OLD_RANDOM はここを見ない（写しの字は browserhive が決め、browserhive の lint:terms が見る）。 */
 const GENERATED = "src/rpc/generated/";
 
 /**
@@ -292,7 +292,7 @@ const RULES: Rule[] = [
       "v0.127.0 で古い名を消した）。",
   },
   {
-    find: (line, file) => !file.startsWith(GENERATED) && line.includes("頁"),
+    find: (line) => line.includes("頁"),
     say: "「頁」が残っています。page は「ページ」と書きます（取り込んだページ・ページの JS・ページの行）（CAPTURE-155）。",
   },
 ];

@@ -726,11 +726,11 @@
                     },
                     "draws": {
                         "type": "number",
-                        "description": "`random/values.jsonl` の乱数の行 (頁の JS が受け取った値 1 つにつき 1 行) の数。"
+                        "description": "`random/values.jsonl` の乱数の行 (ページの JS が受け取った値 1 つにつき 1 行) の数。"
                     },
                     "truncated": {
                         "type": "boolean",
-                        "description": "行が欠けうるか。上限 (同じ JS のファイル・同じ関数は 1 文書で 1,000 回・1 文書で 50,000 回・ファイルは 2 MiB) で\n行を入れなかったか、記録するのをやめたか、頁から届いた行が全部揃ったと言えないとき true。"
+                        "description": "行が欠けうるか。上限 (同じ JS のファイル・同じ関数は 1 文書で 1,000 回・1 文書で 50,000 回・ファイルは 2 MiB) で\n行を入れなかったか、記録するのをやめたか、ページから届いた行が全部揃ったと言えないとき true。"
                     },
                     "skipped": {
                         "$ref": "#/components/schemas/RandomSkipped",
@@ -854,7 +854,7 @@
                     },
                     "secrets": {
                         "$ref": "#/components/schemas/Values",
-                        "description": "この取り込みに渡すシークレット。受け皿の `__bh.secrets` で読める (preload には渡らない)。\narchive の `settings.secrets` には名前だけ (名前順) が残り、受け皿のコード (`behaviors/runtime.js`) は\n値を含まない。`secretArchive` に名前の無いシークレットは **隠す**: capture scripts が通信に載せた値も、サイトが\n返した値も、BrowserHive WARC と BrowserHive WACZ と答えの中では `***` に置き換わる。隠す値は 8 字以上で、短い値は 400。\n隠す値のある要求は、WebP・HTML・MHTML と web storage の値を一緒に頼めず、取り込む URL に値を書けない\n(どれも 400)。隠せるのは記録からだけで、頁の JS からは読めるし、値を受け取ったサイトには届いている。\n値から作った物 (ハッシュ・署名) と、サイトが本文で返した token は追わない。"
+                        "description": "この取り込みに渡すシークレット。受け皿の `__bh.secrets` で読める (preload には渡らない)。\narchive の `settings.secrets` には名前だけ (名前順) が残り、受け皿のコード (`behaviors/runtime.js`) は\n値を含まない。`secretArchive` に名前の無いシークレットは **隠す**: capture scripts が通信に載せた値も、サイトが\n返した値も、BrowserHive WARC と BrowserHive WACZ と答えの中では `***` に置き換わる。隠す値は 8 字以上で、短い値は 400。\n隠す値のある要求は、WebP・HTML・MHTML と web storage の値を一緒に頼めず、取り込む URL に値を書けない\n(どれも 400)。隠せるのは記録からだけで、ページの JS からは読めるし、値を受け取ったサイトには届いている。\n値から作った物 (ハッシュ・署名) と、サイトが本文で返した token は追わない。"
                     },
                     "userAgent": {
                         "type": "string",
@@ -868,7 +868,7 @@
                     },
                     "recordRandom": {
                         "type": "boolean",
-                        "description": "頁の JS が受け取った乱数 (`Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` の値) を、値を変えずに\n記録し、BrowserHive WACZ の `random/values.jsonl` に残す。省略は false で、記録するための物を頁に 1 つも入れない。\ntrue なら、頁の JS より先に乱数を記録するスクリプト (BrowserHive WACZ の `random/recorder.js` にそのまま残る) を、\n取り込みのページと同じ process の枠 (別サイトの iframe は除く) に入れる。記録した数は答えの `random` と\n`datapackage.json` の `browserhive:capture.random` に在る。`captureFormats.wacz` と一緒のときだけ有効で、\nwacz の無い要求で true なら 400。シークレットを渡した取り込みでは、`crypto` の 2 つの値を記録しない (呼んだことと長さだけ)。"
+                        "description": "ページの JS が受け取った乱数 (`Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` の値) を、値を変えずに\n記録し、BrowserHive WACZ の `random/values.jsonl` に残す。省略は false で、記録するための物をページに 1 つも入れない。\ntrue なら、ページの JS より先に乱数を記録するスクリプト (BrowserHive WACZ の `random/recorder.js` にそのまま残る) を、\n取り込みのページと同じ process の枠 (別サイトの iframe は除く) に入れる。記録した数は答えの `random` と\n`datapackage.json` の `browserhive:capture.random` に在る。`captureFormats.wacz` と一緒のときだけ有効で、\nwacz の無い要求で true なら 400。シークレットを渡した取り込みでは、`crypto` の 2 つの値を記録しない (呼んだことと長さだけ)。"
                     },
                     "robotsOverride": {
                         "$ref": "#/components/schemas/RobotsOverride",
@@ -969,7 +969,7 @@
                     },
                     "windowsNotOpened": {
                         "type": "number",
-                        "description": "頁が開こうとして、開かせなかったウィンドウの数。`status` が `success` のときだけ入る (0 のことがある)。\n取り込みは、頁にウィンドウを開かせない (頁にユーザー操作の印を渡さないので、browser が断る)。\nWACZ を求めたなら、開こうとした先は BrowserHive WARC に `window: not-opened` の metadata として 1 つずつ在り、数は一致する。\nWACZ を求めない取り込みでも数える。"
+                        "description": "ページが開こうとして、開かせなかったウィンドウの数。`status` が `success` のときだけ入る (0 のことがある)。\n取り込みは、ページにウィンドウを開かせない (ページにユーザー操作の印を渡さないので、browser が断る)。\nWACZ を求めたなら、開こうとした先は BrowserHive WARC に `window: not-opened` の metadata として 1 つずつ在り、数は一致する。\nWACZ を求めない取り込みでも数える。"
                     },
                     "log": {
                         "$ref": "#/components/schemas/CaptureLog",
@@ -992,7 +992,7 @@
                     },
                     "random": {
                         "$ref": "#/components/schemas/CaptureRandom",
-                        "description": "頁の JS が受け取った乱数の記録 (`recordRandom`) の要約。`status` が `success` で WACZ を作ったときだけ入り、\nその BrowserHive WACZ の `datapackage.json` の `browserhive:capture.random` と同じ物。乱数を記録した取り込みは\n`recorded: true` と行の数、記録しなかった取り込みは `recorded: false` と理由 (`skipped`)。\n後から足した欄で、必須にしていない (足す前の版が書いた `.result.json` には無い)。"
+                        "description": "ページの JS が受け取った乱数の記録 (`recordRandom`) の要約。`status` が `success` で WACZ を作ったときだけ入り、\nその BrowserHive WACZ の `datapackage.json` の `browserhive:capture.random` と同じ物。乱数を記録した取り込みは\n`recorded: true` と行の数、記録しなかった取り込みは `recorded: false` と理由 (`skipped`)。\n後から足した欄で、必須にしていない (足す前の版が書いた `.result.json` には無い)。"
                     }
                 },
                 "required": [
@@ -1024,12 +1024,30 @@
                     },
                     "options": {
                         "description": "その capture script に渡す値。中身が任意の JS である以上、その設定も型では守れない。"
+                    },
+                    "digest": {
+                        "$ref": "#/components/schemas/CaptureScriptDigest",
+                        "description": "在れば、この capture script のコードを archive に書かず、指紋だけを書く。走らせ方は変わらない。\narchive の `behaviors/custom.jsonl` (preload は `preload/scripts.jsonl`) の行は `source` の代わりに\n`digest` を持ち、`settings` の項目は `archive: \"digest\"` になる。`id` はそのまま archive とログに出るので、\n名前も伏せたいなら、何も言わない名前で送る。コードがした事 (ログの行・出した要求・ページの変化) は、\nほかの capture script と同じに残る。隠すシークレットの値がコードに在れば、書く場合と同じく archive を作らない。\n同じ要求の、`digest` の無い capture script の `source` か変数の値が、このコードと同じ字なら 400 で断る\n(そこから archive に残るため)。"
                     }
                 },
                 "required": [
                     "id",
                     "sha256",
                     "source"
+                ]
+            },
+            "CaptureScriptDigest": {
+                "type": "object",
+                "description": "capture script のコードの代わりに archive に書く指紋の、作り方に要る物。",
+                "properties": {
+                    "nonce": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$",
+                        "description": "指紋に混ぜる乱数。小文字の 16 進数字 64 字 (256 bit)。**一様な乱数で、取り込みを頼む側が作って持つ。**\n指紋は `sha256:` に、「この 64 字 (ASCII) の直後に `source` の UTF-8 のバイト列」の SHA-256 を小文字の 16 進で\n続けた物で、`{ printf '%s' \"$nonce\"; cat code.js; } | shasum -a 256` で確かめられる。nonce は archive の\nどこにも書かず、同じ字が archive に残る取り込みは archive を作らない (失敗の種類は `policy`)。\n当てられる nonce (0 が 64 字など) は指紋に何も隠させないが、サーバが見られるのは形だけ。"
+                    }
+                },
+                "required": [
+                    "nonce"
                 ]
             },
             "CaptureStatus": {
@@ -1321,7 +1339,7 @@
             },
             "CrashedTarget": {
                 "type": "object",
-                "description": "renderer が落ちた、主の頁以外の target 1 つ。",
+                "description": "renderer が落ちた、主のページ以外の target 1 つ。",
                 "properties": {
                     "type": {
                         "type": "string",
@@ -1438,7 +1456,7 @@
             },
             "DocumentWithheld": {
                 "type": "string",
-                "description": "ページから作るものを伏せた理由。方針が **文書に** 当たったとき、そしてそのときに限り伏せる ——\nリダイレクトの中継や、遷移で去った文書にだけ当たった方針は何も伏せない。上限で本文を落とした\nだけでも伏せない。\n\n- `url-policy`: 文書の URL に最初に当たった `urlPolicies` の項目が `no-body`。\n- `content-type`: `urlPolicies` のどれにも当たらず、`contentTypePolicies` が文書の MIME に当たった。\n- `no-archive`: 文書の URL に最初に当たった `urlPolicies` の項目が `no-archive`。\n- `deny`: 文書の URL に最初に当たった `urlPolicies` の項目が `deny`。\n  文書は要求されず、主フレームは Chrome の誤り頁になる。\n  最初の読み込みを止めたなら、形式も WACZ も作らない (status は `success`)。\n- `unattributed`: 撮るあいだに主フレームの文書が替わり続け (撮り直しても替わった)、どの文書の\n  ものかを言えない。",
+                "description": "ページから作るものを伏せた理由。方針が **文書に** 当たったとき、そしてそのときに限り伏せる ——\nリダイレクトの中継や、遷移で去った文書にだけ当たった方針は何も伏せない。上限で本文を落とした\nだけでも伏せない。\n\n- `url-policy`: 文書の URL に最初に当たった `urlPolicies` の項目が `no-body`。\n- `content-type`: `urlPolicies` のどれにも当たらず、`contentTypePolicies` が文書の MIME に当たった。\n- `no-archive`: 文書の URL に最初に当たった `urlPolicies` の項目が `no-archive`。\n- `deny`: 文書の URL に最初に当たった `urlPolicies` の項目が `deny`。\n  文書は要求されず、主フレームは Chrome の誤りページになる。\n  最初の読み込みを止めたなら、形式も WACZ も作らない (status は `success`)。\n- `unattributed`: 撮るあいだに主フレームの文書が替わり続け (撮り直しても替わった)、どの文書の\n  ものかを言えない。",
                 "enum": [
                     "url-policy",
                     "content-type",
@@ -1449,7 +1467,7 @@
             },
             "ErrorType": {
                 "type": "string",
-                "description": "失敗の分類 (`errorDetails.type`)。直し方の種類ごとに分けてある。\n\n- `\"http\"`: 主文書の HTTP の status が 2xx でなかった (status は `http_error`)。\n- `\"timeout\"`: 時間切れ —— 操作ごとの予算か、取り込み全体の予算。署名サービスや書き込み先の\n  時間切れはここではなく `\"signing\"` / `\"artifact_sink\"`。\n- `\"connection\"`: browser に繋がらなかった (取り込みに入れず、所要時間は 0)、または取り込みの\n  途中で browser との接続が切れた。\n- `\"signing\"`: 署名が必須だったのに得られなかった (サービスが無い・届かない・拒まれた・検査に\n  落ちた)。WACZ は書かない。\n- `\"internal\"`: 上のどれにも当たらない失敗。取り込み先へ繋がらない (`net::ERR_…`) もここ。\n  内部アドレスへの取り込みの拒否 (`url is not allowed`) も。\n- `\"artifact_sink\"`: 成果物を書き込み先 (自前の bucket、または呼ぶ側の受け取り先) へ置けなかった。\n  書けなかった成果物はどこにも残らないので、取り込みは丸ごと失われている。\n- `\"cancelled\"`: 呼ぶ側が途中で接続を切った。取り込みは打ち切られる (応答は誰にも届かないが、\n  manifest には残る)。\n- `\"policy\"`: 方針を守れなかった —— `deny` の要求を、止め損ねたかもしれない。\n  要求の関所を掛けられなかった target があったか、止めたはずの要求に応答が届いたか、\n  `deny` に当たる WebSocket を開いた (handshake は止められない)。WACZ は書かない。\n- `\"renderer_crashed\"`: 主の頁の renderer (頁を描く Chromium のプロセス) が、取り込みの途中で落ちた。\n  メモリ切れが多いが、それに限らない。落ち方は `rendererStatus` が言う。撮り直しても同じ所で落ちるので、\n  時間切れと分ける。WACZ は書かない。別サイトの iframe だけが落ちたときは失敗にせず、\n  `completeness.crashedTargets` に載る。",
+                "description": "失敗の分類 (`errorDetails.type`)。直し方の種類ごとに分けてある。\n\n- `\"http\"`: 主文書の HTTP の status が 2xx でなかった (status は `http_error`)。\n- `\"timeout\"`: 時間切れ —— 操作ごとの予算か、取り込み全体の予算。署名サービスや書き込み先の\n  時間切れはここではなく `\"signing\"` / `\"artifact_sink\"`。\n- `\"connection\"`: browser に繋がらなかった (取り込みに入れず、所要時間は 0)、または取り込みの\n  途中で browser との接続が切れた。\n- `\"signing\"`: 署名が必須だったのに得られなかった (サービスが無い・届かない・拒まれた・検査に\n  落ちた)。WACZ は書かない。\n- `\"internal\"`: 上のどれにも当たらない失敗。取り込み先へ繋がらない (`net::ERR_…`) もここ。\n  内部アドレスへの取り込みの拒否 (`url is not allowed`) も。\n- `\"artifact_sink\"`: 成果物を書き込み先 (自前の bucket、または呼ぶ側の受け取り先) へ置けなかった。\n  書けなかった成果物はどこにも残らないので、取り込みは丸ごと失われている。\n- `\"cancelled\"`: 呼ぶ側が途中で接続を切った。取り込みは打ち切られる (応答は誰にも届かないが、\n  manifest には残る)。\n- `\"policy\"`: 方針を守れなかった —— `deny` の要求を、止め損ねたかもしれない。\n  要求の関所を掛けられなかった target があったか、止めたはずの要求に応答が届いたか、\n  `deny` に当たる WebSocket を開いた (handshake は止められない)。WACZ は書かない。\n- `\"renderer_crashed\"`: 主のページの renderer (ページを描く Chromium のプロセス) が、取り込みの途中で落ちた。\n  メモリ切れが多いが、それに限らない。落ち方は `rendererStatus` が言う。撮り直しても同じ所で落ちるので、\n  時間切れと分ける。WACZ は書かない。別サイトの iframe だけが落ちたときは失敗にせず、\n  `completeness.crashedTargets` に載る。",
                 "enum": [
                     "http",
                     "timeout",
@@ -1565,7 +1583,7 @@
             },
             "RandomSkipped": {
                 "type": "string",
-                "description": "乱数を記録しなかった理由。\n\n- `not-requested`: 要求が `recordRandom` を頼まなかった。\n- `withheld`: 方針が主文書を伏せた (`document.withheld`)。乱数の記録は頁から読んだ物なので残さない。\n- `failed`: 頼まれたが、乱数を記録する仕組みを頁に入れられなかった。",
+                "description": "乱数を記録しなかった理由。\n\n- `not-requested`: 要求が `recordRandom` を頼まなかった。\n- `withheld`: 方針が主文書を伏せた (`document.withheld`)。乱数の記録はページから読んだ物なので残さない。\n- `failed`: 頼まれたが、乱数を記録する仕組みをページに入れられなかった。",
                 "enum": [
                     "not-requested",
                     "withheld",
@@ -1965,7 +1983,7 @@
                         "items": {
                             "$ref": "#/components/schemas/CrashedTarget"
                         },
-                        "description": "取り込みの間に renderer が落ちた、主の頁以外の target (別サイトの iframe など)。本文の欠けではなく、\n頁の一部が死んだことの申告で、スクリーンショットのその場所には Chromium が描く灰色の枠が写る。\n`url`・`type`・`status` の順に、それぞれコードポイント順で整列済み、常に在る。"
+                        "description": "取り込みの間に renderer が落ちた、主のページ以外の target (別サイトの iframe など)。本文の欠けではなく、\nページの一部が死んだことの申告で、スクリーンショットのその場所には Chromium が描く灰色の枠が写る。\n`url`・`type`・`status` の順に、それぞれコードポイント順で整列済み、常に在る。"
                     }
                 },
                 "required": [

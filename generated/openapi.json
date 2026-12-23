@@ -1983,6 +1983,21 @@
       },
       "GetCrawlScriptsItem": {
         "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "description": "隠した capture script の、アーカイブに残る名前。隠していなければ null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archive": {
+            "description": "アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。",
+            "type": "string"
+          },
           "compiledWith": {
             "anyOf": [
               {
@@ -2027,6 +2042,8 @@
           }
         },
         "required": [
+          "alias",
+          "archive",
           "compiledWith",
           "id",
           "jsSha256",
@@ -3994,6 +4011,10 @@
       },
       "GetScriptVersionResponseContent": {
         "properties": {
+          "archive": {
+            "description": "アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。",
+            "type": "string"
+          },
           "bytes": {
             "format": "double",
             "type": "number"
@@ -4035,6 +4056,7 @@
           }
         },
         "required": [
+          "archive",
           "bytes",
           "createdAt",
           "enabled",
@@ -4096,6 +4118,46 @@
         },
         "required": [
           "error"
+        ],
+        "type": "object"
+      },
+      "KeepHiddenScriptRequestContent": {
+        "properties": {
+          "alias": {
+            "description": "アーカイブに残る名前。",
+            "maxLength": 32,
+            "pattern": "^hidden-[1-9][0-9]*$",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "`source` の UTF-8 の SHA-256。",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "sha256",
+          "source"
+        ],
+        "type": "object"
+      },
+      "KeepHiddenScriptResponseContent": {
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "sha256"
         ],
         "type": "object"
       },
@@ -5311,6 +5373,10 @@
       },
       "ListScriptVersionsVersionsItem": {
         "properties": {
+          "archive": {
+            "description": "アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。",
+            "type": "string"
+          },
           "bytes": {
             "format": "double",
             "type": "number"
@@ -5345,6 +5411,7 @@
           }
         },
         "required": [
+          "archive",
           "bytes",
           "createdAt",
           "enabled",
@@ -5372,6 +5439,10 @@
       },
       "ListScriptsScriptsItem": {
         "properties": {
+          "archive": {
+            "description": "アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。",
+            "type": "string"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -5402,6 +5473,7 @@
           }
         },
         "required": [
+          "archive",
           "enabled",
           "id",
           "params",
@@ -6661,6 +6733,10 @@
       },
       "StartCrawlScriptsItemInline": {
         "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/StartCrawlScriptsItemInlineArchive",
+            "description": "`digest` なら、コードと名前をアーカイブに残さず、別名と指紋だけを残します。省けば残します。"
+          },
           "name": {
             "maxLength": 57,
             "pattern": "^[a-z][a-z0-9-]*$",
@@ -6687,6 +6763,12 @@
           "source"
         ],
         "type": "object"
+      },
+      "StartCrawlScriptsItemInlineArchive": {
+        "enum": [
+          "digest"
+        ],
+        "type": "string"
       },
       "StartCrawlScriptsItemInlineParamsItem": {
         "properties": {
@@ -8412,6 +8494,98 @@
               }
             },
             "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      }
+    },
+    "/api/crawls/{id}/hidden-scripts": {
+      "post": {
+        "description": "中身を隠す capture script 1 本の、ページに置く JavaScript を預けます。実行フローが、取り込みを始める前に送ります。同じ物は何度送っても変わりません。終わったクロールは受けません（404）。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "KeepHiddenScript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepHiddenScriptRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeepHiddenScriptResponseContent"
+                }
+              }
+            },
+            "description": "KeepHiddenScript 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictResponseContent"
+                }
+              }
+            },
+            "description": "Conflict 409 response"
           }
         },
         "tags": [

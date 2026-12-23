@@ -270,6 +270,7 @@ describe("GET /api/capture-scripts", () => {
         sha256: "c9",
         sites: [],
         params: [],
+        archive: "source",
         enabled: true,
       },
       {
@@ -279,6 +280,7 @@ describe("GET /api/capture-scripts", () => {
         sha256: "e1",
         sites: ["site.test"],
         params: [],
+        archive: "source",
         enabled: true,
       },
     ];
@@ -286,7 +288,7 @@ describe("GET /api/capture-scripts", () => {
 
     expect(res.json<{ scripts: unknown[] }>().scripts).toEqual(rows);
     expect(queries[0]?.sql).toBe(
-      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "enabled", "position" from "capture_scripts" ' +
+      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", "position" from "capture_scripts" ' +
         'order by "id", "enabled" desc, "version" desc',
     );
   });

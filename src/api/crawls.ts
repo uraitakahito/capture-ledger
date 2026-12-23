@@ -50,12 +50,13 @@ import { readHostTypes, INLINE_PREFIX, isInlineId } from "../scripts/store.js";
 import { onListedScreenshot, SCREENSHOT_COLUMNS, screenshotOf } from "./stage-screenshot.js";
 import type { IdentityResolver } from "./identity.js";
 import { admitLevel } from "../crawl/admit-level.js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   insertLevel,
   launchCrawl,
   levelDispatcher,
   secretsForFlow,
+  scriptsForFlow,
   toDispatched,
   type CrawlDispatcher,
   type DispatchedCrawl,
@@ -154,6 +155,11 @@ export const PAGE_ID = "^[0-9]{1,18}$";
  * 段の報告で uuid の形でない値を断る。`format: "uuid"` にしない訳は `uuid.ts`。
  */
 const TASK_ID = UUID;
+/**
+ * 預かる原本 1 本の本文の上限。BrowserHive が受ける取り込みの本文の上限 (4 MiB) と同じ —— それより大きい JavaScript は、
+ * どのみち走らせられない。zod を束ねた 1 本は数百 KB になる。
+ */
+const HIDDEN_SCRIPT_BODY_LIMIT = 4 * 1024 * 1024;
 /** 一覧の 1 ページ。`GET /api/archives` と同じ大きさに揃えてある。 */
 const CRAWLS_PAGE = 50;
 /** `GET /api/decisions` が返す行の上限。超えたら `truncated` で言う (`com` のような広いドメインのため)。 */
@@ -837,6 +843,10 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           sites: script.sites ?? [],
           jsSha256: script.jsSha256 ?? null,
           compiledWith: script.compiledWith ?? null,
+          // アーカイブに残る物と、隠した本の別名 (CAPTURE-74)。**乱数は返さない** (出すのは `capture-scripts disclose` だけ)。
+          // 別名は、ログや経緯の行 (別名のまま返す) を元の名前に引き直す鍵
+          archive: script.archive ?? "source",
+          alias: script.hidden?.alias ?? null,
           ...(isInlineId(script.id) && {
             inline: {
               name: script.id.slice(INLINE_PREFIX.length),
@@ -1226,6 +1236,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         const result = await fixInline({
           scripts,
           inlineId,
+          withheldIds: crawl.captureScripts.filter((s) => s.archive === "digest").map((s) => s.id),
           diagnostics,
           typescript: checked.typescript,
           hostTypes:
@@ -2349,7 +2360,8 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
               captureFormats: capture.formats,
               signing: capture.signing,
               // 登録済みの capture scripts は引き直さない —— 行に固定したものをそのまま配る (報告で写した JS の hash は渡さない)。
-              scripts: crawl.captureScripts.map(toDispatched),
+              // 隠す本は別の欄に分ける (別名と乱数も行の物)
+              ...scriptsForFlow(crawl.captureScripts),
               // 値も行に固定した物をそのまま。変数は値ごと、シークレットは名前 → path と、残す名前 (読み直した写しから)
               variables: crawl.variables,
               ...secretsForFlow(secrets),
@@ -2390,6 +2402,95 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         }
         throw err;
       }
+    },
+  );
+
+  /**
+   * 中身を隠す capture script 1 本の、走る JavaScript (原本) を預かる (CAPTURE-74)。flow が、変換の後・取り込みの前に送る。
+   *
+   * **受けたと答えるまで、flow は取り込みを始めない** —— アーカイブに残るのは指紋だけなので、原本が無いまま撮ると、後から
+   * 「置いたのはこのコードだ」と示せなくなる。原本は中身の SHA-256 を鍵に 1 つだけ持ち (`052`)、どのクロールの物かは
+   * 行の `jsSha256` が指す (段の報告が写すのと同じ欄。報告が違う値を言えば、今までどおり 409)。
+   *
+   * 段ごとに同じ物が届くので、2 度目は何も変えない。同じ別名に違う中身が届けば 409。
+   *
+   * **受けるのは走っているクロールだけ** (終わっていれば 404)。終わった後に受けると、アーカイブに合わせる指紋の無い
+   * 原本を、`disclose` が出せるようになる。
+   */
+  app.post<{
+    Params: { id: string };
+    Body: { alias: string; sha256: string; source: string };
+  }>(
+    "/api/crawls/:id/hidden-scripts",
+    {
+      bodyLimit: HIDDEN_SCRIPT_BODY_LIMIT,
+      schema: {
+        params: {
+          type: "object",
+          properties: { id: { type: "string", pattern: UUID } },
+          required: ["id"],
+        },
+        body: {
+          type: "object",
+          additionalProperties: false,
+          required: ["alias", "sha256", "source"],
+          properties: {
+            alias: { type: "string", pattern: "^hidden-[1-9][0-9]*$", maxLength: 32 },
+            sha256: { type: "string", pattern: "^[0-9a-f]{64}$" },
+            source: { type: "string", minLength: 1 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = await resolveIdentity(request);
+      if (!identity) return unauthorized(reply);
+      if (!(await maySubmit(fga, identity))) {
+        return reply.code(404).send({ error: "not found" });
+      }
+
+      const { alias, sha256, source } = request.body;
+      const crawlId = request.params.id;
+      if (createHash("sha256").update(source, "utf8").digest("hex") !== sha256) {
+        return reply.code(400).send({ error: "sha256 does not match the source" });
+      }
+      const kept = await db.transaction().execute(async (trx) => {
+        const crawl = await trx
+          .selectFrom("crawls")
+          .select("captureScripts")
+          .where("id", "=", crawlId)
+          .where("state", "=", "running")
+          .forUpdate()
+          .executeTakeFirst();
+        const script = crawl?.captureScripts.find((s) => s.hidden?.alias === alias);
+        if (crawl === undefined || script === undefined) return "missing" as const;
+        if (script.jsSha256 !== undefined && script.jsSha256 !== sha256) return "changed" as const;
+        await trx
+          .insertInto("hiddenScriptSources")
+          .values({ source })
+          .onConflict((oc) => oc.column("sha256").doNothing())
+          .execute();
+        if (script.jsSha256 === undefined) {
+          await trx
+            .updateTable("crawls")
+            .set({
+              captureScripts: JSON.stringify(
+                crawl.captureScripts.map((s) => (s === script ? { ...s, jsSha256: sha256 } : s)),
+              ),
+            })
+            .where("id", "=", crawlId)
+            .execute();
+        }
+        return "kept" as const;
+      });
+      if (kept === "missing") return reply.code(404).send({ error: "not found" });
+      if (kept === "changed") {
+        log.warn({ crawlId, alias }, "A hidden script arrived with a different source");
+        return reply
+          .code(409)
+          .send({ error: "this hidden script was already kept with another source" });
+      }
+      return reply.code(200).send({ alias, sha256 });
     },
   );
 

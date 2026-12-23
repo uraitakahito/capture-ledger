@@ -291,11 +291,11 @@ export interface components {
             recorded: boolean;
             /** @description `random/values.jsonl` の文書の行 (乱数を記録した文書 1 つにつき 1 行) の数。 */
             documents?: number;
-            /** @description `random/values.jsonl` の乱数の行 (頁の JS が受け取った値 1 つにつき 1 行) の数。 */
+            /** @description `random/values.jsonl` の乱数の行 (ページの JS が受け取った値 1 つにつき 1 行) の数。 */
             draws?: number;
             /**
              * @description 行が欠けうるか。上限 (同じ JS のファイル・同じ関数は 1 文書で 1,000 回・1 文書で 50,000 回・ファイルは 2 MiB) で
-             *     行を入れなかったか、記録するのをやめたか、頁から届いた行が全部揃ったと言えないとき true。
+             *     行を入れなかったか、記録するのをやめたか、ページから届いた行が全部揃ったと言えないとき true。
              */
             truncated?: boolean;
             /** @description 記録しなかった理由。2 つ以上が当たるときは、この並びで先の物。 */
@@ -394,7 +394,7 @@ export interface components {
              *     値を含まない。`secretArchive` に名前の無いシークレットは **隠す**: capture scripts が通信に載せた値も、サイトが
              *     返した値も、BrowserHive WARC と BrowserHive WACZ と答えの中では `***` に置き換わる。隠す値は 8 字以上で、短い値は 400。
              *     隠す値のある要求は、WebP・HTML・MHTML と web storage の値を一緒に頼めず、取り込む URL に値を書けない
-             *     (どれも 400)。隠せるのは記録からだけで、頁の JS からは読めるし、値を受け取ったサイトには届いている。
+             *     (どれも 400)。隠せるのは記録からだけで、ページの JS からは読めるし、値を受け取ったサイトには届いている。
              *     値から作った物 (ハッシュ・署名) と、サイトが本文で返した token は追わない。
              */
             secrets?: components["schemas"]["Values"];
@@ -413,9 +413,9 @@ export interface components {
              */
             secretArchive?: components["schemas"]["SecretArchive"];
             /**
-             * @description 頁の JS が受け取った乱数 (`Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` の値) を、値を変えずに
-             *     記録し、BrowserHive WACZ の `random/values.jsonl` に残す。省略は false で、記録するための物を頁に 1 つも入れない。
-             *     true なら、頁の JS より先に乱数を記録するスクリプト (BrowserHive WACZ の `random/recorder.js` にそのまま残る) を、
+             * @description ページの JS が受け取った乱数 (`Math.random`・`crypto.getRandomValues`・`crypto.randomUUID` の値) を、値を変えずに
+             *     記録し、BrowserHive WACZ の `random/values.jsonl` に残す。省略は false で、記録するための物をページに 1 つも入れない。
+             *     true なら、ページの JS より先に乱数を記録するスクリプト (BrowserHive WACZ の `random/recorder.js` にそのまま残る) を、
              *     取り込みのページと同じ process の枠 (別サイトの iframe は除く) に入れる。記録した数は答えの `random` と
              *     `datapackage.json` の `browserhive:capture.random` に在る。`captureFormats.wacz` と一緒のときだけ有効で、
              *     wacz の無い要求で true なら 400。シークレットを渡した取り込みでは、`crypto` の 2 つの値を記録しない (呼んだことと長さだけ)。
@@ -491,8 +491,8 @@ export interface components {
              */
             document?: components["schemas"]["DocumentRecord"];
             /**
-             * @description 頁が開こうとして、開かせなかったウィンドウの数。`status` が `success` のときだけ入る (0 のことがある)。
-             *     取り込みは、頁にウィンドウを開かせない (頁にユーザー操作の印を渡さないので、browser が断る)。
+             * @description ページが開こうとして、開かせなかったウィンドウの数。`status` が `success` のときだけ入る (0 のことがある)。
+             *     取り込みは、ページにウィンドウを開かせない (ページにユーザー操作の印を渡さないので、browser が断る)。
              *     WACZ を求めたなら、開こうとした先は BrowserHive WARC に `window: not-opened` の metadata として 1 つずつ在り、数は一致する。
              *     WACZ を求めない取り込みでも数える。
              */
@@ -534,7 +534,7 @@ export interface components {
              */
             failureScreenshot?: string;
             /**
-             * @description 頁の JS が受け取った乱数の記録 (`recordRandom`) の要約。`status` が `success` で WACZ を作ったときだけ入り、
+             * @description ページの JS が受け取った乱数の記録 (`recordRandom`) の要約。`status` が `success` で WACZ を作ったときだけ入り、
              *     その BrowserHive WACZ の `datapackage.json` の `browserhive:capture.random` と同じ物。乱数を記録した取り込みは
              *     `recorded: true` と行の数、記録しなかった取り込みは `recorded: false` と理由 (`skipped`)。
              *     後から足した欄で、必須にしていない (足す前の版が書いた `.result.json` には無い)。
@@ -554,6 +554,27 @@ export interface components {
             sha256: string;
             /** @description その capture script に渡す値。中身が任意の JS である以上、その設定も型では守れない。 */
             options?: unknown;
+            /**
+             * @description 在れば、この capture script のコードを archive に書かず、指紋だけを書く。走らせ方は変わらない。
+             *     archive の `behaviors/custom.jsonl` (preload は `preload/scripts.jsonl`) の行は `source` の代わりに
+             *     `digest` を持ち、`settings` の項目は `archive: "digest"` になる。`id` はそのまま archive とログに出るので、
+             *     名前も伏せたいなら、何も言わない名前で送る。コードがした事 (ログの行・出した要求・ページの変化) は、
+             *     ほかの capture script と同じに残る。隠すシークレットの値がコードに在れば、書く場合と同じく archive を作らない。
+             *     同じ要求の、`digest` の無い capture script の `source` か変数の値が、このコードと同じ字なら 400 で断る
+             *     (そこから archive に残るため)。
+             */
+            digest?: components["schemas"]["CaptureScriptDigest"];
+        };
+        /** @description capture script のコードの代わりに archive に書く指紋の、作り方に要る物。 */
+        CaptureScriptDigest: {
+            /**
+             * @description 指紋に混ぜる乱数。小文字の 16 進数字 64 字 (256 bit)。**一様な乱数で、取り込みを頼む側が作って持つ。**
+             *     指紋は `sha256:` に、「この 64 字 (ASCII) の直後に `source` の UTF-8 のバイト列」の SHA-256 を小文字の 16 進で
+             *     続けた物で、`{ printf '%s' "$nonce"; cat code.js; } | shasum -a 256` で確かめられる。nonce は archive の
+             *     どこにも書かず、同じ字が archive に残る取り込みは archive を作らない (失敗の種類は `policy`)。
+             *     当てられる nonce (0 が 64 字など) は指紋に何も隠させないが、サーバが見られるのは形だけ。
+             */
+            nonce: string;
         };
         /**
          * @description capture の結末。`artifacts` に場所が載るのは `success` のときだけで、それ以外は理由が
@@ -723,7 +744,7 @@ export interface components {
              */
             action: string;
         };
-        /** @description renderer が落ちた、主の頁以外の target 1 つ。 */
+        /** @description renderer が落ちた、主のページ以外の target 1 つ。 */
         CrashedTarget: {
             /** @description target の種類。Chromium の字のまま (`iframe`・`service_worker` など)。 */
             type: string;
@@ -812,7 +833,7 @@ export interface components {
          *     - `content-type`: `urlPolicies` のどれにも当たらず、`contentTypePolicies` が文書の MIME に当たった。
          *     - `no-archive`: 文書の URL に最初に当たった `urlPolicies` の項目が `no-archive`。
          *     - `deny`: 文書の URL に最初に当たった `urlPolicies` の項目が `deny`。
-         *       文書は要求されず、主フレームは Chrome の誤り頁になる。
+         *       文書は要求されず、主フレームは Chrome の誤りページになる。
          *       最初の読み込みを止めたなら、形式も WACZ も作らない (status は `success`)。
          *     - `unattributed`: 撮るあいだに主フレームの文書が替わり続け (撮り直しても替わった)、どの文書の
          *       ものかを言えない。
@@ -838,7 +859,7 @@ export interface components {
          *     - `"policy"`: 方針を守れなかった —— `deny` の要求を、止め損ねたかもしれない。
          *       要求の関所を掛けられなかった target があったか、止めたはずの要求に応答が届いたか、
          *       `deny` に当たる WebSocket を開いた (handshake は止められない)。WACZ は書かない。
-         *     - `"renderer_crashed"`: 主の頁の renderer (頁を描く Chromium のプロセス) が、取り込みの途中で落ちた。
+         *     - `"renderer_crashed"`: 主のページの renderer (ページを描く Chromium のプロセス) が、取り込みの途中で落ちた。
          *       メモリ切れが多いが、それに限らない。落ち方は `rendererStatus` が言う。撮り直しても同じ所で落ちるので、
          *       時間切れと分ける。WACZ は書かない。別サイトの iframe だけが落ちたときは失敗にせず、
          *       `completeness.crashedTargets` に載る。
@@ -899,8 +920,8 @@ export interface components {
          * @description 乱数を記録しなかった理由。
          *
          *     - `not-requested`: 要求が `recordRandom` を頼まなかった。
-         *     - `withheld`: 方針が主文書を伏せた (`document.withheld`)。乱数の記録は頁から読んだ物なので残さない。
-         *     - `failed`: 頼まれたが、乱数を記録する仕組みを頁に入れられなかった。
+         *     - `withheld`: 方針が主文書を伏せた (`document.withheld`)。乱数の記録はページから読んだ物なので残さない。
+         *     - `failed`: 頼まれたが、乱数を記録する仕組みをページに入れられなかった。
          * @enum {string}
          */
         RandomSkipped: "not-requested" | "withheld" | "failed";
@@ -1126,8 +1147,8 @@ export interface components {
              */
             uninterceptedUrls?: string[];
             /**
-             * @description 取り込みの間に renderer が落ちた、主の頁以外の target (別サイトの iframe など)。本文の欠けではなく、
-             *     頁の一部が死んだことの申告で、スクリーンショットのその場所には Chromium が描く灰色の枠が写る。
+             * @description 取り込みの間に renderer が落ちた、主のページ以外の target (別サイトの iframe など)。本文の欠けではなく、
+             *     ページの一部が死んだことの申告で、スクリーンショットのその場所には Chromium が描く灰色の枠が写る。
              *     `url`・`type`・`status` の順に、それぞれコードポイント順で整列済み、常に在る。
              */
             crashedTargets?: components["schemas"]["CrashedTarget"][];

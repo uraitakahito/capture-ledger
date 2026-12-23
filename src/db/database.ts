@@ -7,7 +7,7 @@
  * camelCase (`urlHash`) を DB 側の snake_case (`url_hash`) へ自動で写せる。
  */
 import type { ColumnType, Generated, GeneratedAlways } from "kysely";
-import type { DispatchedCrawl } from "../crawl/launch.js";
+import type { StoredLevel } from "../crawl/launch.js";
 import type { CrawlBody, PreparedCrawl } from "../crawl/prepare.js";
 
 /**
@@ -424,7 +424,28 @@ export interface CrawlScript {
    * 古い行には無いことがある。flow へは渡さない (`toDispatched`)。
    */
   params?: ScriptParam[];
+  /**
+   * 中身をアーカイブに残さない (CAPTURE-74)。無ければ今までどおり残す。ts-compile-service へは渡さない (`toDispatched`)。
+   */
+  archive?: "digest";
+  /**
+   * 隠すのに要る物。クロールを始めるとき (`insertCrawl`) に、`archive` の在る本にだけ付ける。
+   * **nonce は API の答えにも、段の控え (`crawl_levels.args`) にも、log にも出さない** —— 出すのは
+   * `pnpm run capture-scripts disclose` だけ。
+   */
+  hidden?: HiddenScriptMark;
 }
+
+/** 隠した capture script の、アーカイブに残る名前と、指紋に混ぜる乱数 (CAPTURE-74)。 */
+export interface HiddenScriptMark {
+  /** `hidden-1`。phase をまたぐ、クロールの中の通し番号。 */
+  alias: string;
+  /** 小文字の 16 進 64 字 (32 バイト)。クロールと capture script の組ごとに 1 つ。 */
+  nonce: string;
+}
+
+/** アーカイブに何を残すか (`051`)。source は JavaScript と名前、digest は別名と指紋だけ。 */
+export type ScriptArchive = "source" | "digest";
 
 /**
  * クロールごとの値の種類。`variable` は記録に値が残る (BrowserHive WACZ の `settings.variables`)。`secret` は BrowserHive WACZ の settings に
@@ -508,6 +529,8 @@ export interface CaptureScriptsTable {
    * 書くときは JSON の文字列 (`options` と同じ扱い)。
    */
   params: ColumnType<ScriptParam[], string | undefined, string>;
+  /** アーカイブに何を残すか (`051`)。版の一部で、変えたら版を足す。digest の版は `options` を持てない (CHECK) */
+  archive: ColumnType<ScriptArchive, ScriptArchive | undefined, never>;
   enabled: ColumnType<boolean, boolean | undefined, boolean>;
   /**
    * 既定の実行順 (`029`)。小さいほど先。版ではなく id の性質で、全部の版に同じ値を持つ (`enabled` と同じく
@@ -528,6 +551,24 @@ export interface HostTypesTable {
   // GENERATED ALWAYS AS (encode(digest(source, 'sha256'), 'hex')) STORED —— 書くことはない。
   sha256: GeneratedAlways<string>;
   createdAt: ColumnType<Date, string | undefined, never>;
+}
+
+/** 隠した capture scripts の、ページに置いた JavaScript (`052`)。どのクロールの物かは `crawls.capture_scripts[].jsSha256` が指す。 */
+export interface HiddenScriptSourcesTable {
+  // GENERATED ALWAYS AS (encode(digest(source, 'sha256'), 'hex')) STORED —— 書くことはない。
+  sha256: GeneratedAlways<string>;
+  source: ColumnType<string, string, never>;
+  createdAt: ColumnType<Date, string | undefined, never>;
+}
+
+/** 原本と乱数を出した記録 (`053`)。書くのは `capture-scripts disclose` だけ。 */
+export interface HiddenScriptDisclosuresTable {
+  id: GeneratedAlways<string>;
+  crawlId: string;
+  alias: string;
+  /** 打った人の申告 (`--by`)。確かめていない。 */
+  disclosedBy: string;
+  disclosedAt: ColumnType<Date, string | undefined, never>;
 }
 
 export type CrawlState = "running" | "succeeded" | "failed";
@@ -685,14 +726,14 @@ export type CrawlLevelState =
 
 /**
  * クロールの段 1 つ (`038`・CAPTURE-180)。主キーは (crawlId, depth)。`jobId` が Windmill への投入と段の報告の鍵。
- * `args` は送る段そのもの (`DispatchedCrawl`)。jsonb なので、書くときは文字列、読むと object。
+ * `args` は送る段そのもの (`StoredLevel`。受け取り先の印と、隠す capture scripts は抜いてある)。jsonb なので、書くときは文字列、読むと object。
  */
 export interface CrawlLevelsTable {
   crawlId: string;
   depth: number;
   jobId: string;
   state: CrawlLevelState;
-  args: ColumnType<DispatchedCrawl, string, string>;
+  args: ColumnType<StoredLevel, string, string>;
   attempts: ColumnType<number, number | undefined, number>;
   lastError: string | null;
   nextAttemptAt: ColumnType<Date, string | undefined, string>;
@@ -770,4 +811,6 @@ export interface Database {
   crawlLevels: CrawlLevelsTable;
   crawlLinks: CrawlLinksTable;
   robotsExemptions: RobotsExemptionsTable;
+  hiddenScriptSources: HiddenScriptSourcesTable;
+  hiddenScriptDisclosures: HiddenScriptDisclosuresTable;
 }

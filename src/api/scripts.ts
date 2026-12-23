@@ -9,7 +9,7 @@
  * | `GET /api/host-types` | 受け皿 `__bh` の型のいちばん新しい版 (読む人に見せる写し。`020`) |
  * | `POST /api/capture-scripts/check` | 書きかけの TS の変数の宣言と誤り。行を立てない。capture-workbench が欄を作るのに使う |
  *
- * 一覧が身元と対象サイトと宣言 (`id` / `version` / `phase` / `sha256` / `sites` / `params`) だけなのは、何が走るかを知るのに
+ * 一覧が身元と対象サイトと宣言と、アーカイブに残す物 (`id` / `version` / `phase` / `sha256` / `sites` / `params` / `archive`) だけなのは、何が走るかを知るのに
  * 要るのが「どれの何版か」「どの起点で走るか」「どの値を読むか」だから。workbench は `params` で、新しいクロールの
  * 画面に変数の欄を並べる (`024`)。中身は 1 版のエンドポイント・`pnpm run capture-scripts show`・アーカイブ (`behaviors/custom.jsonl`。
  * phase が preload の物は `preload/scripts.jsonl`。どちらも変換後の JS) に在る。1 版のエンドポイントは**有効かどうかを見ない** —— 無効な版も、過去のクロールが
@@ -97,13 +97,14 @@ export const registerScriptsRoute = (app: FastifyInstance, deps: ScriptsRouteDep
     // 各 id に 1 行 (サイト用の capture scripts も、既定に入らない物も)。既定で走るのは enabled の物のうち、対象サイトの無い物と起点に合う物
     const scripts = await pickable(db);
     return reply.code(200).send({
-      scripts: scripts.map(({ id, version, phase, sha256, sites, params, enabled }) => ({
+      scripts: scripts.map(({ id, version, phase, sha256, sites, params, archive, enabled }) => ({
         id,
         version,
         phase,
         sha256,
         sites,
         params,
+        archive,
         enabled,
       })),
     });
@@ -125,12 +126,13 @@ export const registerScriptsRoute = (app: FastifyInstance, deps: ScriptsRouteDep
       return reply.code(200).send({
         id: request.params.id,
         versions: rows.map(
-          ({ version, phase, sha256, sites, params, enabled, bytes, createdAt }) => ({
+          ({ version, phase, sha256, sites, params, archive, enabled, bytes, createdAt }) => ({
             version,
             phase,
             sha256,
             sites,
             params,
+            archive,
             enabled,
             bytes,
             createdAt,
