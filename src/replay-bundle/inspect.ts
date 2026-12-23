@@ -58,7 +58,7 @@ export interface WaczFacts {
   bytes: number;
   /** `indexes/index.cdxj` が無いか、0 バイト。 */
   indexEmpty: boolean;
-  /** `pages.jsonl` の頁の行 (先頭の format の行は除く)。 */
+  /** `pages.jsonl` のページの行 (先頭の format の行は除く)。 */
   lines: PageLine[];
   /** 撮った BrowserHive と Chrome の版 (`datapackage.json`)。読めなければ null。 */
   browserhiveVersion: string | null;

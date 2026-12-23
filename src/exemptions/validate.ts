@@ -6,7 +6,7 @@
  *   - ホストは `url.host` の形に整える (`crawl_pages.host` と同じ語彙)。wildcard は持たない
  *   - path の型は robots.txt と同じ書き方の 1 行。改行や `#` を許すと、型を robots.txt の規則として読む側が
  *     別の規則・注として読み、判じが覆る
- *   - 名乗る User-Agent は、道具の名 (`BrowserHive/<版>`) と、説明の頁の URL を書く括弧の注 1 つに限る。
+ *   - 名乗る User-Agent は、道具の名 (`BrowserHive/<版>`) と、説明のページの URL を書く括弧の注 1 つに限る。
  *     browser やほかのクローラの名に見せかける字を断る
  *
  * 断りは、欄の名前と決まった英語の句で返す (`problem`)。句は画面が訳す鍵になるので、字を変える時は
@@ -65,7 +65,7 @@ export const pathPatternProblem = (pattern: string): string | undefined => {
 };
 
 /**
- * 道具の名と、任意の括弧の注 1 つ。注に書けるのは、名乗りを説明する頁の URL (`+https://…` か `+http://…`) だけ ——
+ * 道具の名と、任意の括弧の注 1 つ。注に書けるのは、名乗りを説明するページの URL (`+https://…` か `+http://…`) だけ ——
  * 地の文を許すと、`(compatible; Googlebot)` のように別の道具や browser の名を並べて名乗れてしまう。
  */
 const USER_AGENT_FORM =

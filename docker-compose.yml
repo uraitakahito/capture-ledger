@@ -36,7 +36,7 @@
 #   .upstream/capture-scripts    登録済みの capture scripts の元 (pnpm run capture-scripts import が読む)
 #
 # web-fixtures を browserhive 越しではなく **直接** vendor しているのは、あちらの pin が
-# 別の都合で動くため。capture-ledger の試験が要る頁 (`/links/*` など) が browserhive の pin に入るとは
+# 別の都合で動くため。capture-ledger の試験が要るページ (`/links/*` など) が browserhive の pin に入るとは
 # 限らない —— 経由すると browserhive の版上げを待つことになる。版はそれぞれの submodule が持つ。
 #
 # 分けてあるのは、S3 が欲しいだけのときに browserhive 全体を要求しないため。

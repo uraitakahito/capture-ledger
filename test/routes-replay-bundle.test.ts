@@ -146,7 +146,7 @@ const notInspected = (id: string, depth: number, capturedAt: string) => ({
   depth,
 });
 
-/** 頁の行 (`archive_pages` の select の形)。文書の行 1 つ。 */
+/** ページの行 (`archive_pages` の select の形)。文書の行 1 つ。 */
 const page = (archiveId: string, url: string, ts: string) => ({
   archiveId,
   ordinal: 0,
@@ -171,7 +171,7 @@ const issuedRow = (rev: number, state: CrawlState) =>
 
 /**
  * 問い合わせの順に返す行: クロール → まだ検めていない物 → (begin) 版の払い出し → クロールのアーカイブ (検めて
- * いない物も) → 頁の行 (commit) → (書けたら) アーカイブの版 → 指す版 → (署名したら) 署名した版。
+ * いない物も) → ページの行 (commit) → (書けたら) アーカイブの版 → 指す版 → (署名したら) 署名した版。
  */
 const results = (
   opts: {
@@ -245,7 +245,7 @@ describe("合本のエンドポイントの入口", () => {
 });
 
 describe("合本を書く", () => {
-  it("200 で版・頁の数・WACZ の数・外した数・検められなかった数を返し、2 つの物を版の置き場に JSON で書く", async () => {
+  it("200 で版・ページの数・WACZ の数・外した数・検められなかった数を返し、2 つの物を版の置き場に JSON で書く", async () => {
     const { res, puts } = await post({ results: results() });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
@@ -320,7 +320,7 @@ describe("合本を書く", () => {
     expect(queries[1]?.parameters).toEqual([CRAWL]);
   });
 
-  it("版の払い出し（クロールの状態も）と、アーカイブと頁の行の読みは 1 つのトランザクション（払い出しの行の鍵が読みを順に並べる）", async () => {
+  it("版の払い出し（クロールの状態も）と、アーカイブとページの行の読みは 1 つのトランザクション（払い出しの行の鍵が読みを順に並べる）", async () => {
     const { queries } = await post({ results: results() });
     expect(sqls(queries).slice(2, 7)).toEqual([
       "begin",
@@ -731,7 +731,7 @@ describe("署名が付かなければ、署名なしで書いて理由を残す�
  * capture-ledger の他のエンドポイントと同じ `crawl_pages.task_id` でクロールに繋ぐ。
  */
 describe("027 より前のアーカイブをクロールに繋ぐ（作り直しの道具）", () => {
-  it("crawl_id が空で、そのクロールの頁の行が同じ task_id を持つ物だけに入れる", async () => {
+  it("crawl_id が空で、そのクロールのページの行が同じ task_id を持つ物だけに入れる", async () => {
     const { db, queries } = recordingDb();
     await linkArchivesToCrawl(db, CRAWL);
     expect(queries[0]?.sql).toBe(

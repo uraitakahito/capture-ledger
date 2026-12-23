@@ -141,7 +141,7 @@ pnpm run capture-scripts import .upstream/capture-scripts  # ページの中で�
 :::caution[Capture scripts を入れ忘れない]
 BrowserHive は**走らせるものの顔ぶれを持ちません**。登録済みの capture scripts が無いと、クロールはページの中で
 何も走らせず —— スクロールも遅延読み込みも起きないまま、**成功したアーカイブが出ます**。
-BrowserHive が自分で入れるのは乱数を記録するスクリプトだけで（頁の JS より先）、それも
+BrowserHive が自分で入れるのは乱数を記録するスクリプトだけで（ページの JS より先）、それも
 [`recordRandom`](/capture-ledger/ja/capture-options/#乱数を記録する) を渡したクロールに限ります。
 入っているかは `pnpm run capture-scripts list` が言います。
 :::
@@ -294,7 +294,7 @@ CLI は `.dev/idp-ai.env` から client の ID と secret を読み、token を�
 :::
 
 サイト用の capture scripts を試すなら、起点を `https://laws.e-gov.go.jp/` にし、本文に `"variables":{"query":"個人情報"}` を足します。
-`scripts` を書かなければ、capture-scripts から入れた `egov-law-search`（対象サイト `laws.e-gov.go.jp`）が既定に入り、頁の中で法令名を
+`scripts` を書かなければ、capture-scripts から入れた `egov-law-search`（対象サイト `laws.e-gov.go.jp`）が既定に入り、ページの中で法令名を
 `query` の語で検索します。`query` は必須で、渡さなければ `400 missing variables` です
 （[キャプチャオプション](/capture-ledger/ja/capture-options/)の「サイト用の capture scripts」）。
 

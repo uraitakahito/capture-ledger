@@ -71,12 +71,12 @@ if (report.status !== "success" || report.artifacts?.wacz === undefined) {
 ### `wacz_complete` が `false` になるとき
 
 `CaptureResultReport.completeness.complete` をそのまま入れています。`false` は
-**そのアーカイブに本文が 1 つ以上欠けているか、取り込みの間に頁の一部が死んだ**という意味です。
+**そのアーカイブに本文が 1 つ以上欠けているか、取り込みの間にページの一部が死んだ**という意味です。
 
 - 304 としてしか見なかった URL
 - 容量の上限を超えて BrowserHive が落としたもの
 - 通信には現れたのに、バイト列として読めなかった本文
-- 主の頁ではない target のうち、renderer が落ちた物。別サイトの iframe など
+- 主のページではない target のうち、renderer が落ちた物。別サイトの iframe など
   （`completeness.crashedTargets`。BrowserHive v28.0.0 から）。本文が欠けたのではなく、
   取り込みがその target 抜きで続いた印です
 

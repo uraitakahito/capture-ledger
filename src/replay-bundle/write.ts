@@ -5,7 +5,7 @@
  *
  * 1. まだ検めていない WACZ を検める (`replay-bundle/inspect.ts`)。1 本の失敗で止めない (`failed` に数える)
  * 2. **1 つのトランザクションで**、版を払い出し (`crawls.replay_bundle_next_rev` を行の更新で 1 つ進める。
- *    同じ UPDATE の returning でクロールの状態も取る)、クロールのアーカイブとその頁の行を読む
+ *    同じ UPDATE の returning でクロールの状態も取る)、クロールのアーカイブとそのページの行を読む
  * 3. 組む。終わったクロールで、未検めのアーカイブが 0 本なら、`replay.json` のバイト列の sha256 に署名を貰い、
  *    自分で検める (`replay-bundle/sign.ts`)。**トランザクションの外で** —— TSA を待つ間、クロールの行の鍵を持たない
  * 4. `pages.json`・(署名したなら) `replay-digest.json`・`replay.json` の順に保管庫へ書く (`application/json`)
@@ -16,8 +16,8 @@
  *
  * 払い出しの UPDATE はクロールの行に鍵を掛け、commit まで持つ。2 本が同時に来ても、後の版の読みは前の版の読みより
  * 後になる —— **大きい版ほど、入っているアーカイブが多いか同じ**。これが崩れると、capture-ledger が指す (いちばん大きい) 版に、
- * 小さい版にはあった WACZ が無い、が起こりうる。capture-workbench は「頁の WACZ が入った最初の版 (`archives.replay_bundle_rev`)
- * ≤ capture-ledger の指す版」で頁を合本の中で開くので、それが嘘になる。保管庫に書くのは鍵を放した後。
+ * 小さい版にはあった WACZ が無い、が起こりうる。capture-workbench は「ページの WACZ が入った最初の版 (`archives.replay_bundle_rev`)
+ * ≤ capture-ledger の指す版」でページを合本の中で開くので、それが嘘になる。保管庫に書くのは鍵を放した後。
  *
  * **クロールの状態も、同じ行の鍵の下で取る** (払い出しの returning)。合本に書く `crawlState` は、その版の中身を
  * 読んだ時のクロールの状態 —— 先に読んで後で払い出すと、間に締められた版が「走行中」と書かれるか、その逆になる。
@@ -104,7 +104,7 @@ export interface WriteReplayBundleOptions {
 }
 
 /**
- * 027 より前のアーカイブを、クロールに繋ぐ (`archives.crawl_id` が空で、そのクロールの頁の行が同じ task_id を
+ * 027 より前のアーカイブを、クロールに繋ぐ (`archives.crawl_id` が空で、そのクロールのページの行が同じ task_id を
  * 持つ物)。繋いだ数を返す。作り直しの道具だけが呼ぶ —— 027 からは受けるときに入る (`archive/admit.ts`)。
  *
  * 繋ぎ方は capture-ledger の他のエンドポイント (`waczCount`・索引のエンドポイント) と同じ `crawl_pages.task_id` (どちらも uuid。`043`)。
@@ -184,7 +184,7 @@ export const writeReplayBundle = async (
     }
   }
 
-  // ── 2. 版を払い出し (クロールの状態も)、アーカイブと頁の行を読む (1 つのトランザクション) ──────
+  // ── 2. 版を払い出し (クロールの状態も)、アーカイブとページの行を読む (1 つのトランザクション) ──────
   const { issued, rows, pages } = await db.transaction().execute(async (trx) => {
     const issued = await trx
       .updateTable("crawls")
@@ -200,7 +200,7 @@ export const writeReplayBundle = async (
     // **検めていない物も読む** —— 同じ問い合わせで未検めを数える (上の「いつ署名するか」)
     const rows = await trx
       .selectFrom("archives as a")
-      // 深さは、その取り込みを報告した頁の行から (task_id はどちらも uuid。`043`)
+      // 深さは、その取り込みを報告したページの行から (task_id はどちらも uuid。`043`)
       .leftJoin("crawlPages as p", (join) =>
         join.onRef("p.crawlId", "=", "a.crawlId").onRef("p.taskId", "=", "a.taskId"),
       )
@@ -214,7 +214,7 @@ export const writeReplayBundle = async (
         "p.depth",
       ])
       .where("a.crawlId", "=", crawlId)
-      // 1 つの取り込みの頁の行は 1 つのはずだが、増えれば合本の WACZ が重なる。浅いほうを採る
+      // 1 つの取り込みのページの行は 1 つのはずだが、増えれば合本の WACZ が重なる。浅いほうを採る
       .distinctOn("a.id")
       .orderBy("a.id")
       .orderBy("p.depth")

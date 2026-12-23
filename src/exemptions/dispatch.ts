@@ -15,10 +15,10 @@
  * ## 残りの枚数
  *
  * 行の上限は 2 つ: 24 時間で外す枚数 (`daily_limit`) と、1 クロールの辿ったリンクで外す枚数 (`link_limit`。深さ 1
- * から先だけ)。外した頁は `crawl_pages.robots_exemption_id` に残る (`047`) ので、そこから数えて引く。
+ * から先だけ)。外したページは `crawl_pages.robots_exemption_id` に残る (`047`) ので、そこから数えて引く。
  * 走るクロールは全体で 1 本 (`crawls_single_active`) で、段は前の段の報告の後に起こすので、数える時に
- * 「いま外している途中の頁」は無い。24 時間は、頁を触り終えた時刻 (`finished_at`) で測る。
- * **撮れなかった頁も数える** —— flow は、外して撮りに行き撮れなかった頁にも行の番号を付けて報告する (相手に要求は
+ * 「いま外している途中のページ」は無い。24 時間は、ページを触り終えた時刻 (`finished_at`) で測る。
+ * **撮れなかったページも数える** —— flow は、外して撮りに行き撮れなかったページにも行の番号を付けて報告する (相手に要求は
  * 届いている)。上限は「相手に送った要求」の数に掛ける。
  *
  * ## 形が外れた行は、flow で黙って当たらない
@@ -27,8 +27,8 @@
  * 字で返す)、`remaining` は数の型の 0 以上の整数 (数える式を `::int` にして、int8 の字で返らないようにしてある)、
  * `declaration` は 7 つとも字で、時刻は `toISOString()`。`test/exemptions-dispatch.test.ts` が型まで見る。
  *
- * 残りが 0 の行も渡す —— `plan_level` が、型に当たった頁を理由 `robots-exemption-limit` で見送る (上限で止まった
- * ことが頁に残る)。
+ * 残りが 0 の行も渡す —— `plan_level` が、型に当たったページを理由 `robots-exemption-limit` で見送る (上限で止まった
+ * ことがページに残る)。
  */
 import { sql, type Kysely } from "kysely";
 
@@ -51,7 +51,7 @@ export interface DispatchedRobotsExemption {
   /** この段で、この行で外してよい残りの枚数 (0 以上の整数)。 */
   remaining: number;
   /**
-   * WACZ に書く申告。flow が、外した頁の撮る要求にだけ付ける (BrowserHive の `POST /captures` の `robotsOverride`)。
+   * WACZ に書く申告。flow が、外したページの撮る要求にだけ付ける (BrowserHive の `POST /captures` の `robotsOverride`)。
    * 7 つとも文字列。時刻は UTC の ISO (`Z` で終わる) —— BrowserHive は `Z` 以外を 400 で断る。
    */
   declaration: {

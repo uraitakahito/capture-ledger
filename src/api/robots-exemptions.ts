@@ -213,8 +213,8 @@ export const registerRobotsExemptionsRoute = (
     const now = deps.now();
     const rows = await listExemptions(db, viewable, now);
     return reply.code(200).send({
-      // `usedLast24h` は、この行で 24 時間の内に robots.txt を外した頁の数 (`daily_limit` と比べる数。外して撮りに行き、
-      // 撮れなかった頁も含む)。一覧だけが持つ
+      // `usedLast24h` は、この行で 24 時間の内に robots.txt を外したページの数 (`daily_limit` と比べる数。外して撮りに行き、
+      // 撮れなかったページも含む)。一覧だけが持つ
       exemptions: rows.map((row) => ({ ...answerOf(row, now), usedLast24h: row.usedLast24h })),
     });
   });

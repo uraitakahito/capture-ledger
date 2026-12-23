@@ -91,7 +91,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   skipReason: null,
   taskId: TASK,
   logCounts: { debug: 0, info: 12, warn: 1, error: 0, dropped: 0 },
-  // robots.txt を例外で外した頁だけが、行の番号を持つ (`047`)
+  // robots.txt を例外で外したページだけが、行の番号を持つ (`047`)
   robotsExemptionId: null,
   archiveId: ARCHIVE,
   capturedAt: new Date(CAPTURED_AT),
@@ -178,7 +178,7 @@ describe("クロールのページを読む", () => {
       depth: 1,
       state: "failed",
       skipReason: "timeout: capture exceeded its budget",
-      // 例外で外して撮りに行き、撮れなかった頁にも番号は残る
+      // 例外で外して撮りに行き、撮れなかったページにも番号は残る
       robotsExemptionId: "7",
       archiveId: null,
       capturedAt: null,
@@ -203,7 +203,7 @@ describe("クロールのページを読む", () => {
           capturedAt: CAPTURED_AT,
           bundledRev: 2,
           logCounts: { debug: 0, info: 12, warn: 1, error: 0, dropped: 0 },
-          // robots.txt を例外で外していない頁は null
+          // robots.txt を例外で外していないページは null
           robotsExemptionId: null,
           // 読み込みの後の節目のスクリーンショット (`api/stage-screenshot.ts`)
           screenshot: { stage: "after-load", bytes: 47692 },

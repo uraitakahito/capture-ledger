@@ -60,7 +60,7 @@ describe("robots.txt の例外の store", () => {
     expect(parameters.slice(1)).toEqual(["acme", "contoso"]);
   });
 
-  it("一覧は行ごとに、24 時間の内にその行で外した頁を crawl_pages から数える (047)", async () => {
+  it("一覧は行ごとに、24 時間の内にその行で外したページを crawl_pages から数える (047)", async () => {
     const { db, queries } = recordingDb([[{ id: "7", usedLast24h: 3 }, { id: "6" }]]);
     const rows = await listExemptions(db, ["acme"], NOW);
     const { sql, parameters } = queries[0]!;

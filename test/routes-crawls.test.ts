@@ -1556,7 +1556,7 @@ describe("クロール route の認可と単一実行", () => {
     await app.close();
   });
 
-  it("GET は capture-ledger が指す合本の鍵・版・頁の数・時刻と、その後に書けなかった理由を返す", async () => {
+  it("GET は capture-ledger が指す合本の鍵・版・ページの数・時刻と、その後に書けなかった理由を返す", async () => {
     const crawl = {
       id: UUID,
       seeds: [SEED],

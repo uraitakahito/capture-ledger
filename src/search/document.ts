@@ -26,7 +26,7 @@
  *
  * ## 1 アーカイブに時点ごとの行
  *
- * BrowserHive は、頁を写した時点ごとに `pages.jsonl` の行を書く（`stage`。読み込みの後が
+ * BrowserHive は、ページを写した時点ごとに `pages.jsonl` の行を書く（`stage`。読み込みの後が
  * `after-load`、capture scripts の後が `after-capture-scripts`。BrowserHive WACZ Profile 1.30.0 より前は `after-behaviors`）。行の `url` は写しの urn
  * （`urn:browserhive:snapshot:<stage>:<文書の URL>`）。題と本文はその時点で読んだ物なので、
  * 検索前と検索後は別の 1 件として載せる。

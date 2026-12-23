@@ -561,7 +561,7 @@ describe("クロール 1 本の判断を読む", () => {
       samples: [`${FIXTURES}/links/hidden`, `${FIXTURES}/exempt/a`, `${FIXTURES}/exempt/b`],
     },
   ];
-  // 例外の行で外した頁。撮れた数と、外して撮りに行き撮れなかった数を分ける
+  // 例外の行で外したページ。撮れた数と、外して撮りに行き撮れなかった数を分ける
   const robotsOverridden = [
     {
       exemptionId: "7",
@@ -606,7 +606,7 @@ describe("クロール 1 本の判断を読む", () => {
     expect(robotsSql).toContain("[1:10]");
     expect(queries[2]?.parameters).toEqual([CRAWL]);
 
-    // 例外の行で外した頁 (`047`)。行とホスト名で束ね、撮れた数と撮れなかった数を分ける。番号は字で返す
+    // 例外の行で外したページ (`047`)。行とホスト名で束ね、撮れた数と撮れなかった数を分ける。番号は字で返す
     const overriddenSql = queries[3]?.sql ?? "";
     expect(overriddenSql).toContain("robots_exemption_id is not null");
     expect(overriddenSql).toContain('robots_exemption_id::text as "exemptionId"');

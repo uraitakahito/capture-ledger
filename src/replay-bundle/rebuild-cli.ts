@@ -70,7 +70,7 @@ const rebuild = async (opts: { databaseUrl: string; crawl: string }): Promise<vo
       process.stdout.write(`入れる WACZ が無いので書かなかった (${counts})\n`);
     } else if (result.error === null) {
       process.stdout.write(
-        `合本 r${String(result.rev)} を書いた: WACZ ${String(result.members)} 本・頁 ${String(result.pages)} 行 (${counts})\n`,
+        `合本 r${String(result.rev)} を書いた: WACZ ${String(result.members)} 本・ページ ${String(result.pages)} 行 (${counts})\n`,
       );
     } else {
       process.stderr.write(`合本 r${String(result.rev)} を書けなかった: ${result.error}\n`);

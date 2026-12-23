@@ -111,7 +111,7 @@ describe("段に効く robots.txt の例外を引く", () => {
     expect(deep.queries[0]!.parameters.slice(6)).toEqual(["links", "all"]);
   });
 
-  it("行ごとに、24 時間で外した頁と、このクロールの深さ 1 から先で外した頁を crawl_pages から数える", async () => {
+  it("行ごとに、24 時間で外したページと、このクロールの深さ 1 から先で外したページを crawl_pages から数える", async () => {
     const { queries } = await draw();
     const { sql, parameters } = queries[0]!;
     expect(sql).toContain(
@@ -124,7 +124,7 @@ describe("段に効く robots.txt の例外を引く", () => {
         'where "crawl_pages"."robots_exemption_id" = "robots_exemptions"."id" ' +
         'and "crawl_pages"."crawl_id" = $2 and "crawl_pages"."depth" >= $3) as "used_links"',
     );
-    // 数える式は結末 (state) を見ない —— 外して撮りに行き、撮れなかった頁も数える
+    // 数える式は結末 (state) を見ない —— 外して撮りに行き、撮れなかったページも数える
     expect(sql).not.toContain('"state"');
     expect(parameters.slice(0, 3)).toEqual([new Date("2026-11-27T03:00:00.000Z"), CRAWL, 1]);
   });

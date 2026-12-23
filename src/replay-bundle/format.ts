@@ -3,20 +3,20 @@
  * (`search/document.ts` と同じ切り方)。I/O は `replay-bundle/inspect.ts` (WACZ を検める) と
  * `replay-bundle/write.ts` (版を払い出して書く)。
  *
- * 合本は、クロールの WACZ を全部並べた `replay.json` (replay の `?source=` に渡す物) と、その頁の行を全部並べた
+ * 合本は、クロールの WACZ を全部並べた `replay.json` (replay の `?source=` に渡す物) と、そのページの行を全部並べた
  * `pages.json` (replayweb-player が `pagesQueryUrl` に答えるために読む物) の組。形の約束は replayweb-player の
  * docs/replay-bundle.md (合本の形 v1) で、両方の repo が同じ正規化の例 (`test/vectors/canonical-url.json`) で試す。
  *
  * ## 並び
  *
  * - `resources`: **起点 (深さ 0) の WACZ を先頭に**、深さ・撮った時刻の順。決まった順にして、人が読む順と、
- *   版どうしで比べられる形にするため。replay (ReplayWeb.page 2.5.0) が頁の中で見つからない物 (favicon など) を
+ *   版どうしで比べられる形にするため。replay (ReplayWeb.page 2.5.0) がページの中で見つからない物 (favicon など) を
  *   探す 3 本は、この並びではなく WACZ の名前の順で選ばれる (replayweb-player の docs/replay-bundle.md。段 1 で確かめた)
  * - `initialPages`: `pages.json` の行を、**`/q/` の問いなしの並び (深さ → 時刻 → id)** で 25 行まで。文書の行も
  *   DOM の写しの行 (after-load・after-capture-scripts) も入れる。replay は一覧の 1 ページ目をここから作り (問い合わせの
  *   エンドポイントは検索と 2 ページ目以降だけ)、2 ページ目は `/q/` の 26 行目から読む —— 並びが `/q/` と違うと、
  *   行が抜けたり 2 度出たりする。写しの行を外すと、合本の一覧に写しが出ず、押して開く所が無い (WACZ 1 本で開いた
- *   一覧には在る)。写しの行の `isSeed` は同じ頁の文書の行と同じ (深さ 0 なら true): 起点と起点でない行が混ざると、
+ *   一覧には在る)。写しの行の `isSeed` は同じページの文書の行と同じ (深さ 0 なら true): 起点と起点でない行が混ざると、
  *   replay は既定で `isSeed` の行だけを並べるので、false にすると起点の写しが隠れる
  * - `pages.json`: 並びの約束は無い (server が自分で引けるように持つ)。ここでは `resources` の順・行の順
  *
@@ -30,7 +30,7 @@
  *
  * `indexes/index.cdxj` が空、または BrowserHive の答えの `waczStats.totalRecorded` が 0 の WACZ (`index_empty`)。
  * replay は長さ 0 の Range を求め、保管庫の 416 で JSON を読み直し続ける。`resources` にも `pages.json` にも入れず、
- * 数を `replayBundle.skipped` に、名前と sha256 を `replayBundle.skippedResources` に残す。capture-ledger の頁の表
+ * 数を `replayBundle.skipped` に、名前と sha256 を `replayBundle.skippedResources` に残す。capture-ledger のページの表
  * (`crawl_pages`) には残る。
  *
  * ## 署名が覆うのは replay.json のバイト列 (CAPTURE-61)
@@ -60,7 +60,7 @@ export const INITIAL_PAGES = 25;
 
 /**
  * 正規化。WHATWG の URL として読み、http(s) でなければ null、fragment を外して直列化した物。
- * **capture-ledger の `parseHttpUrl` (`crawl/scope.ts`) そのもの** —— クロールが重複を落とす形と、合本が頁を引く形を
+ * **capture-ledger の `parseHttpUrl` (`crawl/scope.ts`) そのもの** —— クロールが重複を落とす形と、合本がページを引く形を
  * 1 つにする。replayweb-player も同じ例で試す (`test/vectors/canonical-url.json`)。
  */
 export const canonicalUrl = (raw: string): string | null => parseHttpUrl(raw)?.normalized ?? null;
@@ -101,7 +101,7 @@ export interface InspectedPageRow extends ArchivePageRow {
 const textOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
 /**
- * `pages.jsonl` の頁の行 (`search/document.ts` の `parsePagesJsonl` が読んだ物) を、`archive_pages` の行にする。
+ * `pages.jsonl` のページの行 (`search/document.ts` の `parsePagesJsonl` が読んだ物) を、`archive_pages` の行にする。
  * `id`・`url`・`ts`・`title`・`stage` は行のまま (無ければ null)。`keys` は文書の行 (`stage` の無い行) だけ。
  */
 export const archivePageRows = (
@@ -132,11 +132,11 @@ export interface BundleArchive {
   waczSha256: string;
   indexEmpty: boolean;
   capturedAt: Date;
-  /** その取り込みの頁の深さ (`crawl_pages.depth`)。引けなければ null (並びの最後)。 */
+  /** その取り込みのページの深さ (`crawl_pages.depth`)。引けなければ null (並びの最後)。 */
   depth: number | null;
 }
 
-/** 合本に組む前の、頁の行 1 つ。 */
+/** 合本に組む前の、ページの行 1 つ。 */
 export interface BundlePage extends ArchivePageRow {
   archiveId: string;
 }
@@ -291,7 +291,7 @@ export interface ComposeInput {
 }
 
 /**
- * 合本を組む。`archives` はクロールの検めたアーカイブ全部 (記録が 0 の物も)、`pages` はその頁の行。
+ * 合本を組む。`archives` はクロールの検めたアーカイブ全部 (記録が 0 の物も)、`pages` はそのページの行。
  * 並びは問わない (ここで並べる)。
  */
 export const composeReplayBundle = (input: ComposeInput): ReplayBundle => {

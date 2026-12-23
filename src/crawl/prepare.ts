@@ -81,7 +81,7 @@ export interface CrawlBody {
    */
   userAgent?: string;
   /**
-   * 頁の JS が受け取った乱数を BrowserHive に記録させ、BrowserHive WACZ の `random/values.jsonl` に残すか。省けば false。
+   * ページの JS が受け取った乱数を BrowserHive に記録させ、BrowserHive WACZ の `random/values.jsonl` に残すか。省けば false。
    * BrowserHive は WACZ の無い要求で true を断るので、配備の形式 (`config/capture-formats.ts`) に `wacz` が無ければ
    * ここで断る —— 通すと、行が立ってから全部の取り込みが 400 で落ちる。
    */
@@ -270,7 +270,7 @@ export interface PreparedCrawl {
   declaredSecrets: DeclaredSecret[];
   /** 打った字のまま (指定なしは `""`)。 */
   userAgent: string;
-  /** 頁の JS が受け取った乱数を記録するか (省いた頼みは false)。 */
+  /** ページの JS が受け取った乱数を記録するか (省いた頼みは false)。 */
   recordRandom: boolean;
 }
 
@@ -471,7 +471,7 @@ export const prepareCrawl = async (
     return refused(400, { error: "duplicate script ids", ids: resolved.ids });
   }
 
-  // **名指しで入れたサイト用の capture scripts は、起点のどれかがそのサイトにあること。** 通すと、どの頁でも
+  // **名指しで入れたサイト用の capture scripts は、起点のどれかがそのサイトにあること。** 通すと、どのページでも
   // 冒頭の見分けで何もせずに終わる capture scripts を、走らせたと記録することになる。外す (名指さない) のは自由
   const offsite = offsiteScripts(resolved.scripts, seedHosts);
   if (offsite.length > 0) {

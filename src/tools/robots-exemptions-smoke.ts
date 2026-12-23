@@ -313,7 +313,7 @@ try {
     JSON.stringify(eligibilities.rows),
   );
 
-  // ── `047`: 外した頁と、枚数 ─────────────────────────────
+  // ── `047`: 外したページと、枚数 ─────────────────────────
   const counted = await createExemption(
     db,
     exemption({ host: "count.test", scope: "links", dailyLimit: 5, linkLimit: 2 }),
@@ -333,7 +333,7 @@ try {
       insert into crawl_pages (crawl_id, url, depth, host, state, finished_at, robots_exemption_id)
       values (${crawlId}, ${`https://count.test${path}`}, ${depth}, 'count.test', 'captured', ${finishedAt},
         ${exemptionId})`.execute(db);
-  // クロール A: 起点 (1 時間前)・リンク (1 時間前)・リンク (25 時間前)。クロール B: リンク (2 時間前)。外していない頁が 1 枚
+  // クロール A: 起点 (1 時間前)・リンク (1 時間前)・リンク (25 時間前)。クロール B: リンク (2 時間前)。外していないページが 1 枚
   await insertPage(crawlA, "/", 0, hoursAgo(1), countedId);
   await insertPage(crawlA, "/a", 1, hoursAgo(1), countedId);
   await insertPage(crawlA, "/old", 1, hoursAgo(25), countedId);
@@ -344,7 +344,7 @@ try {
     exemptionsForLevel(db, { crawlId, orgId: org, eligibility: "human", depth, hosts, now });
   const atSeeds = await draw(crawlA, 0);
   check(
-    "深さ 0 の残りは、24 時間の上限から 24 時間の内に外した頁を引いた数 (5 − 3)",
+    "深さ 0 の残りは、24 時間の上限から 24 時間の内に外したページを引いた数 (5 − 3)",
     atSeeds.length === 1 &&
       atSeeds[0]?.id === countedId &&
       // 型まで見る (flow は、数の型でない remaining・字でない id の行を黙って当てない)
@@ -355,7 +355,7 @@ try {
   );
   const atLinksA = await draw(crawlA, 1);
   check(
-    "深さ 1 の残りは、このクロールのリンクの上限とも比べる (24 時間より前の頁も数える。2 − 2 = 0)",
+    "深さ 1 の残りは、このクロールのリンクの上限とも比べる (24 時間より前のページも数える。2 − 2 = 0)",
     atLinksA[0]?.remaining === 0,
     JSON.stringify(atLinksA),
   );
@@ -386,13 +386,13 @@ try {
   const insertRefused = await refusedByCheck(
     insertPage(crawlA, "/ghost", 1, hoursAgo(1), "999999999999999999"),
   );
-  check("参照: 無い行の番号は、頁に書けない", insertRefused === "23503", insertRefused);
+  check("参照: 無い行の番号は、ページに書けない", insertRefused === "23503", insertRefused);
   const deleteRefused = await refusedByCheck(
     sql`delete from robots_exemptions where id = ${countedId}`.execute(db),
   );
-  check("参照: 頁が指す行は、消せない", deleteRefused === "23503", deleteRefused);
+  check("参照: ページが指す行は、消せない", deleteRefused === "23503", deleteRefused);
 } finally {
-  // 自分の組織の物だけを消す。頁 (クロールと一緒に消える) が行を指すので、クロールが先
+  // 自分の組織の物だけを消す。ページ (クロールと一緒に消える) が行を指すので、クロールが先
   await sql`delete from crawls where org_id = ${org}`.execute(db);
   await sql`delete from robots_exemptions where org_id in (${org}, ${`${org}-b`})`.execute(db);
   await db.destroy();

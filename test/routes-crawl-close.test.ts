@@ -288,7 +288,7 @@ describe("nothingCapturedError", () => {
     );
   });
 
-  it("例外の行の上限で見送った頁だけのクロールも、理由の字のまま読める", () => {
+  it("例外の行の上限で見送ったページだけのクロールも、理由の字のまま読める", () => {
     expect(
       nothingCapturedError([
         { status: "skipped", skipReason: "robots-exemption-limit" },

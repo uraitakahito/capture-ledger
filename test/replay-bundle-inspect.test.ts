@@ -126,7 +126,7 @@ const inspect = async (
   } = {},
 ) => {
   // 立てる UPDATE が当たったか (先に検めた者が居なければ 1 行返る)。絵の印の UPDATE は、並べた順でなく SQL で答える
-  // (頁の行の INSERT が並べた答えを 1 つ取るので、順に頼ると印の UPDATE が当たらず、試験が空振りする)
+  // (ページの行の INSERT が並べた答えを 1 つ取るので、順に頼ると印の UPDATE が当たらず、試験が空振りする)
   const { db, queries } = recordingDb([opts.claimed === false ? [] : [{ id: ARCHIVE }]], {
     answer: (sql) =>
       sql.includes('"screenshots_recorded_at" = $1')
@@ -144,7 +144,7 @@ const inspect = async (
 };
 
 describe("WACZ のバイト列を検める", () => {
-  it("sha256 と大きさはファイル全体から数え、頁の行は先頭の format の行を除く", async () => {
+  it("sha256 と大きさはファイル全体から数え、ページの行は先頭の format の行を除く", async () => {
     const zip = wacz();
     const facts = await readWaczFacts(zip);
     expect(facts.sha256).toBe(createHash("sha256").update(zip).digest("hex"));
@@ -167,7 +167,7 @@ describe("WACZ のバイト列を検める", () => {
 });
 
 describe("アーカイブ 1 本を検めて書く", () => {
-  it("6 つの列と頁の行を 1 つのトランザクションで書き、文書の行の keys に document.url を足す", async () => {
+  it("6 つの列とページの行を 1 つのトランザクションで書き、文書の行の keys に document.url を足す", async () => {
     const zip = wacz();
     const { queries, read } = await inspect({
       [`browserhive/${WACZ_KEY}`]: zip,
@@ -273,7 +273,7 @@ describe("アーカイブ 1 本を検めて書く", () => {
     expect(queries).toEqual([]);
   });
 
-  it("先に検めた者が居れば（立てる UPDATE が当たらなければ）、頁の行を入れない", async () => {
+  it("先に検めた者が居れば（立てる UPDATE が当たらなければ）、ページの行を入れない", async () => {
     const { queries } = await inspect(
       { [`browserhive/${WACZ_KEY}`]: wacz(), [`browserhive/${MANIFEST_KEY}`]: manifest() },
       { claimed: false },

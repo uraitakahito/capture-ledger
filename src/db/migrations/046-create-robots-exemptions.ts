@@ -7,7 +7,7 @@
  *
  * ## 行は消さない
  *
- * 取り消しは `revoked_at`・`revoked_by` を立てる。頁の記録と WACZ の申告が行の番号 (`id`) を指すので、行は残す。
+ * 取り消しは `revoked_at`・`revoked_by` を立てる。ページの記録と WACZ の申告が行の番号 (`id`) を指すので、行は残す。
  * 延ばす時は新しい行を足す。
  *
  * ## 「効いている行は 1 つ」を index で書かない
@@ -26,7 +26,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
   await db.schema
     .createTable("robots_exemptions")
     // #region robots-exemptions-columns
-    // 連番。頁の記録と WACZ の申告が指す。
+    // 連番。ページの記録と WACZ の申告が指す。
     .addColumn("id", "bigserial", (col) => col.primaryKey())
     .addColumn("org_id", "text", (col) => col.notNull())
     // `url.host` の形 (小文字・punycode・既定でないポートは残る)。`crawl_pages.host` と同じ語彙。

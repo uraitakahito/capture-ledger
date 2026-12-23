@@ -119,10 +119,10 @@ describe("readManifest", () => {
   });
 
   /**
-   * v18 は、要求した頁を deny が止めた取り込みを success で返す。成果物は 1 つも無く、
+   * v18 は、要求したページを deny が止めた取り込みを success で返す。成果物は 1 つも無く、
    * httpStatusCode も無い。document は止めた URL と withheld: "deny" を名乗る。
    */
-  it("v18 の manifest（要求した頁を deny が止め、成果物が無い）を読む", () => {
+  it("v18 の manifest（要求したページを deny が止め、成果物が無い）を読む", () => {
     const report = readManifest({
       taskId: "01J8Z1",
       url: "https://site.test/private",
@@ -151,7 +151,7 @@ describe("readManifest", () => {
     expect(report.errorDetails?.type).toBe("policy");
   });
 
-  /** v28 は、主の頁の renderer が落ちた取り込みを renderer_crashed で失敗にし、落ち方を rendererStatus で言う。 */
+  /** v28 は、主のページの renderer が落ちた取り込みを renderer_crashed で失敗にし、落ち方を rendererStatus で言う。 */
   it("v28 の manifest（errorDetails.type が renderer_crashed）を読む", () => {
     const report = readManifest({
       ...v12Manifest,
