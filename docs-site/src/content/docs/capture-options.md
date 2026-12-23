@@ -60,8 +60,8 @@ in the bucket.
 ## Signing fails the capture rather than dropping the signature
 
 `CAPTURE_LEDGER_CAPTURE_SIGNING=1` requires `wacz` in the format list, and capture-ledger refuses
-to start on the combination rather than letting the server answer
-`INVALID_ARGUMENT` later.
+to start on the combination rather than letting BrowserHive answer
+with a 400 later.
 
 **If the server cannot obtain a signature, the capture fails.** BrowserHive
 throws before it writes the zip, so an unsigned archive is never produced in
@@ -128,9 +128,10 @@ pin, reported as `compiledWith.hostTypes`. A directory without the file is impor
 types, and `import` says so.
 
 `sha256` is a **generated column**: Postgres computes it from `source` and the
-column cannot be written by hand. BrowserHive checks the two against each other
-and rejects a mismatch with `INVALID_ARGUMENT`, so that check can never be
-answering for capture-ledger's own arithmetic.
+column cannot be written by hand. ts-compile-service checks the two against each other
+and refuses a mismatch with a 409, so that check can never be
+answering for capture-ledger's own arithmetic. What reaches BrowserHive is the compiled JavaScript and
+its SHA-256; BrowserHive checks those two as well, and refuses a mismatch with a 400.
 
 `phase` says which of BrowserHive's two injection points to use. `behavior` runs
 after load, in the main frame, once; through the receptacle it can write lines to the
@@ -252,13 +253,13 @@ Before the first report both are `null`.
 
 The registered capture scripts' sources can be read over HTTP by whoever may start a crawl:
 
-| Route                                            | Answers                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/capture-scripts`                       | One row per id, site capture scripts and non-default capture scripts included: the version that runs by default (the newest enabled one), or else the newest version with `enabled: false`. `id`, `version`, `phase`, `sha256`, `sites`, `archive`, `enabled`. A crawl with no `scripts` runs the `enabled` ones without `sites` and those on its seeds' hosts. Rows come in the default run order: catalog order, then anything not in the catalog by `id` |
-| `GET /api/capture-scripts/:id/versions`          | Every version of one id, newest first: `version`, `phase`, `sha256`, `sites`, `archive`, `enabled`, `bytes`, `createdAt`. No source                                                                                                                                                                                                                                                                                                                         |
-| `GET /api/capture-scripts/:id/versions/:version` | One version whole: the above plus `id`, `source` and `options`. Disabled versions too, since a past crawl may have run them                                                                                                                                                                                                                                                                                                                                 |
-| `GET /api/host-types`                            | The newest receptacle types `import` copied: `version`, `sha256`, `createdAt`, `source`, `bytes`                                                                                                                                                                                                                                                                                                                                                            |
-| `POST /api/capture-scripts/check`                | The variable declarations and errors of a capture script still being written: `params`, `diagnostics` ([per-crawl values](#per-crawl-values)). Absent where no ts-compile-service address is set                                                                                                                                                                                                                                                            |
+| Route                                            | Answers                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/capture-scripts`                       | One row per id, site capture scripts and non-default capture scripts included: the version that runs by default (the newest enabled one), or else the newest version with `enabled: false`. `id`, `version`, `phase`, `sha256`, `sites`, `params`, `archive`, `enabled`. A crawl with no `scripts` runs the `enabled` ones without `sites` and those on its seeds' hosts. Rows come in the default run order: catalog order, then anything not in the catalog by `id` |
+| `GET /api/capture-scripts/:id/versions`          | Every version of one id, newest first: `version`, `phase`, `sha256`, `sites`, `params`, `archive`, `enabled`, `bytes`, `createdAt`. No source                                                                                                                                                                                                                                                                                                                         |
+| `GET /api/capture-scripts/:id/versions/:version` | One version whole: the above plus `id`, `source` and `options`. Disabled versions too, since a past crawl may have run them                                                                                                                                                                                                                                                                                                                                           |
+| `GET /api/host-types`                            | The newest receptacle types `import` copied: `version`, `sha256`, `createdAt`, `source`, `bytes`                                                                                                                                                                                                                                                                                                                                                                      |
+| `POST /api/capture-scripts/check`                | The variable declarations and errors of a capture script still being written: `params`, `diagnostics` ([per-crawl values](#per-crawl-values)). Absent where no ts-compile-service address is set                                                                                                                                                                                                                                                                      |
 
 All of them ask the crawl route's question (`can_submit` on one of the caller's organizations). No
 identity is a 401. Without the permission, each route answers as if nothing were there: the list that
@@ -341,7 +342,7 @@ These are refused with a 400 before the crawl starts:
 - The same source asked for both hidden and not hidden (`the same source is both hidden and not hidden`). The line of the one
   not hidden would hold the code.
 
-#### Keeping what ran
+#### Keeping what was placed in the page
 
 The digest is made from the JavaScript placed in the page and a random value (64 hexadecimal characters) that differs per crawl and
 per capture script. The same code gives a different digest each time, so neither comparing archives nor trying candidate code
@@ -382,7 +383,8 @@ disclosed what, and when, is kept in
 [`hidden_script_disclosures`](/capture-ledger/databases/hidden-script-sources/#the-record-of-disclosures). `--by` is taken at
 its word.
 
-**It can be shown only for as long as the ledger's database survives.** Only the database keeps both the JavaScript and the random values (Windmill's run records expire).
+**It can be shown only for as long as the ledger's database survives.** Only the database keeps both the JavaScript and the random values. Windmill's run
+records hold them too, but how long they stay is a Windmill setting, so do not rely on them.
 Backing up the database is the operator's responsibility. The ledger keeps both without a time limit and does not delete
 them.
 
