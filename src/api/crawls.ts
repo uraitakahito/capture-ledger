@@ -297,9 +297,9 @@ interface PageReport {
   /** `.links.json` の置き場所 (`s3://bucket/key`)。中身を読むのはこちら。 */
   linksLocation?: string;
   /**
-   * robots.txt が断っていて、例外の行で外した頁の、行の番号 (`robots_exemptions.id`)。flow は、外した頁にだけ付ける
-   * (capture-scheduler の `report_level`)。外して撮りに行き、撮れなかった頁 (`failed`) にも付く —— 相手に要求は
-   * 届いている。見送った頁 (`skipped`) には付かない。
+   * robots.txt が断っていて、例外の行で外したページの、行の番号 (`robots_exemptions.id`)。flow は、外したページにだけ付ける
+   * (capture-scheduler の `report_level`)。外して撮りに行き、撮れなかったページ (`failed`) にも付く —— 相手に要求は
+   * 届いている。見送ったページ (`skipped`) には付かない。
    */
   robotsExemptionId?: string;
   /**
@@ -395,8 +395,8 @@ interface PageRow {
 /**
  * ページ 1 つの答えの形。`state` は行のまま (読み手は字として出すだけ)、`reason` は `skip_reason` ——
  * 取らなかった理由も、取れなかった理由も入る。`logCounts` の null は「この行の取り込みの `.result.json` から
- * 数を読んでいない」(`025`)。`robotsExemptionId` は、robots.txt が断っていて例外の行で外した頁の、行の番号
- * (`047`。外していない頁は null)。
+ * 数を読んでいない」(`025`)。`robotsExemptionId` は、robots.txt が断っていて例外の行で外したページの、行の番号
+ * (`047`。外していないページは null)。
  *
  * `capturedAt` と `bundledRev` は WACZ の物 (無ければ null)。`bundledRev` はその WACZ が最初に入った合本の版で、
  * `bundledRev ≤ replayBundle.rev` なら、そのページは capture-ledger が指す合本の中で開ける (workbench が replay の
@@ -1360,7 +1360,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
          order by 1`.execute(db);
 
       // robots.txt が断ったが、例外の行で外したページ (`crawl_pages.robots_exemption_id`・`047`)。行とホスト名で束ねる。
-      // **撮れた数 (`pages`) と、外して撮りに行き撮れなかった数 (`failed`) を分ける** —— flow は、撮れなかった頁にも
+      // **撮れた数 (`pages`) と、外して撮りに行き撮れなかった数 (`failed`) を分ける** —— flow は、撮れなかったページにも
       // 番号を付けて報告する (相手に要求は届いている)。行の枚数の上限は両方を数える (`exemptions/dispatch.ts`) ので、
       // 上限と比べる数は `pages + failed`。例は両方から、入った順に。
       // 番号は bigint なので字に倒す (node-pg が返す形と、段の報告の `robotsExemptionId` と同じ)
@@ -1758,7 +1758,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       // (読む間、行の錠と接続を持たない)。保管庫を読まない「ページを閉じる」と「帰属を書く」だけは 1 つにする (下の 1・2)
       const token = randomUUID();
       /**
-       * 報告中の期限を延ばす。保管庫を読む段 (manifest・リンク) の後に呼ぶ —— 頁の多い段の処理が 2 分を超えても、
+       * 報告中の期限を延ばす。保管庫を読む段 (manifest・リンク) の後に呼ぶ —— ページの多い段の処理が 2 分を超えても、
        * 生きている試みの期限は切れない。取り直されていたら何もしない (終わりの commit が 409 で断る)
        */
       const renewLease = async (): Promise<void> => {
@@ -1813,11 +1813,11 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         // ── 例外の行の番号は、このクロールの組織の行だけ ─────────────────
         // flow が付けるのは、段の引数 (`robots_exemptions`) で渡した行の番号だけのはずで、渡すのはクロールの組織の
         // 行だけ (`exemptions/dispatch.ts`)。**違う番号は 400 で断り、何も書かない** (下の 0 の JS の hash と同じ扱い) ——
-        // 黙って落として頁だけを記録すると、robots.txt を外して撮った頁が外した記録を持たずに残り、行の枚数の上限
+        // 黙って落としてページだけを記録すると、robots.txt を外して撮ったページが外した記録を持たずに残り、行の枚数の上限
         // (この列で数える) も数え損なう。無い番号を書きに行けば参照の違反で 500 になり、訳が読めない。
         // **この段に渡した行かまでは見ない** (見るのは組織だけ)。同じ組織の、この段に渡していない行の番号は通る ——
         // 起きるのは flow の誤りの時だけで、害は記録と枚数の数え違いに限られる。
-        // 欄を持つ頁が無い報告 (ほとんどの段) は、ここで何も引かない。
+        // 欄を持つページが無い報告 (ほとんどの段) は、ここで何も引かない。
         const reportedExemptions = [...new Set(results.flatMap((r) => r.robotsExemptionId ?? []))];
         if (reportedExemptions.length > 0) {
           const known = await db
@@ -1902,7 +1902,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                 correlationId: page.correlationId ?? null,
                 submittedAt: page.submittedAt ?? null,
                 finishedAt: page.finishedAt ?? null,
-                // 外した頁にだけ (`047`)。欄の無い頁では列に触らない —— 例外を使わない段の SQL は今までと同じ
+                // 外したページにだけ (`047`)。欄の無いページでは列に触らない —— 例外を使わない段の SQL は今までと同じ
                 ...(page.robotsExemptionId !== undefined && {
                   robotsExemptionId: page.robotsExemptionId,
                 }),
@@ -2231,7 +2231,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           // **締めるのは走行中の行だけ** (CAPTURE-61)。条件は行の更新の中で見る。
           //
           // **辿るよう頼んだのに 1 本もリンクが無ければ `no_links`** (CAPTURE-245)。深さ 1 以上で、規則が通した
-          // リンクがこの段までの延べで 0 本のとき (合計は段の行の和)。`completed` (全部辿った) と言うと、frameset の頁の
+          // リンクがこの段までの延べで 0 本のとき (合計は段の行の和)。`completed` (全部辿った) と言うと、frameset のページの
           // ように 1 ページで黙って終わったクロールが緑に見える。深さ 0 は辿らないと頼んだので、0 本でも `completed`。
           const noLinks = crawl.maxDepth > 0 && totals.pagesDiscovered === 0;
           const reason =

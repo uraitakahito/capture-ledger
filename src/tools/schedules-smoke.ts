@@ -242,7 +242,11 @@ try {
   // ── 直近の回 ───────────────────────────────────────────
   const runs = await store.recentRuns(due.id);
   check("回を読める", runs.length === 1 && runs[0]?.crawlId === crawlId, JSON.stringify(runs));
-  check("頁の失敗の数は数で返る", runs[0]?.pagesFailed === 0, JSON.stringify(runs[0]?.pagesFailed));
+  check(
+    "ページの失敗の数は数で返る",
+    runs[0]?.pagesFailed === 0,
+    JSON.stringify(runs[0]?.pagesFailed),
+  );
   const failedPage = await db
     .selectFrom("crawlPages")
     .select("id")
@@ -256,7 +260,7 @@ try {
       .execute();
   }
   const runsAfter = await store.recentRuns(due.id);
-  check("頁の失敗を数える", runsAfter[0]?.pagesFailed === 1, String(runsAfter[0]?.pagesFailed));
+  check("ページの失敗を数える", runsAfter[0]?.pagesFailed === 1, String(runsAfter[0]?.pagesFailed));
 
   await closeCrawl(crawlId);
 

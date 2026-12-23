@@ -1,8 +1,8 @@
 /**
  * 027-replay-bundles
  *
- * **合本** (クロールの WACZ を全部並べた `replay.json` と、その頁の行を全部並べた `pages.json` の組) を、段ごとに
- * 保管庫へ書くための列と表。replay はそれを 1 つのアーカイブとして開き、どの WACZ の頁へもリンクで行ける。
+ * **合本** (クロールの WACZ を全部並べた `replay.json` と、そのページの行を全部並べた `pages.json` の組) を、段ごとに
+ * 保管庫へ書くための列と表。replay はそれを 1 つのアーカイブとして開き、どの WACZ のページへもリンクで行ける。
  * 書くのは `POST /api/crawls/:id/replay-bundle` (`api/replay-bundle.ts`) と `pnpm run replay-bundle:rebuild`。
  *
  * ## archives: どのクロールの取り込みか・検めた結果
@@ -15,19 +15,19 @@
  *   `resources[].hash` に載せる。`index_empty` は `indexes/index.cdxj` が空 (または無い)、あるいは BrowserHive の答えの
  *   `waczStats.totalRecorded` が 0 —— **記録が 0 の WACZ** で、合本から外す (replay は長さ 0 の Range を求め、保管庫の
  *   416 で JSON を読み直し続ける)。`inspected_at` が NULL の行が「まだ検めていない」。
- * - `replay_bundle_rev` —— その WACZ が最初に入った合本の版。頁が、capture-ledger の指す合本に入っているかを言うため
+ * - `replay_bundle_rev` —— その WACZ が最初に入った合本の版。ページが、capture-ledger の指す合本に入っているかを言うため
  *   (`版 ≤ crawls.replay_bundle_rev`)。
  *
  * 検めた行は 3 つの値を必ず持つ (CHECK)。検めるのは 1 つの UPDATE で 4 つを一緒に書く (`replay-bundle/inspect.ts`)。
  *
- * ## archive_pages: WACZ の頁の行
+ * ## archive_pages: WACZ のページの行
  *
  * `pages/pages.jsonl` の 1 行 (先頭の `{"format":…}` の行は除く) が 1 行。合本の `pages.json` はここから組む ——
  * 段ごとに全部の WACZ を読み直さないため。`id`・`url`・`ts`・`title`・`stage` は行のまま (無ければ NULL)。
  * `keys` は文書の行 (`stage` の無い行) だけが持ち、頼んだ URL と BrowserHive の答えの `document.url`
  * (リダイレクトの後) を正規化した物 (`crawl/scope.ts` の `parseHttpUrl` と同じ)。写しの行は空。
  *
- * **主キーは (archive_id, ordinal)。** `ordinal` は pages.jsonl の中の何番目の頁の行か (0 から)。行の `id` は
+ * **主キーは (archive_id, ordinal)。** `ordinal` は pages.jsonl の中の何番目のページの行か (0 から)。行の `id` は
  * BrowserHive が WACZ の中で一意に振るが、BrowserHive WACZ でない WACZ では欠けうるので、鍵にしない —— 一意の制約にすると、
  * 重複した 1 本のために検めが落ち続ける。WACZ は書き換わらないので、何番目かは変わらない。
  *
@@ -79,7 +79,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
     .addColumn("archive_id", "uuid", (col) =>
       col.notNull().references("archives.id").onDelete("cascade"),
     )
-    // pages.jsonl の中の何番目の頁の行か (0 から。先頭の format の行は数えない)
+    // pages.jsonl の中の何番目のページの行か (0 から。先頭の format の行は数えない)
     .addColumn("ordinal", "integer", (col) => col.notNull())
     // 行の `id`。BrowserHive は文書の行に taskId、写しの行に `<taskId>-<stage>` を振る
     .addColumn("page_id", "text")

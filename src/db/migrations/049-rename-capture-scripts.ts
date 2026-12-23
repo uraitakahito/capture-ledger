@@ -1,8 +1,8 @@
 /**
  * 049-rename-capture-scripts
  *
- * 取り込みを頼む側が付けて BrowserHive が頁の中で走らせる物の名を、capture scripts に揃える (CAPTURE-506)。
- * 「scripts」だけでは、頁自身の JavaScript と紛れる。
+ * 取り込みを頼む側が付けて BrowserHive がページの中で走らせる物の名を、capture scripts に揃える (CAPTURE-506)。
+ * 「scripts」だけでは、ページ自身の JavaScript と紛れる。
  *
  * ## 表と列の名
  *

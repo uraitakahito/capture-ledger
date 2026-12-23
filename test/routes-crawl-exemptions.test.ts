@@ -364,7 +364,7 @@ describe("段の報告の robotsExemptionId", () => {
     'update "crawl_pages" set "state" = $1, "skip_reason" = $2, "task_id" = $3, "correlation_id" = $4, ' +
     '"submitted_at" = $5, "finished_at" = $6 where "crawl_id" = $7 and "url" = $8 returning "id"';
 
-  it("外した頁の行に、行の番号を書く。撮れなかった頁（failed）にも書く", async () => {
+  it("外したページの行に、行の番号を書く。撮れなかったページ（failed）にも書く", async () => {
     const db = recordingDb(
       [[crawlRow({ maxDepth: 0 })]],
       withExemptions({}, { known: [{ id: "7" }] }),
@@ -409,7 +409,7 @@ describe("段の報告の robotsExemptionId", () => {
     expect(queries.some((query) => query.sql.includes("robots_exemption"))).toBe(false);
   });
 
-  it("外した頁と外していない頁が混ざれば、列に触るのは外した頁だけ", async () => {
+  it("外したページと外していないページが混ざれば、列に触るのは外したページだけ", async () => {
     const db = recordingDb(
       [[crawlRow({ maxDepth: 0 })]],
       withExemptions({}, { known: [{ id: "7" }] }),
@@ -425,7 +425,7 @@ describe("段の報告の robotsExemptionId", () => {
     expect(leaf?.sql).toBe(OLD_SQL);
   });
 
-  it("上限で見送った頁（robots-exemption-limit）は、理由の字のまま閉じ、番号は持たない", async () => {
+  it("上限で見送ったページ（robots-exemption-limit）は、理由の字のまま閉じ、番号は持たない", async () => {
     const db = recordingDb([[crawlRow({ maxDepth: 0 })]], withExemptions({}, {}));
     const { app, queries } = await build({ db });
     const res = await reportTo(app, [

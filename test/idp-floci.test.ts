@@ -233,7 +233,7 @@ describe.skipIf(ENDPOINT === undefined)(
 
 /**
  * workbench の client の、サインアウトの後の戻り先 (t-6nje)。workbench は「サインアウト」で IdP の logout のエンドポイントへ回す ——
- * 戻り先 (`LogoutURLs`) が client に無いと、IdP は 400 で断り、人が IdP の誤りの頁で止まる。前の bootstrap が作った
+ * 戻り先 (`LogoutURLs`) が client に無いと、IdP は 400 で断り、人が IdP の誤りのページで止まる。前の bootstrap が作った
  * client (戻り先が無い) に `idp:bootstrap` が足せること、足しても client の ID が変わらないこと、Floci の logout のエンドポイントの
  * 形 (登録した物と 1 字でも違えば断る) を、ここで留める。
  *

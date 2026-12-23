@@ -63,7 +63,7 @@ describe("正規化（合本の形 v1 の例）", () => {
   });
 });
 
-describe("頁の行の keys", () => {
+describe("ページの行の keys", () => {
   it("頼んだ URL と document.url を正規化し、重複は 1 つに", () => {
     expect(pageKeys("http://site.test/a#x", "http://site.test/b")).toEqual([
       "http://site.test/a",
@@ -197,7 +197,7 @@ const pagesOf = (archiveId: string, url: string, ts: string): BundlePage[] => [
 ];
 
 const input = (over: Partial<ComposeInput> = {}): ComposeInput => {
-  // 深さ 1 の頁を先に、起点 (深さ 0) を後に撮った (時刻も後) と言う並び。起点が先頭に来るのは並べたから
+  // 深さ 1 のページを先に、起点 (深さ 0) を後に撮った (時刻も後) と言う並び。起点が先頭に来るのは並べたから
   const archives = [
     archive("b", 1, "2026-11-05T01:00:01.000Z"),
     archive("a", 0, "2026-11-05T01:00:09.000Z"),
@@ -409,7 +409,7 @@ describe("合本を組む", () => {
     ).toEqual([[], [], []]);
   });
 
-  it("深さ 1 の頁の写しは isSeed が false、起点の写しは true", () => {
+  it("深さ 1 のページの写しは isSeed が false、起点の写しは true", () => {
     const bundle = composeReplayBundle(input());
     const seedOf = (id: string) =>
       bundle.replayJson.initialPages.find((page) => page.id === id)?.isSeed;
@@ -418,12 +418,12 @@ describe("合本を組む", () => {
     expect(seedOf("c-after-load")).toBe(false);
   });
 
-  it("写しの無い頁（写しの無い WACZ・記録が 0 で外した WACZ）では行が増えない", () => {
+  it("写しの無いページ（写しの無い WACZ・記録が 0 で外した WACZ）では行が増えない", () => {
     const bundle = composeReplayBundle(
       input({
         archives: [
           archive("s", 0, "2026-11-05T01:00:00.000Z"),
-          // 写しを撮らずに終わった頁: 文書の行だけ
+          // 写しを撮らずに終わったページ: 文書の行だけ
           archive("d", 1, "2026-11-05T01:00:01.000Z"),
           // 記録が 0 の WACZ の行は、写しも文書も入らない
           archive("e", 1, "2026-11-05T01:00:02.000Z", { indexEmpty: true }),
@@ -459,7 +459,7 @@ describe("合本を組む", () => {
     expect(bundle.replayJson.totalPages).toBe(3);
   });
 
-  it(`initialPages は ${String(INITIAL_PAGES)} 行まで（頁の総数は totalPages）`, () => {
+  it(`initialPages は ${String(INITIAL_PAGES)} 行まで（ページの総数は totalPages）`, () => {
     const many = Array.from({ length: 30 }, (_, i) =>
       archive(
         `p${String(i).padStart(2, "0")}`,
@@ -620,7 +620,7 @@ describe("署名が覆う物", () => {
     expect(bundle.digestKey).toBe(`org/acme/crawls/${CRAWL}/r3/replay-digest.json`);
   });
 
-  it("pagesHash は pages.json のバイト列の sha256 で、頁の行が 1 つ変われば変わる", () => {
+  it("pagesHash は pages.json のバイト列の sha256 で、ページの行が 1 つ変われば変わる", () => {
     const bundle = composeReplayBundle(input());
     expect(bundle.replayJson.replayBundle.pagesHash).toBe(sha256(bundle.pagesBytes));
     const base = input();

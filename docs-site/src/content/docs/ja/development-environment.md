@@ -470,7 +470,7 @@ route が機械の主体を 403 で断ります（登録と取り消しは、aut
 capture-workbench の app client には、AWS の側で、戻り先（許可するコールバック URL）`http://127.0.0.1:<WORKBENCH_PORT>/callback`
 と、サインアウトの後の戻り先（許可するサインアウト URL）`http://127.0.0.1:<WORKBENCH_PORT>/login` を登録します
 （手元の `idp:bootstrap` と同じ形）。capture-workbench は、v0.62.0 より後の版から、「サインアウト」で IdP の logout のエンドポイントへ回し、IdP は登録した物と 1 字でも違う
-戻り先を断るので、**サインアウト URL が無いと、サインアウトが IdP の誤りの頁で止まります**。
+戻り先を断るので、**サインアウト URL が無いと、サインアウトが IdP の誤りのページで止まります**。
 
 AI の担当の app client は、AWS の側で次のとおりに作ります（手元の `idp:bootstrap` と同じ形）。
 
@@ -563,7 +563,7 @@ curl -s http://127.0.0.1:18085/__request-counts
 ページは、取りに行かなかったのか、取りに行って捨てたのか、記録からは区別できない。
 
 web-fixtures は `.upstream/browserhive` 経由ではなく `.upstream/web-fixtures` に**直接** vendor して
-いる。2 つの pin は別々の都合で動く —— capture-ledger の試験が要る頁（`/links/*` など）が BrowserHive の pin に入るとは
+いる。2 つの pin は別々の都合で動く —— capture-ledger の試験が要るページ（`/links/*` など）が BrowserHive の pin に入るとは
 限らず、経由すると BrowserHive の版上げを待つことになる。どちらももう一方を待つ理由が無い。
 
 ### 署名を試す

@@ -77,7 +77,7 @@ export interface ArchiveScreenshotsTable {
 }
 
 /**
- * WACZ の `pages/pages.jsonl` の頁の行 1 つ (`027`)。合本の `pages.json` はここから組む。
+ * WACZ の `pages/pages.jsonl` のページの行 1 つ (`027`)。合本の `pages.json` はここから組む。
  * 主キーは (archiveId, ordinal)。`pageId` は行の `id`。
  */
 export interface ArchivePagesTable {
@@ -242,7 +242,7 @@ export interface CrawlsTable {
    */
   userAgent: ColumnType<string | null, string | null, never>;
   /**
-   * 頁の JS が受け取った乱数を BrowserHive に記録させるか (`040`)。段ごとに flow へ運ばれる。既に在った行は false。
+   * ページの JS が受け取った乱数を BrowserHive に記録させるか (`040`)。段ごとに flow へ運ばれる。既に在った行は false。
    * 後から書き換えない。
    */
   recordRandom: ColumnType<boolean, boolean | undefined, never>;
@@ -303,7 +303,7 @@ export interface CrawlsTable {
    */
   replayBundleNextRev: ColumnType<number, never, number>;
   /**
-   * capture-ledger が指す合本 (書き終えた版のうち最も大きい物) の版・`replay.json` の鍵・頁の数・書いた時刻 (`027`)。
+   * capture-ledger が指す合本 (書き終えた版のうち最も大きい物) の版・`replay.json` の鍵・ページの数・書いた時刻 (`027`)。
    * **前へだけ進める** —— 書き終えた版がいまより大きいときだけ差し替える (`replay-bundle/write.ts`)。
    */
   replayBundleRev: ColumnType<number | null, never, number>;
@@ -580,7 +580,7 @@ export interface CrawlPagesTable {
    */
   logCounts: ColumnType<LogCounts | null, string | null | undefined, string | null>;
   /**
-   * robots.txt が断っていて、例外の行で外した頁にだけ入る、その行の番号 (`047`・`robots_exemptions.id`)。段の報告の
+   * robots.txt が断っていて、例外の行で外したページにだけ入る、その行の番号 (`047`・`robots_exemptions.id`)。段の報告の
    * `robotsExemptionId` から写す。行の枚数の上限は、この列で数える (`exemptions/dispatch.ts`)。
    */
   robotsExemptionId: ColumnType<string | null, string | null | undefined, string | null>;

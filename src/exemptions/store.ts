@@ -88,9 +88,9 @@ export type RevokeExemptionResult =
   | { kind: "not-found" };
 
 /**
- * その行で、`since` から後に外した頁の数 (`crawl_pages.robots_exemption_id`・`047`)。`robots_exemptions` を引く
+ * その行で、`since` から後に外したページの数 (`crawl_pages.robots_exemption_id`・`047`)。`robots_exemptions` を引く
  * select に足す式で、一覧の「24 時間で外した枚数」と、段ごとの残りの枚数 (`exemptions/dispatch.ts`) が同じ数え方を
- * 使う。測るのは頁を触り終えた時刻 (`finished_at`)。**外して撮りに行き、撮れなかった頁も数える** (上限は相手に送った
+ * 使う。測るのはページを触り終えた時刻 (`finished_at`)。**外して撮りに行き、撮れなかったページも数える** (上限は相手に送った
  * 要求の数に掛ける)。`count` は int8 なので int に倒す (node-pg は int8 を字で返す)。
  */
 export const usedSince = (eb: ExpressionBuilder<Database, "robotsExemptions">, since: Date) =>
@@ -100,11 +100,11 @@ export const usedSince = (eb: ExpressionBuilder<Database, "robotsExemptions">, s
     .whereRef("crawlPages.robotsExemptionId", "=", "robotsExemptions.id")
     .where("crawlPages.finishedAt", ">=", since);
 
-/** 一覧の 1 行。行と、24 時間でその行で外した頁の数。 */
+/** 一覧の 1 行。行と、24 時間でその行で外したページの数。 */
 export type ListedExemption = ExemptionRow & { usedLast24h: number };
 
 /**
- * その組織の行をみな (効いている・切れた・取り消した)、新しい順に。行ごとに、`now` までの 24 時間で外した頁の数を
+ * その組織の行をみな (効いている・切れた・取り消した)、新しい順に。行ごとに、`now` までの 24 時間で外したページの数を
  * 付ける。組織が無ければ SQL を出さない。
  */
 export const listExemptions = async (

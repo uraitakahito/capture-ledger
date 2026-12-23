@@ -167,7 +167,7 @@ describe("段の報告の鍵", () => {
     expect(claim?.sql).toContain('"state" in ($');
     expect(claim?.sql).toContain('"lease_until" <= $');
     expect(claim?.parameters[0]).toBe("reporting");
-    // 保管庫を読んだ後に期限を延ばす (頁の多い段でも、生きている試みの期限が切れない)。自分の印のときだけ
+    // 保管庫を読んだ後に期限を延ばす (ページの多い段でも、生きている試みの期限が切れない)。自分の印のときだけ
     const renewals = queries.filter((query) =>
       query.sql.startsWith('update "crawl_levels" set "lease_until" = $1'),
     );

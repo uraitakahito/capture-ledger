@@ -569,7 +569,7 @@ Windmill の job の id を乱数で決めて持ちます。この id が **段�
 `seeds`（1 本以上の配列）は必須で、無ければ **400**。ほかに
 `rules` / `maxDepth` / `maxPages` / `perHostDelayMs` / `hostParallelism` / `scripts`（ページで
 走らせるもの）/ `variables`（capture scripts が宣言した、クロールごとの値。
-[キャプチャオプション](/capture-ledger/ja/capture-options/#クロールごとの値)を参照）/ `userAgent` / `recordRandom`（同じ頁を参照）。
+[キャプチャオプション](/capture-ledger/ja/capture-options/#クロールごとの値)を参照）/ `userAgent` / `recordRandom`（同じページを参照）。
 知らない鍵は**黙って落とさず** **400**。
 
 取り込む形式は意図して受けない —— それは「この配備が何をするか」の一部であって、
@@ -1015,7 +1015,7 @@ curl http://localhost:7070/api/crawls/9072b625-…/pages/1234/trace
   決めます。**絵そのものは、この答えには入りません。** BrowserHive WACZ の中に在り、WACZ を見てよい者（`can_view`）が
   [節目のスクリーンショットのエンドポイント](#節目のスクリーンショット)で読みます。
   それより前の取り込みと、成功しなかった取り込みでは、鍵ごとありません。
-- `capture.random` は、BrowserHive が頁の JS の乱数を記録したか（クロールの
+- `capture.random` は、BrowserHive がページの JS の乱数を記録したか（クロールの
   [`recordRandom`](/capture-ledger/ja/capture-options/#乱数を記録する)）の要約です。BrowserHive v31.1.0 から、成功して WACZ を作った
   取り込みの `.result.json` に、頼んだかどうかに関わらず載ります。乱数を記録した取り込みは `recorded: true` と `documents`・`draws`・
   `truncated`、記録しなかった取り込みは `recorded: false` と理由（`skipped`: `not-requested`・`withheld`・`failed`）を持ちます。
@@ -1148,7 +1148,7 @@ v0.116.0 が入れたのは表と API だけでした。v0.117.0 から、captur
 
 ### 名乗りは偽らない
 
-`userAgent` は必須で、形は道具の名と、名乗りを説明する頁の URL だけを書く括弧の注 1 つに限ります。
+`userAgent` は必須で、形は道具の名と、名乗りを説明するページの URL だけを書く括弧の注 1 つに限ります。
 
 ```text
 BrowserHive/1.0
@@ -1297,7 +1297,7 @@ BrowserHive が WACZ の `pages/pages.jsonl` に `title` と `text` を書いて
 **取り込みが空だった**のと**方針が保存を禁じた**のが同じ見た目になります。
 前者は調べるべき異常で、後者は正常な運用です。
 
-BrowserHive は、頁を写した時点ごとにページ一覧の行を書きます（読み込みの後が
+BrowserHive は、ページを写した時点ごとにページ一覧の行を書きます（読み込みの後が
 `after-load`、capture scripts の後が `after-capture-scripts`。BrowserHive WACZ Profile 1.30.0 より前の WACZ は `after-behaviors` と
 書き、capture-ledger は `after-capture-scripts` として索引します）。行の `url` は写しの urn
 （`urn:browserhive:snapshot:after-load:https://…` の形で、文書の URL はその後ろ）です。
@@ -1359,10 +1359,10 @@ OpenSearch が推測します（エラーは出ません）。
 
 ## 合本
 
-クロールは、撮った頁ごとに WACZ を 1 本残します。**合本は、それを 1 つに綴じ直した物です**:
-段の後に、そのクロールの WACZ を全部並べた `replay.json` と、それらの頁の一覧の行を全部持つ
+クロールは、撮ったページごとに WACZ を 1 本残します。**合本は、それを 1 つに綴じ直した物です**:
+段の後に、そのクロールの WACZ を全部並べた `replay.json` と、それらのページの一覧の行を全部持つ
 `pages.json` を、capture-ledger が保管庫に書きます。[replay](https://github.com/uraitakahito/replayweb-player) は
-それを 1 つのアーカイブとして開き、ある WACZ の頁から別の WACZ の頁へリンクで行けます。
+それを 1 つのアーカイブとして開き、ある WACZ のページから別の WACZ のページへリンクで行けます。
 形（v1）は replayweb-player の `docs/replay-bundle.md` にあります。
 
 ```sh
@@ -1406,7 +1406,7 @@ UUID でない・本文が `{depth}` でない）は索引のエンドポイン�
 が空か、`pages/pages.jsonl` の行。行は `archive_pages` に入れ、後の版は WACZ を読み直しません。
 文書の行には `keys` も付けます ―― 頼んだ URL と、BrowserHive の答え（その取り込みの `.result.json`）の
 `document.url`（リダイレクトの後）を `parseHttpUrl` と同じ形に正規化した物で、replayweb-player が
-頁を引く鍵です。写しの行には付けません。
+ページを引く鍵です。写しの行には付けません。
 
 各行には、文字（`text`）の sha256 と長さ、伏せた理由（`textWithheld`）も入れ、`datapackage.json` の
 `browserhive:capture.build.version` と `browserhive:capture.browser.product` から撮った BrowserHive と Chrome の版を `archives` に入れます（`035`）。前回からの変化（[定期実行](/capture-ledger/ja/schedules/)）は、
@@ -1421,12 +1421,12 @@ digest が同じページの WACZ を開かずに「同じ」と言えます。�
 記録が 0 の WACZ（索引が空か、`waczStats.totalRecorded` が 0）は外します（`skipped`。名前と sha256 は
 `replayBundle.skippedResources` に残ります）。replay が
 長さ 0 の Range を求め、保管庫の 416 で JSON を読み直し続けるからです。`resources` は起点の WACZ を
-先頭に、続けて深さ・撮った時刻の順です（決まった順にするためです。replay が、頁が持たない物を探す
+先頭に、続けて深さ・撮った時刻の順です（決まった順にするためです。replay が、ページが持たない物を探す
 3 本は、この並びではなく WACZ の名前の順で選ばれます）。
 `initialPages`（replay が最初に見せる一覧）は、`pages.json` の行を replayweb-player の `/q/` が問いなしで
 答える並び（深さ → 時刻 → `id`）にした先頭の 25 行です。文書の行も DOM の写しの行（after-load・after-capture-scripts）も
 入ります。起点が先頭に来て、replay は一覧の 2 ページ目を `/q/` の 26 行目から読むので、切れ目なく続きます。写しの行の
-`isSeed` は同じ頁の文書の行と同じです（深さ 0 なら true）。起点と起点でない行が混ざると、replay は既定で `isSeed` の
+`isSeed` は同じページの文書の行と同じです（深さ 0 なら true）。起点と起点でない行が混ざると、replay は既定で `isSeed` の
 行だけを並べるからです。
 行に `id` が無ければ（BrowserHive WACZ でない WACZ）、`<filename>#<何番目の行か>` を振ります。replayweb-player は
 `id` が文字列でない行を読めないからです。
@@ -1439,8 +1439,8 @@ digest が同じページの WACZ を開かずに「同じ」と言えます。�
 `signedRev` と `digestKey` は署名した版のうち最も大きい物と、その `replay-digest.json` の鍵で、**指す版とは別に
 前へだけ進みます**。`signedRev === rev` なら、クロールが指す合本は署名されています。`signError` は指す版に署名
 しなかった理由です（走っているクロールの版と、署名の設定が無い配備では `null`）。
-`GET /api/crawls/:id/pages` の頁は `capturedAt` と `bundledRev`（その WACZ が最初に入った版）を持ち、
-`bundledRev ≤ replayBundle.rev` なら、その頁はクロールが指す合本の中にあります。
+`GET /api/crawls/:id/pages` のページは `capturedAt` と `bundledRev`（その WACZ が最初に入った版）を持ち、
+`bundledRev ≤ replayBundle.rev` なら、そのページはクロールが指す合本の中にあります。
 
 ```
 http://127.0.0.1:8899/?source=/wacz/<replayBundle.key>
@@ -1670,7 +1670,7 @@ picker が replayweb-player に求める物はほかに無い。
 `can_view` が決めるのは picker に出るかどうか。`/wacz/<key>` を**守ってはいない** ——
 その経路は bucket の匿名 read で配られるので、鍵を知っていれば誰でも読める。
 絞り込みが決めるのは「何を見せるか」であって「何を取れるか」ではない。
-replayweb-player の `/q/<置き場>/pages`（クロールの[合本](#合本)の頁の問い）も同じ匿名の read から答える。
+replayweb-player の `/q/<置き場>/pages`（クロールの[合本](#合本)のページの問い）も同じ匿名の read から答える。
 
 ここを閉じるなら署名付き URL を渡し、bucket に CORS を設定することになる。
 それは別の変更。

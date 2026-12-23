@@ -92,7 +92,7 @@ describe("予定の store", () => {
     expect(queries[0]!.parameters).toContain('{"seeds":["https://site.test/"]}');
   });
 
-  it("直近の回は予定で絞り、新しい順に 14 本。頁の失敗も数える", async () => {
+  it("直近の回は予定で絞り、新しい順に 14 本。ページの失敗も数える", async () => {
     const { db, queries } = recordingDb([[]]);
     await scheduleStoreOf(db).recentRuns(ID);
     const { sql, parameters } = queries[0]!;

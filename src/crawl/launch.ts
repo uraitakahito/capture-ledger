@@ -88,7 +88,7 @@ export interface DispatchedCrawl {
   scripts: CrawlScript[];
   /**
    * クロールごとの変数 (名前 → 文字列)。**必ず載せる** (空なら `{}`)。行に固定した物を段ごとにそのまま配る。
-   * flow は運ぶだけで、BrowserHive が頁に渡して BrowserHive WACZ の `settings.variables` に値を書く。
+   * flow は運ぶだけで、BrowserHive がページに渡して BrowserHive WACZ の `settings.variables` に値を書く。
    */
   variables: Record<string, string>;
   /**
@@ -109,7 +109,7 @@ export interface DispatchedCrawl {
    */
   userAgent: string;
   /**
-   * 頁の JS が受け取った乱数を BrowserHive に記録させるか。**必ず載せる** (頼まなければ false)。行に固定した物を段ごとに配る。
+   * ページの JS が受け取った乱数を BrowserHive に記録させるか。**必ず載せる** (頼まなければ false)。行に固定した物を段ごとに配る。
    */
   recordRandom: boolean;
   /**

@@ -33,7 +33,7 @@ CAPTURE_LEDGER_CAPTURE_SIGNING=1      # wacz-auth 署名を要求する。wacz �
 キーは毎回**全部を明示して**送ります —— BrowserHive にとって「未設定」と
 `false` は別物です。最低 1 つが true でないとサーバがリクエストを拒みます。
 
-`webp`・`html`・`mhtml` は頁が描いた物や頁の字をそのまま持つので、シークレットの値を置き換えられません。
+`webp`・`html`・`mhtml` はページが描いた物やページの字をそのまま持つので、シークレットの値を置き換えられません。
 これを 1 つでも頼む配備では、隠すシークレットを送るクロールは始められず、`POST /api/crawls` が
 `400 formats that cannot hide secrets` で断ります（[クロールごとの値](#クロールごとの値)）。通すと、BrowserHive がそのクロールの
 取り込みを全部断るからです。
@@ -78,7 +78,7 @@ BrowserHive v11.0.0 から、サーバは**走らせるものの顔ぶれを持�
 behavior も、サイト別の behavior もありません。送らなければページの中では何も走らず、
 受け皿すら注入されません。それでも取り込みは成功し、アーカイブも出ます ——
 スクロールも遅延読み込みも起きていない、というだけです。BrowserHive が自分で入れるのは乱数を記録するスクリプトだけで、
-それも頼んだクロール（[`recordRandom`](#乱数を記録する)）に限ります。入れるのは頁の JS より先です。
+それも頼んだクロール（[`recordRandom`](#乱数を記録する)）に限ります。入れるのはページの JS より先です。
 
 **だから capture scripts がここに在ります。** 既定を持てるのは「このクロールは何を走らせるか」を
 決める側だけなので、capture-ledger が `capture_scripts` 表を持ち、解決した結果をクロールの行に
@@ -139,12 +139,12 @@ scheme・`*` は書けません。対象サイトのある capture script は**�
 入った）で、`import` はそれより前の形を断ります。形の悪いホスト名や宣言も、DB に触る前に断ります。
 
 capture-scripts のサイト用の capture script の見本は `egov-law-search`（対象サイト `laws.e-gov.go.jp`・v0.4.0 から）です。
-[e-Gov 法令検索](https://laws.e-gov.go.jp/)の頁の中で、必須の変数 `query` の語で法令名を引き、件数と法令名を報告します。
+[e-Gov 法令検索](https://laws.e-gov.go.jp/)のページの中で、必須の変数 `query` の語で法令名を引き、件数と法令名を報告します。
 起点が e-Gov 法令検索のクロールだけが既定で走らせ、ほかの起点では選ばれません（`query` を渡さなければ 400 です）。
 
-決まりはクロールの単位で、起点で決まります。選ばれたサイト用の capture script は、そのクロールの全部の頁で
-走ります。リンクを辿って別のホストへ出た頁でもです。だからサイト用の capture scripts は、冒頭で
-`location.hostname` を見て、ほかの頁では何もせずに終わります。capture-scripts では `if (!onSite()) return;` と
+決まりはクロールの単位で、起点で決まります。選ばれたサイト用の capture script は、そのクロールの全部のページで
+走ります。リンクを辿って別のホストへ出たページでもです。だからサイト用の capture scripts は、冒頭で
+`location.hostname` を見て、ほかのページでは何もせずに終わります。capture-scripts では `if (!onSite()) return;` と
 書き、`pnpm run build` が `catalog.json` の `sites` をこの比較に書き込みます。`capture-scripts add` で入れる capture script は、
 この比較を自分で書きます。
 
@@ -194,7 +194,7 @@ ts-compile-service しか呼ばないので GET で、許可はクロールの�
 `@ts-expect-error`・`as any`・`: any` を足した案、`import` か `export` を足した案（module になり、黙って
 走らなくなる）、元の行の半分（少なくとも 3 行は許す）を超えて置き換えた案は断り、ほかの capture scripts と
 一緒に ts-compile-service で検査します。通らなければ、同じ会話に継ぎ足してもう 1 度だけ訊きます
-（2 回まで）。ほかには何も送りません（頁の文字・変数の値・シークレットは送らない）。確かめるのは型だけで、
+（2 回まで）。ほかには何も送りません（ページの文字・変数の値・シークレットは送らない）。確かめるのは型だけで、
 動きが変わっていないかは差分を読んで確かめてください。
 
 | 答え                                                    | いつ                                                                             | Claude を呼んだか  |
@@ -436,7 +436,7 @@ BrowserHive 自身のドキュメントが定義します）。
 | `scripts`         | 有効な各 id の最新版（ほかのホスト用のサイト用の capture script を除く） | ページの中で走らせるもの（上記）                                                 |
 | `variables`       | 無し                                                                     | 選んだ capture scripts が宣言した、クロールごとの値（[上記](#クロールごとの値)） |
 | `userAgent`       | 無し（ブラウザの字のまま）                                               | 送る `User-Agent`（[下記](#クロールごとの-user-agent)）                          |
-| `recordRandom`    | `false`                                                                  | 頁の JS が受け取った乱数を記録するか（[下記](#乱数を記録する)）                  |
+| `recordRandom`    | `false`                                                                  | ページの JS が受け取った乱数を記録するか（[下記](#乱数を記録する)）              |
 
 知らないキーは黙って落とさず **400** で返します。
 
@@ -452,10 +452,10 @@ BrowserHive 自身のドキュメントが定義します）。
 
 ### 乱数を記録する
 
-`recordRandom: true` を渡すと、BrowserHive は頁の JS が受け取った乱数（`Math.random`・`crypto.getRandomValues`・
+`recordRandom: true` を渡すと、BrowserHive はページの JS が受け取った乱数（`Math.random`・`crypto.getRandomValues`・
 `crypto.randomUUID` の値）を値を変えずに記録し、BrowserHive WACZ の `random/values.jsonl` に残します
 （[BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.26.0/ja/) 1.26.0）。省けば `false` で、
-BrowserHive は乱数を記録するための物を頁に入れません。`true` なら、乱数を記録するスクリプトを頁の JS より先に（上の capture scripts よりも先に）入れます。
+BrowserHive は乱数を記録するための物をページに入れません。`true` なら、乱数を記録するスクリプトをページの JS より先に（上の capture scripts よりも先に）入れます。
 
 乱数の記録を残す先は BrowserHive WACZ だけです。`CAPTURE_LEDGER_CAPTURE_FORMATS` に `wacz` の無い配備では、
 `400 recordRandom needs wacz in CAPTURE_LEDGER_CAPTURE_FORMATS` で断り、行を作りません。頼んだかはクロールの行
@@ -464,6 +464,6 @@ BrowserHive は乱数を記録するための物を頁に入れません。`true
 [アーカイブの記録](/capture-ledger/ja/archive-ledger/#取り込みの経緯)を参照）に在ります。
 
 BrowserHive へは flow の入力 `record_random` で届きます。読むのは capture-scheduler v0.41.0 からの flow です。古い flow は
-黙って捨て、頁は乱数を記録せずに撮られます。
+黙って捨て、ページは乱数を記録せずに撮られます。
 
-前回からの変化で回どうしを組にする撮り方の digest には入れません。乱数を記録しても頁は変わらないので、記録し始めた回も前の回と比べます。
+前回からの変化で回どうしを組にする撮り方の digest には入れません。乱数を記録してもページは変わらないので、記録し始めた回も前の回と比べます。

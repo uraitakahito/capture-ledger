@@ -1,6 +1,6 @@
 /**
- * 合本のエンドポイント。クロールの WACZ を全部並べた `replay.json` と、その頁の行の `pages.json` を、新しい版として保管庫に書く
- * (`replay-bundle/write.ts`)。replay はそれを 1 つのアーカイブとして開き、どの WACZ の頁へもリンクで行ける。
+ * 合本のエンドポイント。クロールの WACZ を全部並べた `replay.json` と、そのページの行の `pages.json` を、新しい版として保管庫に書く
+ * (`replay-bundle/write.ts`)。replay はそれを 1 つのアーカイブとして開き、どの WACZ のページへもリンクで行ける。
  *
  * 呼ぶのはクロールの flow で、段の報告 (`POST /api/crawls/:id/pages`) の後・索引 (`POST /api/crawls/:id/index`) の
  * 前。作り直しは `pnpm run replay-bundle:rebuild` (同じ関数を DB と保管庫に直に)。

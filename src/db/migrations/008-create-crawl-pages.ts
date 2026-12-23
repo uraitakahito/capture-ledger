@@ -51,7 +51,7 @@ export const up = async (db: Kysely<unknown>): Promise<void> => {
     .addColumn("host", "text", (col) => col.notNull())
     // `pending` / `captured` / `failed` / `skipped`。
     // `skipped` は、行を作った後に見送ったもの (いまは robots.txt に関わる 2 つ) で、理由が `skip_reason` に残る ——
-    // robots.txt が断った頁は `robots`、例外の行の型に当たったが残りの枚数が尽きた頁は `robots-exemption-limit`。
+    // robots.txt が断ったページは `robots`、例外の行の型に当たったが残りの枚数が尽きたページは `robots-exemption-limit`。
     // 規則で落としたリンクと、上限で切ったリンクは行にならない —— 1 本ずつ `crawl_links` (`039`) に残す。
     .addColumn("state", "text", (col) => col.notNull())
     .addColumn("skip_reason", "text")

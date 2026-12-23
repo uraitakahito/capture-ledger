@@ -11,7 +11,7 @@
  *      thinking の塊をその会話に結び付けるので、前の turn を書き換えない
  *
  * 直してよいのはその場の TS だけで、登録済みの capture scripts は読ませるが変えさせない。送るのは書いた source・
- * 一緒に走る capture scripts・型の誤り・受け皿の型だけ (頁の文字・変数の値・シークレットは送らない)。
+ * 一緒に走る capture scripts・型の誤り・受け皿の型だけ (ページの文字・変数の値・シークレットは送らない)。
  * 確かめられるのは型が通ることだけで、動きが正しいかは人が差分を読み、試し撮りで確かめる。
  *
  * この module は env も SDK も持たない (Claude は `Claude` (`src/claude/types.ts`) で、検査は `TsCompile` で渡す) ので、

@@ -31,7 +31,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`capture_submissions`](/capture-ledger/ja/databases/capture-submissions/) | 投げた記録。組織を知る唯一の出どころ                                                                                                                                                                                                                                                                                                              |
 | [`archives`](/capture-ledger/ja/databases/archives/)                       | WACZ の記録。アーカイブを生んだ取り込みだけ                                                                                                                                                                                                                                                                                                       |
-| `archive_pages`                                                            | アーカイブの頁の一覧（`pages/pages.jsonl`）の 1 行が 1 行。クロールの合本のために 1 度だけ読む                                                                                                                                                                                                                                                    |
+| `archive_pages`                                                            | アーカイブのページの一覧（`pages/pages.jsonl`）の 1 行が 1 行。クロールの合本のために 1 度だけ読む                                                                                                                                                                                                                                                |
 | `archive_screenshots`                                                      | 節目のスクリーンショット（BrowserHive WACZ の中の WARC の resource）の在り処。時点ごとに 1 行で、WACZ の中の位置・残さなかった理由・位置を引けなかった理由のどれか。検める時に書き、絵そのものは写さない（`041`）                                                                                                                                 |
 | [`fga_outbox`](/capture-ledger/ja/databases/fga-outbox/)                   | OpenFGA へ送る予定のタプル                                                                                                                                                                                                                                                                                                                        |
 | `crawls`                                                                   | クロール 1 本につき 1 行。方針・状態・停止理由と、誰が始めたか（[下記](#crawls-の誰が始めたかの列)）、合本の版・署名（[下記](#crawls-の合本の列)）、robots.txt の例外の資格（`exemption_eligibility`。[`robots_exemptions`](/capture-ledger/ja/databases/robots-exemptions/#クロールの側の列)）、失敗の文の中身（[下記](#crawls-の失敗の文の列)） |
@@ -197,7 +197,7 @@ TablePlus や psql などの DB クライアントで繋げるのは、ポート
 curl -s 'http://127.0.0.1:9200/_cat/indices?v'
 ```
 
-Windmill の Postgres（`windmill-db.capture-scheduler`）は capture-scheduler のスタックの物なので、この頁では扱いません。
+Windmill の Postgres（`windmill-db.capture-scheduler`）は capture-scheduler のスタックの物なので、このページでは扱いません。
 
 ### コンテナの中の psql で覗く
 

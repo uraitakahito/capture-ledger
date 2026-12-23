@@ -1,5 +1,5 @@
 /**
- * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 15 個。
+ * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 16 個。
  *
  * ## なぜ要るのか
  *
@@ -9,9 +9,9 @@
  *   「…のクロールを始められます」・docs・コメント・試験の名前で 96 か所）。目的語の無い「起こす」は
  *   「目を覚まさせる」に読める。プロセスの「起こす」（dev:up が起こす・API を起こし直す・webhook で
  *   起こす）は別の意味で、見ない
- * - **取り込みを頼む側が付けて、BrowserHive が頁の中で走らせる物は capture scripts と書く。** 日本語の文でも英字で、
+ * - **取り込みを頼む側が付けて、BrowserHive がページの中で走らせる物は capture scripts と書く。** 日本語の文でも英字で、
  *   1 本は capture script、文と見出しの頭は Capture scripts。2026-11 に（Jira CAPTURE-506）「スクリプト」から替えた
- *   （docs・コメント・試験の名前・CLI の字）。「スクリプト」だけでは、頁自身の JavaScript と紛れる。BrowserHive が自分で入れる
+ *   （docs・コメント・試験の名前・CLI の字）。「スクリプト」だけでは、ページ自身の JavaScript と紛れる。BrowserHive が自分で入れる
  *   乱数を記録するスクリプトと、package.json の script（`pnpm run` の各スクリプト）は capture scripts でないので、その形だけを
  *   許す（NOT_CAPTURE_SCRIPTS）。その前の 2026-10 に「目録」「台本」から「スクリプト」へそろえた（docs・コメント・試験の名前で 194 か所）。「目録」は browserhive と
  *   wacz-validator では BrowserHive WACZ の中の storage/ の目録を、「台本」は capture-workbench では代役の台本を指す。
@@ -92,6 +92,11 @@
  *   書き手が送り・読み続ける。形の並びで見る（OLD_SESSION_NAME）。列を足した migration（044）と改名した migration（050）は
  *   書き換えないので見ない。古い見出しを送って「読まない」を確かめる試験（OLD_SESSION_NAME_TESTS）も見ない。「席」は lock の
  *   意味でも使うので見張らない
+ * - **page は「ページ」と書く。** 2026-12 に（Jira CAPTURE-155）、「頁」からそろえた（docs・コメント・試験の名前・
+ *   CLI と smoke の字）。「頁」は page を 1 字で写した書き手の癖で、読み手に通じにくい。熟語は無いので、字を全部見る。
+ *   走った migration の注記も直して、見る（下の RAN_MIGRATION の「書き換えない」の例外）—— 「頁」は識別子でも当時の
+ *   名でもなく、046・047 の注記は docs に出る。SQL は変わらない。browserhive の契約の写し
+ *   （src/rpc/generated/）は見ない —— 写しの字は browserhive が決める（browserhive の lint:terms が見る）
  *
  * ## 見ないもの
  *
@@ -132,11 +137,11 @@ const NOT_KUCHI = /切り口|入口|出口|窓口|口座/gu;
  */
 const OLD_RANDOM =
   /乱数\s*[をのは]\s*控え|控えた\s*乱数|控える\s*スクリプト|控え(?:た|なかった)\s*取り込み/u;
-/** browserhive の契約の写し。OLD_RANDOM はここを見ない（写しの字は browserhive が決め、browserhive の lint:terms が見る）。 */
+/** browserhive の契約の写し。OLD_RANDOM と「頁」はここを見ない（写しの字は browserhive が決め、browserhive の lint:terms が見る）。 */
 const GENERATED = "src/rpc/generated/";
 
 /**
- * 「スクリプト」のうち、capture scripts でない物（CAPTURE-506）。足すときは、取り込みを頼む側が付けて BrowserHive が頁の中で
+ * 「スクリプト」のうち、capture scripts でない物（CAPTURE-506）。足すときは、取り込みを頼む側が付けて BrowserHive がページの中で
  * 走らせる物でないことを確かめる。
  */
 const NOT_CAPTURE_SCRIPTS = /乱数を記録するスクリプト|`pnpm run` の各スクリプト/gu;
@@ -148,7 +153,7 @@ const PROMPT_FILES: ReadonlySet<string> = new Set([
   "src/changes/summarize.ts",
   "src/scripts/fix.ts",
 ]);
-/** 走った migration（049 より前）。注記は書き換えない。 */
+/** 走った migration（049 より前）。注記は書き換えない（「スクリプト」と乱数の「控え」は残す。「頁」だけは直した）。 */
 const RAN_MIGRATION = /^src\/db\/migrations\/0(?:[0-3]\d|4[0-8])-/u;
 
 /**
@@ -210,9 +215,9 @@ const RULES: Rule[] = [
       !PROMPT_FILES.has(file) &&
       line.replace(NOT_CAPTURE_SCRIPTS, "").includes("スクリプト"),
     say:
-      "「スクリプト」が残っています。取り込みを頼む側が付けて BrowserHive が頁の中で走らせる物は、日本語の文でも " +
+      "「スクリプト」が残っています。取り込みを頼む側が付けて BrowserHive がページの中で走らせる物は、日本語の文でも " +
       "capture scripts（1 本は capture script、文と見出しの頭は Capture scripts）と書きます（CAPTURE-506）。" +
-      "頁自身の JavaScript は「頁の JS」と書きます。",
+      "ページ自身の JavaScript は「ページの JS」と書きます。",
   },
   {
     find: (line) => line.replace(AMI_ALLOWED, "").includes("網"),
@@ -285,6 +290,10 @@ const RULES: Rule[] = [
       "申告の名前の古い識別子が残っています。答えの欄は requestedSessionName、列は requested_session_name、見出しは " +
       "X-Capture-ledger-Session-Name、環境変数は CAPTURE_LEDGER_SESSION_NAME、旗は --session-name と書きます（CAPTURE-525。" +
       "v0.127.0 で古い名を消した）。",
+  },
+  {
+    find: (line, file) => !file.startsWith(GENERATED) && line.includes("頁"),
+    say: "「頁」が残っています。page は「ページ」と書きます（取り込んだページ・ページの JS・ページの行）（CAPTURE-155）。",
   },
 ];
 
