@@ -15,12 +15,11 @@ const on = (settings: { formats: Record<string, boolean> }): string[] =>
     .sort();
 
 describe("形式の設定を読む", () => {
-  it("コンマ区切りを 6 つの真偽値にする", () => {
-    // **6 つ全部を明示して返す。** 未設定と false は proto3 では別物で、
+  it("コンマ区切りを、形式ごとの真偽値にする", () => {
+    // **どの形式も明示して返す。** 未設定と false は proto3 では別物で、
     // 落とすと「指定なし」として届く。
-    expect(parseCaptureFormats("wacz,png", false).formats).toEqual({
-      png: true,
-      webp: false,
+    expect(parseCaptureFormats("wacz,webp", false).formats).toEqual({
+      webp: true,
       html: false,
       links: true,
       mhtml: false,
@@ -43,7 +42,7 @@ describe("形式の設定を読む", () => {
   it("wacz 抜きの署名を拒む", () => {
     // 署名は WACZ を覆うもの。CLI では parseClientOptions が同じことを言うが、
     // HTTP 経路はそこを通らないので、ここが唯一この検査の在る場所。
-    expect(() => parseCaptureFormats("png", true)).toThrow(/wacz/);
+    expect(() => parseCaptureFormats("webp", true)).toThrow(/wacz/);
   });
 
   it("wacz があれば署名を通す", () => {

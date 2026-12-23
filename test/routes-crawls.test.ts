@@ -3310,7 +3310,7 @@ describe("クロールごとの値（変数とシークレット）", () => {
   it("形式に wacz の無い配備で乱数の記録を頼めば 400。行を作らず flow を呼ばない（false なら通す）", async () => {
     const { res, crawls, sent } = await start(
       { seeds: [SEED], recordRandom: true },
-      { formats: "png" },
+      { formats: "webp" },
     );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
@@ -3319,7 +3319,7 @@ describe("クロールごとの値（変数とシークレット）", () => {
     expect(crawls).toEqual([]);
     expect(sent).toEqual([]);
 
-    const off = await start({ seeds: [SEED], recordRandom: false }, { formats: "png" });
+    const off = await start({ seeds: [SEED], recordRandom: false }, { formats: "webp" });
     expect(off.res.statusCode).toBe(202);
     expect(off.crawls[0]?.recordRandom).toBe(false);
   });
@@ -3800,24 +3800,24 @@ describe("シークレットを WARC に残すか（宣言の archive）", () =>
     expect(sent).toEqual([]);
   });
 
-  it("形式に png がある配備で、隠すシークレットを使うクロールは 400 formats that cannot hide secrets で名指し、行は立たず webhook も飛ばない", async () => {
+  it("形式に webp がある配備で、隠すシークレットを使うクロールは 400 formats that cannot hide secrets で名指し、行は立たず webhook も飛ばない", async () => {
     const { res, crawls, sent } = await start(
       withParams(
         { name: "note", kind: "secret", archive: "keep" },
         { name: "password", kind: "secret" },
       ),
-      { formats: "wacz,png" },
+      { formats: "wacz,webp" },
     );
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({
       error: "formats that cannot hide secrets",
-      formats: ["png"],
+      formats: ["webp"],
       names: ["password"],
       hint: expect.stringContaining("CAPTURE_LEDGER_CAPTURE_FORMATS") as string,
       hints: [
         {
           key: "formats.cannotHideSecrets",
-          params: { formats: ["png"] },
+          params: { formats: ["webp"] },
           text: expect.stringContaining("CAPTURE_LEDGER_CAPTURE_FORMATS") as string,
         },
       ],
@@ -3826,22 +3826,22 @@ describe("シークレットを WARC に残すか（宣言の archive）", () =>
     expect(sent).toEqual([]);
   });
 
-  it("対照: 同じ配備でも、シークレットが全部 keep なら始まり、png も頼む", async () => {
+  it("対照: 同じ配備でも、シークレットが全部 keep なら始まり、webp も頼む", async () => {
     const { res, sent } = await start(
       withParams({ name: "note", kind: "secret", archive: "keep" }),
       {
-        formats: "wacz,png",
+        formats: "wacz,webp",
       },
     );
     expect(res.statusCode).toBe(202);
-    expect(sent[0]?.captureFormats.png).toBe(true);
+    expect(sent[0]?.captureFormats.webp).toBe(true);
     expect(sent[0]?.secretArchive).toEqual({ note: "keep" });
   });
 
-  it("対照: 隠すシークレットが任意で Windmill に無ければ送らないので、png の配備でも始まる", async () => {
+  it("対照: 隠すシークレットが任意で Windmill に無ければ送らないので、webp の配備でも始まる", async () => {
     const { res, sent } = await start(withParams({ name: "password", kind: "secret" }), {
       windmill: windmillWith([]),
-      formats: "wacz,png",
+      formats: "wacz,webp",
     });
     expect(res.statusCode).toBe(202);
     expect(sent[0]?.secrets).toEqual({});

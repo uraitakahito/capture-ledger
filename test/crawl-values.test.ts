@@ -278,7 +278,7 @@ describe("隠すシークレットと、値を置き換えられない形式", (
   });
   const formats = (raw: string) => parseCaptureFormats(raw, false).formats;
 
-  it.each(["png", "webp", "html", "mhtml"])(
+  it.each(["webp", "html", "mhtml"])(
     "隠すシークレットを送り、形式に %s があれば、形式と隠す名前を言う 400 の本文",
     (format) => {
       expect(
@@ -301,12 +301,12 @@ describe("隠すシークレットと、値を置き換えられない形式", (
 
   it("形式は全部、隠す名前は名前順に言う", () => {
     expect(
-      formatsRefusal(formats("png,webp,html,mhtml,wacz"), { zeta: row(), alpha: row() }),
-    ).toMatchObject({ formats: ["png", "webp", "html", "mhtml"], names: ["alpha", "zeta"] });
+      formatsRefusal(formats("webp,html,mhtml,wacz"), { zeta: row(), alpha: row() }),
+    ).toMatchObject({ formats: ["webp", "html", "mhtml"], names: ["alpha", "zeta"] });
   });
 
   it("keep のシークレットだけなら断らない —— 値は通信の記録に残してよく、BrowserHive も断らない", () => {
-    expect(formatsRefusal(formats("png,wacz"), { note: row("keep") })).toBeUndefined();
+    expect(formatsRefusal(formats("webp,wacz"), { note: row("keep") })).toBeUndefined();
   });
 
   it("形式が wacz と links だけなら断らない（BrowserHive が値を置き換える）", () => {
@@ -314,7 +314,7 @@ describe("隠すシークレットと、値を置き換えられない形式", (
   });
 
   it("送るシークレットが無ければ断らない", () => {
-    expect(formatsRefusal(formats("png,html"), {})).toBeUndefined();
+    expect(formatsRefusal(formats("webp,html"), {})).toBeUndefined();
   });
 });
 

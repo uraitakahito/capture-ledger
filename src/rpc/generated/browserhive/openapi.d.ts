@@ -130,15 +130,13 @@ export interface components {
          *     `artifactSink` を持つリクエストなら受け取り先が返した値 (BrowserHive は解析も整形もしない)。
          *     求めなかった形式の欄は無い。
          *     主文書が方針に当たって伏せた取り込みでは、`status` は `success` のまま、
-         *     ページから作る形式 (`png`・`webp`・`html`・`links`・`mhtml`) の欄が無い —— 在るのは `wacz` だけ。
+         *     ページから作る形式 (`webp`・`html`・`links`・`mhtml`) の欄が無い —— 在るのは `wacz` だけ。
          *     最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い (`{}`)。
          *     ファイル名は `{taskId}_{correlationId}[_{labels}]` に拡張子
-         *     (correlationId が無くても枠は残るので `<taskId>_.png` になる)。
+         *     (correlationId が無くても枠は残るので `<taskId>_.webp` になる)。
          */
         CaptureArtifacts: {
-            /** @description PNG の screenshot (`image/png`)。すべての読み込みの後に、最後の devicePixelRatio で撮る。 */
-            png?: string;
-            /** @description 同じ screenshot の WebP (`image/webp`)。 */
+            /** @description WebP の screenshot (`image/webp`)。すべての読み込みの後に、最後の devicePixelRatio で撮る。 */
             webp?: string;
             /** @description 描画後の DOM (behavior とバナー除去の後) を直列化した HTML (`text/html`)。受け取った元の本文ではない。 */
             html?: string;
@@ -189,18 +187,16 @@ export interface components {
             rendererStatus?: string;
         };
         /**
-         * @description 取得する形式。6 つ全部を書く。少なくとも 1 つは true でなければならない (server が検証する)。
+         * @description 取得する形式。どの欄も書く。少なくとも 1 つは true でなければならない (server が検証する)。
          *
          *     WACZ 以外の形式は、すべての DPR のパスを終えた後に **1 回だけ**、最後のパスが残した状態から
-         *     png → webp → html → links → mhtml の順に取る。
+         *     webp → html → links → mhtml の順に取る。
          */
         CaptureFormats: {
             /**
-             * @description 描画後の画面の PNG。範囲はビューポートか文書の全高か (`fullPage`)。倍率は
-             *     `devicePixelRatios` の最後の値。
+             * @description 描画後の画面の WebP。範囲はビューポートか文書の全高か (`fullPage`)。倍率は
+             *     `devicePixelRatios` の最後の値。品質は server の `--screenshot-quality`。
              */
-            png: boolean;
-            /** @description PNG と同じ画面を WebP で。品質は server の `--screenshot-quality`。 */
             webp: boolean;
             /** @description 描画後の DOM を直列化した HTML。サーバが返した原文ではない。 */
             html: boolean;
@@ -343,12 +339,12 @@ export interface components {
             /**
              * @description 読み込む device pixel ratio を、読み込む順に。各要素は 1–3 の整数で、同じ値を 2 度置くことはできない。
              *
-             *     要素数がそのまま読み込みの回数になる。PNG / WebP は **最後の要素**の倍率になる。
+             *     要素数がそのまま読み込みの回数になる。WebP は **最後の要素**の倍率になる。
              *     省略ならサーバ既定 (--device-pixel-ratios)。
              */
             devicePixelRatios?: number[];
             /**
-             * @description この取り込みに限り server の `--screenshot-full-page` を上書きする。true なら PNG / WebP を
+             * @description この取り込みに限り server の `--screenshot-full-page` を上書きする。true なら WebP を
              *     ビューポートではなく文書の全高で撮る。他の形式には効かない。
              */
             fullPage?: boolean;
@@ -397,7 +393,7 @@ export interface components {
              *     archive の `settings.secrets` には名前だけ (名前順) が残り、受け皿のコード (`behaviors/runtime.js`) は
              *     値を含まない。`secretArchive` に名前の無いシークレットは **隠す**: capture scripts が通信に載せた値も、サイトが
              *     返した値も、BrowserHive WARC と BrowserHive WACZ と答えの中では `***` に置き換わる。隠す値は 8 字以上で、短い値は 400。
-             *     隠す値のある要求は、PNG・WebP・HTML・MHTML と web storage の値を一緒に頼めず、取り込む URL に値を書けない
+             *     隠す値のある要求は、WebP・HTML・MHTML と web storage の値を一緒に頼めず、取り込む URL に値を書けない
              *     (どれも 400)。隠せるのは記録からだけで、頁の JS からは読めるし、値を受け取ったサイトには届いている。
              *     値から作った物 (ハッシュ・署名) と、サイトが本文で返した token は追わない。
              */
@@ -488,7 +484,7 @@ export interface components {
              */
             settle?: components["schemas"]["Settle"];
             /**
-             * @description ページから作るもの (PNG・WebP・HTML・links・MHTML と、BrowserHive WACZ の文字・題・ツリー) を、
+             * @description ページから作るもの (WebP・HTML・links・MHTML と、BrowserHive WACZ の文字・題・ツリー) を、
              *     どの文書から作ったか。`status` が `success` のときだけ入る。
              *     `withheld` があれば、`artifacts` にはページから作る形式の欄が無い (在るのは `wacz` だけ)。
              *     最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い。
@@ -573,7 +569,7 @@ export interface components {
          *     - `http_error`: 最初の読み込みで主文書の HTTP の status が 2xx でなかった。そこで打ち切り、
          *       形式も WACZ も作らない。status は `httpStatusCode` に載る。
          *
-         *     失敗より前の段で保存した形式 (PNG など、WACZ 以外) のファイルは書き込み先に残る ——
+         *     失敗より前の段で保存した形式 (WebP など、WACZ 以外) のファイルは書き込み先に残る ——
          *     `artifacts` が空でも、書き込み先が空とは限らない。
          * @enum {string}
          */
@@ -1061,7 +1057,7 @@ export interface components {
              *     - `no-body`: 送ってレコードも書くが、本文は入れない。
              *
              *     主文書 (ページを読む時点で主フレームに確定している文書) に方針が当たると、
-             *     ページから作る形式 (PNG・WebP・HTML・links・MHTML) を 1 つも作らない (`deny`・`no-archive`・`no-body` のどれでも)。
+             *     ページから作る形式 (WebP・HTML・links・MHTML) を 1 つも作らない (`deny`・`no-archive`・`no-body` のどれでも)。
              *     BrowserHive WACZ の中の文字・題・アクセシビリティツリーも入れない。
              *     リダイレクトの中継や、遷移で去った文書にだけ当たった方針は、何も伏せない。
              *
