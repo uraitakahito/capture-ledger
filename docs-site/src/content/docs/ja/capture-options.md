@@ -331,11 +331,11 @@ flow は、変換の後・取り込みの前に、走らせる JavaScript（原�
 pnpm run capture-scripts disclose --crawl <クロールの id> --out ./disclosed --by "<出す人の名前>"
 ```
 
-空の folder に、`hidden-1.js` のような原本と、別名・元の名前・版・乱数・指紋を 1 行ずつ書いた `hidden-scripts.jsonl` を出します。
-画面には、受け取った人が打つ確かめの命令も出ます。
+空の folder に、1 本につき原本（`hidden-1.js`）と乱数（`hidden-1.nonce`）を、それに別名・元の名前・版・乱数・指紋を 1 行ずつ書いた
+`hidden-scripts.jsonl` を出します。受け取った人には、原本と乱数の file を渡します。画面には、その人が打つ確かめの命令が出ます。乱数は画面に出ません。
 
 ```sh
-{ printf '%s' '<乱数>'; cat hidden-1.js; } | shasum -a 256
+cat hidden-1.nonce hidden-1.js | shasum -a 256
 ```
 
 出た値が、アーカイブの `digest` の `sha256:` の後と同じなら、そのクロールがページに置いたのはそのコードです。

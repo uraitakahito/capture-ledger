@@ -611,9 +611,10 @@ program
       if (result.kind === "not-kept") {
         return fail(`原本が届いていない: ${result.aliases.join(", ")}。何も出していない`);
       }
-      for (const { alias, source } of result.scripts) {
-        // **改行を足さない。** 指紋は、走ったバイト列そのものから打ってある
+      for (const { alias, source, nonce } of result.scripts) {
+        // **改行を足さない。** 指紋は、乱数の字と、走ったバイト列そのものから打ってある
         await writeFile(join(opts.out, `${alias}.js`), source, { flag: "wx" });
+        await writeFile(join(opts.out, `${alias}.nonce`), nonce, { flag: "wx" });
       }
       await writeFile(
         join(opts.out, "hidden-scripts.jsonl"),
@@ -625,10 +626,11 @@ program
           .join(""),
         { flag: "wx" },
       );
-      for (const { alias, id, version, nonce, digest } of result.scripts) {
+      // **乱数は印字しない。** 端末の記録や shell の履歴に残ると、渡していない人もコードの推し量りを確かめられる
+      for (const { alias, id, version, digest } of result.scripts) {
         process.stdout.write(
           `✓ ${alias} = ${id} v${String(version)}  ${digest}\n` +
-            `  { printf '%s' '${nonce}'; cat ${alias}.js; } | shasum -a 256\n`,
+            `  cat ${alias}.nonce ${alias}.js | shasum -a 256\n`,
         );
       }
       process.stdout.write(
