@@ -82,14 +82,18 @@ const build = async (
 
 /** 深さ 0 の段の報告。起点を撮り、葉へのリンクを 1 本持つ。 */
 /** `key` が null なら鍵を付けない。 */
-const report = (app: FastifyInstance, key: string | null = LEVEL_KEY) =>
+const report = (
+  app: FastifyInstance,
+  key: string | null = LEVEL_KEY,
+  compiled: object = COMPILED,
+) =>
   app.inject({
     method: "POST",
     url: `/api/crawls/${CRAWL}/pages`,
     headers: key === null ? SUBJECT : { ...SUBJECT, "idempotency-key": key },
     payload: {
       depth: 0,
-      compiled: COMPILED,
+      compiled,
       results: [{ url: SEED, status: "captured", linksLocation: "s3://b/hub.links.json" }],
     },
   });
@@ -210,6 +214,37 @@ describe("終わりの commit", () => {
     expect(begin).toBeGreaterThan(-1);
     expect(sqls.indexOf(reported!.sql)).toBeGreaterThan(begin);
     expect(sqls.indexOf(created!.sql)).toBeLessThan(sqls.lastIndexOf("commit"));
+  });
+
+  it("隠す capture script は、次の段でも hiddenScripts の側に、行の別名と乱数のまま載る", async () => {
+    const nonce = "f".repeat(64);
+    const source = "// members-only\n";
+    const hidden = {
+      id: "members-only",
+      version: 1,
+      phase: "behavior",
+      source,
+      sha256: "a".repeat(64),
+      options: {},
+      archive: "digest",
+      hidden: { alias: "hidden-1", nonce },
+    };
+    const { app, queries, dispatched } = await build([
+      [crawlRow({ captureScripts: [hidden] })],
+      [], // JS の hash を行に写す
+      ...results.slice(1),
+    ]);
+    const res = await report(app, LEVEL_KEY, {
+      ...COMPILED,
+      scripts: [{ id: "members-only", version: 1, sha256: "b".repeat(64) }],
+    });
+    await app.close();
+    expect(res.statusCode).toBe(200);
+    expect(dispatched[0]?.scripts).toEqual([]);
+    expect(dispatched[0]?.hiddenScripts).toMatchObject([{ position: 0, alias: "hidden-1", nonce }]);
+    // 次の段の控えには残さない
+    const created = queries.find((query) => query.sql.startsWith('insert into "crawl_levels"'));
+    expect(JSON.stringify(created?.parameters)).not.toContain(nonce);
   });
 
   it("リンクを 1 本ずつ残す: 次の段のページを入れた後に行を読み、この段のページの行を置き換える（039）", async () => {

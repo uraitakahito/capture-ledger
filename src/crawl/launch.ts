@@ -12,6 +12,7 @@ import type { CaptureFormats, CaptureSettings } from "../config/capture-formats.
 import type { CrawlScript, CrawlSecret, CrawlsTable, Database } from "../db/database.js";
 import { exemptionsForLevel, type DispatchedRobotsExemption } from "../exemptions/dispatch.js";
 import { createChildLogger } from "../logger.js";
+import { markHidden, type HiddenScript } from "../scripts/hidden.js";
 import type { ReplayBundleResult } from "../replay-bundle/write.js";
 import type { CrawlRequester, PreparedCrawl } from "./prepare.js";
 import { recipeDigestOf } from "./recipe-digest.js";
@@ -87,6 +88,12 @@ export interface DispatchedCrawl {
    */
   scripts: CrawlScript[];
   /**
+   * 中身をアーカイブに残さない capture scripts (CAPTURE-74)。別名と乱数つきで、`scripts` には入れない
+   * (`scriptsForFlow`)。**必ず載せる** (無ければ `[]`)。乱数を持つので段の控えには残さず (`insertLevel`)、送り直すときに
+   * クロールの行から作り直す。
+   */
+  hiddenScripts: HiddenScript[];
+  /**
    * クロールごとの変数 (名前 → 文字列)。**必ず載せる** (空なら `{}`)。行に固定した物を段ごとにそのまま配る。
    * flow は運ぶだけで、BrowserHive がページに渡して BrowserHive WACZ の `settings.variables` に値を書く。
    */
@@ -120,6 +127,9 @@ export interface DispatchedCrawl {
   robotsExemptions: DispatchedRobotsExemption[];
 }
 
+/** 段の控え (`crawl_levels.args`) に残す形。受け取り先の印と、隠す capture scripts (乱数を持つ) は残さない。 */
+export type StoredLevel = Omit<DispatchedCrawl, "artifactSink" | "hiddenScripts">;
+
 /**
  * 合本を 1 本書く (`replay-bundle/write.ts` の `writeReplayBundle` を、配備の db・保管庫・署名のクライアントで包んだ物)。
  * クロールを締めた後に、ここから呼ぶ。
@@ -130,8 +140,9 @@ export type ReplayBundleWriter = (
 ) => Promise<ReplayBundleResult | undefined>;
 
 /**
- * flow へ渡す形は変えない。報告で写した JS の hash と変換の記録は capture-ledger の物で、
- * 変換サービスと BrowserHive には見せない (見せても読まないが、契約を 1 つに保つ)。
+ * 変換サービスへ渡す形。報告で写した JS の hash と変換の記録は capture-ledger の物で、変換サービスと BrowserHive には
+ * 見せない (見せても読まないが、契約を 1 つに保つ)。**隠す印と乱数も落ちる** —— flow へ送るときは、これを直に使わずに
+ * `scriptsForFlow` を通す。
  */
 export const toDispatched = ({
   id,
@@ -148,6 +159,31 @@ export const toDispatched = ({
   sha256,
   options,
 });
+
+/**
+ * flow へ送る 2 つの並びに分ける。**隠す本は `scripts` に入れない** —— `hiddenScripts` を知らない古い flow は、
+ * その入力を使わないので、隠す本が走らないだけで済む。`scripts` に欄を足して送ると、古い flow は知らない欄を落とし、
+ * 名前と中身をそのままアーカイブに残す。
+ *
+ * 隠すと頼まれたのに別名の無い本が在れば投げる (ふつうの本として送れば、中身が残る)。
+ */
+export const scriptsForFlow = (
+  scripts: readonly CrawlScript[],
+): Pick<DispatchedCrawl, "scripts" | "hiddenScripts"> => {
+  const shown: CrawlScript[] = [];
+  const hiddenScripts: HiddenScript[] = [];
+  for (const [position, script] of scripts.entries()) {
+    if (script.archive !== "digest") {
+      shown.push(toDispatched(script));
+      continue;
+    }
+    if (script.hidden === undefined) {
+      throw new Error(`${script.id} は中身を隠す capture script なのに、別名が付いていない`);
+    }
+    hiddenScripts.push({ position, ...script.hidden, ...toDispatched(script) });
+  }
+  return { scripts: shown, hiddenScripts };
+};
 
 /**
  * flow へ渡すシークレットの 2 つの欄を、行の**同じ写し**から組む: 名前 → Windmill の変数の path と、値を BrowserHive WARC に残す
@@ -212,8 +248,10 @@ export const insertLevel = async (
   now = new Date(),
 ): Promise<void> => {
   // **受け取り先の印 (bearer) は残さない。** 送り直すときに投げる係が作り直す (期限も新しくなる)
-  const stored: Omit<DispatchedCrawl, "artifactSink"> = { ...level };
-  delete (stored as Partial<DispatchedCrawl>).artifactSink;
+  // 隠す capture scripts も残さない —— 乱数を持つので、置き場をクロールの行の 1 か所にする
+  const stored: Partial<DispatchedCrawl> = { ...level };
+  delete stored.artifactSink;
+  delete stored.hiddenScripts;
   await db
     .insertInto("crawlLevels")
     .values({
@@ -400,6 +438,7 @@ export const levelDispatcher = ({
         "crawlLevels.lastError",
         "crawlLevels.createdAt",
         "crawls.state as crawlState",
+        "crawls.captureScripts",
       ])
       .where("crawlLevels.state", "in", ["pending", "sent"])
       .where("crawlLevels.nextAttemptAt", "<=", at)
@@ -432,10 +471,12 @@ export const levelDispatcher = ({
         abandoned += 1;
         continue;
       }
-      // 受け取り先の印は行に残していないので、作り直して載せる (期限も新しく)
-      await sendOnce(
-        sink ? { ...row.args, artifactSink: sinkForCrawl(sink, row.crawlId) } : row.args,
-      );
+      // 受け取り先の印と、隠す capture scripts は控えに残していないので、作り直して載せる (印は期限も新しく)
+      await sendOnce({
+        ...row.args,
+        hiddenScripts: scriptsForFlow(row.captureScripts).hiddenScripts,
+        ...(sink && { artifactSink: sinkForCrawl(sink, row.crawlId) }),
+      });
       sent += 1;
     }
     return { sent, abandoned };
@@ -570,13 +611,15 @@ export const crawlValues = (
  */
 export const insertCrawl = async (
   db: Kysely<Database>,
-  prepared: PreparedCrawl,
+  asked: PreparedCrawl,
   crawlId: string,
   who: CrawlRequester,
   capture: CaptureSettings,
   sink: SinkConfig | undefined,
   mark?: ScheduleMark,
 ): Promise<DispatchedCrawl> => {
+  // 隠す本の別名と乱数は、ここで付ける。手で始めた物も予定の回も通る 1 か所で、行と最初の段が同じ物を使う
+  const prepared = { ...asked, scripts: markHidden(asked.scripts) };
   const seeded = await insertCrawlRows(db, prepared, crawlId, who, sink, mark);
   const robotsExemptions = await exemptionsForLevel(db, {
     crawlId,
@@ -642,9 +685,9 @@ export const firstLevel = (
   hostParallelism: prepared.hostParallelism,
   captureFormats: capture.formats,
   signing: capture.signing,
-  // 次の段と同じく `toDispatched` を通す。行の写しには対象サイト (`021`) が在るが、flow には送らない ——
+  // 次の段と同じ関数を通す。行の写しには対象サイト (`021`) が在るが、flow には送らない ——
   // compile の段は scripts をそのまま ts-compile-service に渡すので、知らない欄が届く
-  scripts: prepared.scripts.map(toDispatched),
+  ...scriptsForFlow(prepared.scripts),
   // クロールごとの値。段ごとに同じ物を配る (行に固定した物)。シークレットは名前 → path と、残す名前だけ
   variables: prepared.variables,
   ...secretsForFlow(prepared.secrets),

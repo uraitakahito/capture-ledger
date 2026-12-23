@@ -3,7 +3,9 @@ import type { ScriptParam } from "../src/db/database.js";
 import {
   addHostTypes,
   addScript,
+  catalogIdRefusal,
   enabledLatest,
+  HiddenWithOptions,
   pickable,
   listScripts,
   offsiteScripts,
@@ -32,7 +34,7 @@ describe("Capture script の 1 版を読む", () => {
 
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toBe(
-      'select "id", "version", "phase", "sha256", "sites", "params", "enabled", octet_length(source) as "bytes", ' +
+      'select "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", octet_length(source) as "bytes", ' +
         '"created_at", "source", "options" from "capture_scripts" where "id" = $1 and "version" = $2',
     );
     expect(queries[0]?.parameters).toEqual(["autoscroll", 1]);
@@ -65,7 +67,7 @@ describe("Capture scripts を並べる", () => {
     await listScripts(db, { allVersions: true, id: "autoscroll" });
 
     expect(queries[0]?.sql).toBe(
-      'select "id", "version", "phase", "sha256", "sites", "params", "enabled", octet_length(source) as "bytes", ' +
+      'select "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", octet_length(source) as "bytes", ' +
         '"created_at" from "capture_scripts" where "id" = $1 order by "id", "version" desc',
     );
     expect(queries[0]?.parameters).toEqual(["autoscroll"]);
@@ -77,7 +79,7 @@ describe("Capture scripts を並べる", () => {
     await listScripts(db);
 
     expect(queries[0]?.sql).toBe(
-      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "enabled", ' +
+      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", ' +
         'octet_length(source) as "bytes", "created_at" from "capture_scripts" order by "id", "version" desc',
     );
   });
@@ -212,7 +214,7 @@ describe("走らせるものを決める（scripts を省いた頼み）", () =>
     await resolveScripts(db, undefined, ["site.test"]);
 
     expect(queries[0]?.sql).toBe(
-      'select distinct on ("id") "id", "version", "phase", "source", "sha256", "options", "sites", "params", "position" ' +
+      'select distinct on ("id") "id", "version", "phase", "source", "sha256", "options", "sites", "params", "archive", "position" ' +
         'from "capture_scripts" where "enabled" = $1 order by "id", "version" desc',
     );
   });
@@ -357,7 +359,7 @@ describe("選べる capture scripts（GET /api/capture-scripts）", () => {
     await pickable(db);
 
     expect(queries[0]?.sql).toBe(
-      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "enabled", "position" from "capture_scripts" ' +
+      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", "position" from "capture_scripts" ' +
         'order by "id", "enabled" desc, "version" desc',
     );
   });
@@ -512,6 +514,7 @@ describe("宣言を足す（対象サイトと同じ扱い）", () => {
     options: {},
     sites: [],
     params: declared,
+    archive: "source",
   };
 
   it("jsonb の中の鍵は camelCase に写さない（宣言の名前 api_token はそのまま読める）", async () => {
@@ -594,6 +597,54 @@ describe("宣言を足す（対象サイトと同じ扱い）", () => {
   });
 });
 
+describe("アーカイブに残す物を足す", () => {
+  const latest = {
+    version: 3,
+    source: "x;",
+    sha256: "h",
+    options: {},
+    sites: [],
+    params: [],
+    archive: "digest",
+  };
+  const add = async (row: object, input: Partial<Parameters<typeof addScript>[1]> = {}) => {
+    const { db, queries } = recordingDb([[row], [{ version: 4, sha256: "h" }]]);
+    const result = await addScript(db, { id: "a", phase: "behavior", source: "x;", ...input });
+    return { result, insert: queries.find((q) => q.sql.startsWith("insert")) };
+  };
+
+  it("省けば最新版の物を受け継ぐ —— 隠していた物を、中身を直しただけで残し始めない", async () => {
+    const { result, insert } = await add(latest, { source: "y;" });
+    expect(result).toMatchObject({ version: 4, archive: "digest" });
+    expect(insert?.parameters).toContain("digest");
+  });
+
+  it("違う物を渡せば、中身が同じでも版を足す。同じ物なら足さない", async () => {
+    expect((await add(latest, { archive: "source" })).result).toMatchObject({
+      version: 4,
+      archive: "source",
+    });
+    expect((await add(latest, { archive: "digest" })).result.reused).toBe(true);
+  });
+
+  it("隠す版が渡す値を持つことになるなら、足さずに断る。最新版が持つ値も、黙って落とさない", async () => {
+    const tuned = { ...latest, archive: "source", options: { n: 1 } };
+    for (const [row, input] of [
+      [latest, { options: { n: 1 } }],
+      [tuned, { archive: "digest" }],
+    ] as const) {
+      await expect(add(row, input)).rejects.toBeInstanceOf(HiddenWithOptions);
+    }
+    const { result } = await add(tuned, { archive: "digest", options: {} });
+    expect(result.archive).toBe("digest");
+  });
+
+  it("hidden- で始まる id は、別名と見分けられないので登録させない", () => {
+    expect(catalogIdRefusal("hidden-1")).toContain("別名");
+    expect(catalogIdRefusal("hide-webdriver")).toBeUndefined();
+  });
+});
+
 describe("対象サイトを足す（options と同じ扱い）", () => {
   const latest = {
     version: 1,
@@ -602,6 +653,7 @@ describe("対象サイトを足す（options と同じ扱い）", () => {
     options: {},
     sites: ["site.test"],
     params: [],
+    archive: "source",
   };
 
   it("対象サイトを渡さなければ、中身が同じなら版を増やさない（意見が無い）", async () => {

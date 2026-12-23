@@ -30,6 +30,7 @@ service CaptureLedger {
         GetPageLinks
         ListDecisions
         CheckCrawlRules
+        KeepHiddenScript
         ReportLevel
         CloseCrawl
         GetHistory

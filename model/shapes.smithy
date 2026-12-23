@@ -246,6 +246,13 @@ structure StartCrawlScriptsItemInline {
 
     @length(max: 32)
     params: StartCrawlScriptsItemInlineParams
+
+    /// `digest` なら、コードと名前をアーカイブに残さず、別名と指紋だけを残します。省けば残します。
+    archive: StartCrawlScriptsItemInlineArchive
+}
+
+enum StartCrawlScriptsItemInlineArchive {
+    DIGEST = "digest"
 }
 
 union StartCrawlScriptsItem {
@@ -532,6 +539,15 @@ structure GetCrawlScriptsItem {
     @required
     @nullable
     compiledWith: GetCrawlScriptsItemCompiledWith
+
+    /// アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。
+    @required
+    archive: String
+
+    /// 隠した capture script の、アーカイブに残る名前。隠していなければ null。
+    @required
+    @nullable
+    alias: String
 }
 
 list GetCrawlScripts {
@@ -1601,6 +1617,10 @@ structure ListScriptsScriptsItem {
     @required
     params: ListScriptsScriptsItemParams
 
+    /// アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。
+    @required
+    archive: String
+
     @required
     enabled: Boolean
 }
@@ -1624,6 +1644,10 @@ structure ListScriptVersionsVersionsItem {
 
     @required
     params: ListScriptsScriptsItemParams
+
+    /// アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。
+    @required
+    archive: String
 
     @required
     enabled: Boolean

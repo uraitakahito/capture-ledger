@@ -106,6 +106,7 @@ pnpm run capture-scripts types                    # the receptacle's (__bh) type
 # One-offs and tuning still go in by hand.
 pnpm run capture-scripts add autoscroll --file ./autoscroll.ts --options '{"maxSteps":60}'
 pnpm run capture-scripts add my-search --file ./my-search.ts --site www.example.com   # a site capture script
+pnpm run capture-scripts add my-search --file ./my-search.ts --archive digest   # keep its code out of the archive (below)
 pnpm run capture-scripts disable autoscroll       # out of the default set, still nameable (the next import restores the catalog)
 ```
 
@@ -164,7 +165,7 @@ comparison. A capture script you add with `capture-scripts add` writes the compa
 ### What a crawl pins
 
 `POST /api/crawls` resolves the capture scripts **once**, when the crawl starts, and stores
-the result — id, version, phase, source, sha256, options, sites, params — on the crawl row. Later
+the result — id, version, phase, source, sha256, options, sites, params, and what the archive keeps — on the crawl row. Later
 levels reuse that; the registered capture scripts are never consulted again. Adding a version halfway
 through a long crawl therefore cannot change what its later pages run. The crawl pins its
 [per-crawl values](#per-crawl-values) the same way: `variables` with their values, `secrets` with the
@@ -178,12 +179,14 @@ Windmill variable each name was bound to and whether its value stays in the Brow
 | `[]`                                                                                 | Nothing. "Use the default" and "run nothing" are different intents                                                                            |
 | an unknown id, or the same id twice                                                  | **400**, naming them (`ids`); no crawl is started                                                                                             |
 | a site capture script whose `sites` include no seed's hostname                       | **400** `site scripts need a seed on their site`, naming them (`ids`, with their sites in `hint` and `hints`); no crawl is started            |
+| a set that cannot be hidden ([below](#keeping-the-code-out-of-the-archive))          | **400**, naming them (`ids`); no crawl is started                                                                                             |
 | omitted, while every enabled capture script is a site capture script for other hosts | **400** `no default scripts for these seeds` (`hint` and `hints` list them), not `no scripts are registered`                                  |
 
 Each element is an object with exactly one key, `catalog` or `inline`.
 
 For registered capture scripts, `GET /api/crawls/:id` reports the identity — id, version, phase,
-sha256 — and the `sites`, and never the source. What ran in bytes is in the archive
+sha256 — the `sites`, and what the archive keeps (`archive` and `alias`,
+[below](#keeping-the-code-out-of-the-archive)), and never the source. What ran in bytes is in the archive
 (`behaviors/custom.jsonl` and `preload/scripts.jsonl`) and in the ledger
 ([Reading a version](#reading-a-version)). An inline entry
 also carries `inline` (`name`, `phase` and the source's size in UTF-8 `bytes`), still without
@@ -207,7 +210,9 @@ so it is a GET with the same permission as the crawl's other routes; an unreacha
 errors, and **returns only a fix that passes the same check**. The ledger re-checks the crawl's capture scripts
 first, then sends Claude the inline capture script with line numbers, the capture scripts that run with it (to read,
 not to change), the errors and the host types (`host_types`), and asks for line-range replacements
-and a one-line reason per error. It applies the replacements, refuses any that add
+and a one-line reason per error. Of the capture scripts that run with it, the
+[hidden ones](#keeping-the-code-out-of-the-archive) are not sent, nor are their errors: Claude is told only how many there
+are. The inline capture script being fixed is sent even when it is a hidden one. It applies the replacements, refuses any that add
 `// @ts-nocheck`, `@ts-ignore`, `@ts-expect-error`, `as any` or `: any`, add `import` or `export`
 (the capture script would become a module and silently not run), or replace more than half the lines (three
 are always allowed) — and checks the result with ts-compile-service together with the other scripts.
@@ -247,13 +252,13 @@ Before the first report both are `null`.
 
 The registered capture scripts' sources can be read over HTTP by whoever may start a crawl:
 
-| Route                                            | Answers                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /api/capture-scripts`                       | One row per id, site capture scripts and non-default capture scripts included: the version that runs by default (the newest enabled one), or else the newest version with `enabled: false`. `id`, `version`, `phase`, `sha256`, `sites`, `enabled`. A crawl with no `scripts` runs the `enabled` ones without `sites` and those on its seeds' hosts. Rows come in the default run order: catalog order, then anything not in the catalog by `id` |
-| `GET /api/capture-scripts/:id/versions`          | Every version of one id, newest first: `version`, `phase`, `sha256`, `sites`, `enabled`, `bytes`, `createdAt`. No source                                                                                                                                                                                                                                                                                                                         |
-| `GET /api/capture-scripts/:id/versions/:version` | One version whole: the above plus `id`, `source` and `options`. Disabled versions too, since a past crawl may have run them                                                                                                                                                                                                                                                                                                                      |
-| `GET /api/host-types`                            | The newest receptacle types `import` copied: `version`, `sha256`, `createdAt`, `source`, `bytes`                                                                                                                                                                                                                                                                                                                                                 |
-| `POST /api/capture-scripts/check`                | The variable declarations and errors of a capture script still being written: `params`, `diagnostics` ([per-crawl values](#per-crawl-values)). Absent where no ts-compile-service address is set                                                                                                                                                                                                                                                 |
+| Route                                            | Answers                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/capture-scripts`                       | One row per id, site capture scripts and non-default capture scripts included: the version that runs by default (the newest enabled one), or else the newest version with `enabled: false`. `id`, `version`, `phase`, `sha256`, `sites`, `archive`, `enabled`. A crawl with no `scripts` runs the `enabled` ones without `sites` and those on its seeds' hosts. Rows come in the default run order: catalog order, then anything not in the catalog by `id` |
+| `GET /api/capture-scripts/:id/versions`          | Every version of one id, newest first: `version`, `phase`, `sha256`, `sites`, `archive`, `enabled`, `bytes`, `createdAt`. No source                                                                                                                                                                                                                                                                                                                         |
+| `GET /api/capture-scripts/:id/versions/:version` | One version whole: the above plus `id`, `source` and `options`. Disabled versions too, since a past crawl may have run them                                                                                                                                                                                                                                                                                                                                 |
+| `GET /api/host-types`                            | The newest receptacle types `import` copied: `version`, `sha256`, `createdAt`, `source`, `bytes`                                                                                                                                                                                                                                                                                                                                                            |
+| `POST /api/capture-scripts/check`                | The variable declarations and errors of a capture script still being written: `params`, `diagnostics` ([per-crawl values](#per-crawl-values)). Absent where no ts-compile-service address is set                                                                                                                                                                                                                                                            |
 
 All of them ask the crawl route's question (`can_submit` on one of the caller's organizations). No
 identity is a 401. Without the permission, each route answers as if nothing were there: the list that
@@ -301,6 +306,81 @@ Besides naming registered capture scripts, a `scripts` element can carry a captu
 - **The whole `POST /api/crawls` body is at most 1 MiB.** A larger one is a 413 before
   anything is checked.
 - **`preload` has no host object (`__bh`).** The types show it; the page does not have it.
+
+### Keeping the code out of the archive
+
+An archive (WACZ) holds the JavaScript that ran, as it was (`behaviors/custom.jsonl` and `preload/scripts.jsonl`).
+When the people you hand an archive to should not see a capture script's code or name, ask for it to be left out, one
+capture script at a time. Its line then holds an alias (`hidden-1` onwards, in run order) instead of the name, and a
+digest (`digest`) instead of the JavaScript. Capture scripts you do not ask this for are kept as before.
+
+| For                         | How                                                                                                                                                                           |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a registered capture script | Decided when it is registered: `pnpm run capture-scripts add <id> --file <file> --archive digest`. It is a property of the version, and cannot be changed when a crawl starts |
+| an inline capture script    | Add `"archive": "digest"` to `inline`                                                                                                                                         |
+
+`add` without `--archive`, and `import`, carry over what the newest version says, so editing a hidden capture script keeps
+it hidden. To keep the code in the archive again, say `--archive source` (this adds a version).
+
+**It is hidden from the people who receive the archive, and no further.** The code and the name are still in the ledger's
+database and API and in Windmill's run records, and whoever may start a crawl can read registered versions and inline
+capture scripts as before. `GET /api/crawls/:id` returns `archive` (`source` or `digest`) and `alias` (`null` when not
+hidden) on each entry of `scripts`. The lines in [Pages and their capture logs](/capture-ledger/archive-ledger/#pages-and-their-capture-logs)
+carry the alias; this is how to get back to the name.
+
+**What the capture script itself writes is not hidden.** Text given to `__bh.log` and `__bh.report`, elements it adds to the
+page and requests it sends all stay in the archive. Only the code and the name are hidden.
+
+These are refused with a 400 before the crawl starts:
+
+- A hidden capture script with `options` (`hidden scripts cannot have options`). `options` are looked up by name, and an alias
+  does not find them. Use [per-crawl values](#per-crawl-values). The CLI's `add` refuses it for the same reason.
+- The same source asked for both hidden and not hidden (`the same source is both hidden and not hidden`). The line of the one
+  not hidden would hold the code.
+
+#### Keeping what ran
+
+The digest is made from the JavaScript that ran and a random value (64 hexadecimal characters) that differs per crawl and
+per capture script. The same code gives a different digest each time, so neither comparing archives nor trying candidate code
+tells which code ran. The random value is on the crawl row only, and no API returns it.
+
+After compiling and before capturing, the flow deposits the JavaScript it is about to run with
+`POST /api/crawls/:id/hidden-scripts` (`{ alias, sha256, source }`). The ledger checks the source against `sha256` and puts it
+in [`hidden_script_sources`](/capture-ledger/databases/hidden-script-sources/). **No capture starts until the ledger says it has
+it.** The same deposit always gets the same answer; a different source for the same alias is a 409.
+
+The input this takes (`hidden_scripts`) is known to the flow from capture-scheduler v0.46.0. An older flow does not run the
+hidden capture scripts; its report then lacks them, the ledger refuses the report with a 400 and the crawl ends `failed`. The
+archives captured by then do not contain the hidden code. On the archive side it takes BrowserHive v35.1.0.
+
+#### Showing it later
+
+```sh
+pnpm run capture-scripts disclose --crawl <crawl id> --out ./disclosed --by "<your name>"
+```
+
+This writes the JavaScript that ran, as `hidden-1.js` and so on, into an empty folder, with `hidden-scripts.jsonl`, one line
+each of alias, name, version, random value and digest. It also prints the command the recipient checks with:
+
+```sh
+{ printf '%s' '<random value>'; cat hidden-1.js; } | shasum -a 256
+```
+
+If the result equals what follows `sha256:` in the archive's `digest`, that is the code that ran. This does not show that the
+name is right: only the random value and the code go into the digest. If any source is missing, nothing is written. Who
+disclosed what, and when, is kept in
+[`hidden_script_disclosures`](/capture-ledger/databases/hidden-script-sources/#the-record-of-disclosures). `--by` is taken at
+its word.
+
+**It can be shown only for as long as the ledger's database survives.** The JavaScript and the random values are nowhere else.
+Backing up the database is the operator's responsibility. The ledger keeps both without a time limit and does not delete
+them.
+
+#### When an archive holds code it should not
+
+The code cannot be taken out of an archive afterwards: the signature and the digests would no longer match. If you have not
+handed it over yet, register the capture script again with `--archive digest`, crawl again, and delete the earlier crawl's
+WACZ files and replay bundle from the store. Their keys are in `archives.object_key` and `crawls.replay_bundle_key`.
 
 ### Per-crawl values
 

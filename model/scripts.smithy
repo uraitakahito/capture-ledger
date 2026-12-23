@@ -88,6 +88,10 @@ operation GetScriptVersion {
         @required
         params: GetScriptVersionParams
 
+        /// アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。
+        @required
+        archive: String
+
         @required
         enabled: Boolean
 

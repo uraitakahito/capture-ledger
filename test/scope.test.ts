@@ -111,6 +111,7 @@ describe("狭い scope で届く route の一覧", () => {
     "POST /api/crawls/:id/failed",
     "POST /api/crawls/:id/index",
     "POST /api/crawls/:id/inline/:name/fix",
+    "POST /api/crawls/:id/hidden-scripts",
     "POST /api/crawls/:id/pages",
     "POST /api/crawls/:id/replay-bundle",
     "POST /api/robots-exemptions",

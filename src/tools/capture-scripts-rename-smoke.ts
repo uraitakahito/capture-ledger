@@ -181,8 +181,8 @@ const main = async () => {
   );
   check("制約と索引に、古い名の物が残らない", oldNamed.length === 0, oldNamed.join(", "));
   check(
-    "制約は 10 個 (表の 9 つと crawls の列の 1 つ)、索引は 2 つ",
-    after.constraints.length === 10 && after.indexes.length === 2,
+    "制約は 13 個 (表の 12 と crawls の列の 1 つ。後の `051` が足した 3 つも数える)、索引は 2 つ",
+    after.constraints.length === 13 && after.indexes.length === 2,
     JSON.stringify({ constraints: after.constraints, indexes: after.indexes }),
   );
   const moved = await sql<{ n: number }>`

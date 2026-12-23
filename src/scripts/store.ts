@@ -30,6 +30,11 @@
  * 名指しで起点に合わない物を入れるのは、頼む側が断る（`offsiteScripts`）。**最新版を選ぶのが先** ——
  * 対象サイトで絞ってから版を選ぶと、対象サイトの無い古い版が既定に出てくる（開発の Postgres で確かめた）。
  *
+ * ## 中身を隠す版 (`archive`)
+ *
+ * `digest` の版は、アーカイブに別名と指紋だけを残す (`051`・`scripts/hidden.ts`)。既定は `source` (今までどおり残す)。
+ * **意見を渡さない `add` と `import` は、最新版の物を受け継ぐ** —— 隠していた物を、中身を直しただけで黙って残し始めない。
+ *
  * ## 受け皿の型も置く
  *
  * `host_types` (`020`) は、capture scripts の source を読む人に見せる受け皿 `__bh` の型の写し。足し方は capture scripts と
@@ -43,11 +48,13 @@ import type {
   Database,
   ParamKind,
   ParamSchema,
+  ScriptArchive,
   ScriptParam,
   ScriptPhase,
 } from "../db/database.js";
 import { HOSTNAME } from "../crawl/scope.js";
 import { quoted, refusal, type Refused } from "../types/hint.js";
+import { HIDDEN_PREFIX } from "./hidden.js";
 
 /** `capture_scripts` の 1 行 (source は含めない —— 一覧で読むものではない)。 */
 export interface ScriptRow {
@@ -59,6 +66,8 @@ export interface ScriptRow {
   sites: string[];
   /** クロールごとの値の宣言 (`024`)。無ければ空 */
   params: ScriptParam[];
+  /** アーカイブに何を残すか (`051`) */
+  archive: ScriptArchive;
   enabled: boolean;
   bytes: number;
   /** 取り込んだ時刻。版を並べたときに、どれがいつの物かを言う */
@@ -86,7 +95,11 @@ export interface AddResult {
   version: number;
   sha256: string;
   reused: boolean;
+  archive: ScriptArchive;
 }
+
+/** 隠す版が渡す値を持つことになるので、足さなかった。文はそのまま人に見せる。 */
+export class HiddenWithOptions extends Error {}
 
 export type ChangeResult =
   { kind: "missing"; ids: string[] } | { kind: "ok"; changed: { id: string; version: number }[] };
@@ -295,9 +308,14 @@ export const INLINE_PREFIX = "inline-";
 
 export const isInlineId = (id: string): boolean => id.startsWith(INLINE_PREFIX);
 
-/** 登録済みの capture script の id として断るなら、その文。DB の CHECK (`019`) より先に、読める文で言う。 */
-export const catalogIdRefusal = (id: string): string | undefined =>
-  isInlineId(id) ? `${id}: ${INLINE_PREFIX} で始まる id は、その場の TS に取ってある` : undefined;
+/** 登録済みの capture script の id として断るなら、その文。DB の CHECK (`019`・`051`) より先に、読める文で言う。 */
+export const catalogIdRefusal = (id: string): string | undefined => {
+  if (isInlineId(id)) return `${id}: ${INLINE_PREFIX} で始まる id は、その場の TS に取ってある`;
+  if (id.startsWith(HIDDEN_PREFIX)) {
+    return `${id}: ${HIDDEN_PREFIX} で始まる id は、中身を隠した capture script の別名に取ってある`;
+  }
+  return undefined;
+};
 
 /** その場で書いた TS 1 本 (`POST /api/crawls` の `scripts[].inline`)。 */
 export interface InlineScript {
@@ -306,6 +324,8 @@ export interface InlineScript {
   source: string;
   /** シークレットの宣言。変数は source の `defineParams` で宣言する (`crawl/values.ts`)。 */
   params?: ScriptParam[];
+  /** 中身をアーカイブに残さず、別名と指紋だけを残す。省けば残す。 */
+  archive?: "digest";
 }
 
 /** 要求の 1 要素。登録済みの capture script の名指しか、その場の TS か —— 鍵はどちらか 1 つだけ (schema が見る)。 */
@@ -351,6 +371,9 @@ const stableStringify = (value: unknown): string =>
  * 必ず渡す (書いていなければ空) —— catalog が対象サイトの正なので、意見として渡す。
  *
  * **宣言 (`params`) も同じ扱い。** 渡したときだけ比べ、違えば版を足す。`import` は catalog の宣言を必ず渡す。
+ *
+ * **アーカイブに残す物 (`archive`) は、省けば最新版の物を受け継ぐ。** 渡したときだけ比べるのは同じ。隠す版は渡す値
+ * (`options`) を持てない (`051`)。渡した物も、最新版が持つ物も、黙って落とさずに断る。
  */
 export const addScript = async (
   db: Kysely<Database>,
@@ -361,6 +384,7 @@ export const addScript = async (
     options?: Record<string, unknown>;
     sites?: readonly string[];
     params?: readonly ScriptParam[];
+    archive?: ScriptArchive;
   },
 ): Promise<AddResult> => {
   const options = input.options ?? {};
@@ -369,14 +393,16 @@ export const addScript = async (
   return db.transaction().execute(async (trx) => {
     const latest = await trx
       .selectFrom("captureScripts")
-      .select(["version", "source", "sha256", "options", "sites", "params", "position"])
+      .select(["version", "source", "sha256", "options", "sites", "params", "archive", "position"])
       .where("id", "=", input.id)
       .orderBy("version", "desc")
       .limit(1)
       .executeTakeFirst();
+    const archive = input.archive ?? latest?.archive ?? "source";
 
     if (
       latest?.source === input.source &&
+      latest.archive === archive &&
       (!opinionated || stableStringify(latest.options) === stableStringify(options)) &&
       (input.sites === undefined || latest.sites.join(" ") === input.sites.join(" ")) &&
       (input.params === undefined ||
@@ -388,7 +414,15 @@ export const addScript = async (
         version: latest.version,
         sha256: latest.sha256,
         reused: true,
+        archive,
       };
+    }
+
+    if (archive === "digest" && Object.keys(input.options ?? latest?.options ?? {}).length > 0) {
+      throw new HiddenWithOptions(
+        `${input.id}: 中身を隠す版は、渡す値 (options) を持てない (別名で走るので、capture script が値を引けない)。` +
+          "クロールごとの変数かシークレットで渡すか、--options '{}' で外す",
+      );
     }
 
     const inserted = await trx
@@ -401,6 +435,7 @@ export const addScript = async (
         options: JSON.stringify(options),
         sites: [...(input.sites ?? [])],
         params: JSON.stringify(input.params ?? []),
+        archive,
         // 順は id の性質。手で足した新しい版が後ろへ飛ばないように、最新版の値を受け継ぐ
         position: latest?.position,
       })
@@ -413,6 +448,7 @@ export const addScript = async (
       version: inserted.version,
       sha256: inserted.sha256,
       reused: false,
+      archive,
     };
   });
 };
@@ -432,6 +468,7 @@ export const listScripts = async (
     "sha256",
     "sites",
     "params",
+    "archive",
     "enabled",
     // **`length` ではなく `octet_length`。** `length` は文字数を数えるので、
     // 日本語のコメントを持つ capture scripts では「B」と書いた列が実際のバイト数より
@@ -465,6 +502,7 @@ export const readScript = async (
       "sha256",
       "sites",
       "params",
+      "archive",
       "enabled",
       sql<number>`octet_length(source)`.as("bytes"), // listScripts と同じく length ではない
       "createdAt",
@@ -633,6 +671,7 @@ export const pickable = async (
     sha256: string;
     sites: string[];
     params: ScriptParam[];
+    archive: ScriptArchive;
     enabled: boolean;
     position: number;
   }[]
@@ -640,7 +679,17 @@ export const pickable = async (
   inRunOrder(
     await db
       .selectFrom("captureScripts")
-      .select(["id", "version", "phase", "sha256", "sites", "params", "enabled", "position"])
+      .select([
+        "id",
+        "version",
+        "phase",
+        "sha256",
+        "sites",
+        "params",
+        "archive",
+        "enabled",
+        "position",
+      ])
       .distinctOn("id")
       .orderBy("id")
       .orderBy("enabled", "desc")
@@ -678,6 +727,7 @@ export const resolveScripts = async (
     "options",
     "sites",
     "params",
+    "archive",
   ] as const;
 
   if (requested === undefined) {
@@ -738,7 +788,7 @@ const idOf = (r: RequestedScript): string =>
  * `encode(digest(source, 'sha256'), 'hex')` と同じ値)。宣言 (`params`) は添えられたときだけ写す ——
  * 添えなかった物と空の宣言は別 (`crawl/values.ts`)。
  */
-const inlineScript = ({ name, phase, source, params }: InlineScript): CrawlScript => ({
+const inlineScript = ({ name, phase, source, params, archive }: InlineScript): CrawlScript => ({
   id: INLINE_PREFIX + name,
   version: 1,
   phase,
@@ -746,6 +796,7 @@ const inlineScript = ({ name, phase, source, params }: InlineScript): CrawlScrip
   sha256: createHash("sha256").update(source, "utf8").digest("hex"),
   options: {},
   ...(params === undefined ? {} : { params }),
+  ...(archive === undefined ? {} : { archive }),
 });
 
 const toScript = (row: {
@@ -757,6 +808,7 @@ const toScript = (row: {
   options: Record<string, unknown>;
   sites: string[];
   params: ScriptParam[];
+  archive: ScriptArchive;
 }): CrawlScript => ({
   id: row.id,
   version: row.version,
@@ -766,6 +818,8 @@ const toScript = (row: {
   options: row.options,
   sites: row.sites,
   params: row.params,
+  // 残す版には付けない (今までのクロールの行と同じ形)
+  ...(row.archive === "digest" && { archive: "digest" as const }),
 });
 
 /** 指定された版 (無ければ最新版) を id ごとに 1 つ引く。見つからない id は名指しで返す。 */

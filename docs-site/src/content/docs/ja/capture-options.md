@@ -100,6 +100,7 @@ pnpm run capture-scripts types                    # 受け皿（__bh）の型。
 # 1 本だけ試す・設定を変えるのは、いまも手で
 pnpm run capture-scripts add autoscroll --file ./autoscroll.ts --options '{"maxSteps":60}'
 pnpm run capture-scripts add my-search --file ./my-search.ts --site www.example.com   # サイト用の capture scripts
+pnpm run capture-scripts add my-search --file ./my-search.ts --archive digest   # 中身をアーカイブに残さない（下記）
 pnpm run capture-scripts disable autoscroll       # 既定から外す。名指しすれば走る（次の import でカタログに戻る）
 ```
 
@@ -151,7 +152,7 @@ capture-scripts のサイト用の capture script の見本は `egov-law-search`
 ### クロールが固定するもの
 
 `POST /api/crawls` は capture scripts を**始めるときに 1 度だけ**解決し、その結果 —— id・版・phase・
-source・sha256・options・対象サイト・宣言 —— をクロールの行に書きます。以後の段はそれをそのまま使い、
+source・sha256・options・対象サイト・宣言・アーカイブに残す物 —— をクロールの行に書きます。以後の段はそれをそのまま使い、
 登録済みの capture scripts を引き直しません。長いクロールの途中で版を足しても、後半のページで走るものは
 変わりません。[クロールごとの値](#クロールごとの値)も同じように固定します。`variables` は値ごと、
 `secrets` は名前を結んだ Windmill の変数の path と、値を BrowserHive WARC に残すかを。
@@ -164,12 +165,13 @@ source・sha256・options・対象サイト・宣言 —— をクロールの�
 | `[]`                                                              | 何も走らない。「既定でよい」と「何も走らせない」は別の意思                                                             |
 | 登録されていない id・同じ id の重ね                               | **400** で名指し（`ids`）。クロールは立たない                                                                          |
 | 対象サイトが起点のどのホスト名も含まないサイト用の capture script | **400** `site scripts need a seed on their site` で名指し（`ids`、対象サイトは `hint` と `hints`）。クロールは立たない |
+| 中身を隠せない組（[下記](#中身をアーカイブに残さない)）           | **400** で名指し（`ids`）。クロールは立たない                                                                          |
 | 省いたのに、有効な capture scripts が全部ほかのホスト用           | **400** `no default scripts for these seeds`（`hint` と `hints` に並べる）。「capture scripts が無い」とは言わない     |
 
 要素は、鍵が 1 つの object です（`catalog` か `inline` のどちらか）。
 
-`GET /api/crawls/:id` が返すのは、登録済みの capture scripts は身元 —— id・版・phase・sha256 —— と対象サイトだけで、
-source は返しません。走ったバイト列はアーカイブ（`behaviors/custom.jsonl` と
+`GET /api/crawls/:id` が返すのは、登録済みの capture scripts は身元 —— id・版・phase・sha256 —— と対象サイト、アーカイブに残す物
+（`archive` と `alias`。[下記](#中身をアーカイブに残さない)）だけで、source は返しません。走ったバイト列はアーカイブ（`behaviors/custom.jsonl` と
 `preload/scripts.jsonl`）と登録済みの capture script の版（[版を読む](#版を読む)）に在ります。その場の TS には `inline`（`name`・`phase`・
 source の UTF-8 の大きさ `bytes`）も返しますが、ここでも source は返しません。[capture-workbench](https://github.com/uraitakahito/capture-workbench) は走行中の
 クロールを数秒ごとに引き直し、source は 1 MiB まであり得るからです。source は
@@ -190,7 +192,8 @@ ts-compile-service しか呼ばないので GET で、許可はクロールの�
 `POST /api/crawls/:id/inline/:name/fix`（本文は `{}`）は、その場の TS の型の誤りの直し方を Claude に訊き、
 **同じ検査に通った直ししか返しません**。capture-ledger はまず組み合わせを検査し直してから、行番号つきのその場の TS・
 一緒に走る capture scripts（読むだけで、変えさせない）・誤り・受け皿の型（`host_types`）を Claude に渡し、
-行の範囲の置き換えと、誤りごとの 1 行の理由を返させます。置き換えを当て、`// @ts-nocheck`・`@ts-ignore`・
+行の範囲の置き換えと、誤りごとの 1 行の理由を返させます。一緒に走る物のうち[中身を隠す capture scripts](#中身をアーカイブに残さない) は、
+中身も誤りの文も渡さず、本数だけを言います。直す TS そのものは、隠す物でも渡します。置き換えを当て、`// @ts-nocheck`・`@ts-ignore`・
 `@ts-expect-error`・`as any`・`: any` を足した案、`import` か `export` を足した案（module になり、黙って
 走らなくなる）、元の行の半分（少なくとも 3 行は許す）を超えて置き換えた案は断り、ほかの capture scripts と
 一緒に ts-compile-service で検査します。通らなければ、同じ会話に継ぎ足してもう 1 度だけ訊きます
@@ -226,13 +229,13 @@ ts-compile-service が答え、flow が報告（`POST /api/crawls/:id/pages` の
 
 Capture scripts の source は、クロールを始められる人が HTTP で読めます。
 
-| エンドポイント                                   | 返すもの                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/capture-scripts`                       | 各 id に 1 行（サイト用の capture scripts も、既定に入らない物も）: 既定で走る版（有効な版の中の最新）か、無ければ最新版を `enabled: false` で。`id`・`version`・`phase`・`sha256`・`sites`・`enabled`。`scripts` を書かないクロールが走らせるのは、`enabled` の物のうち対象サイトの無い物と、起点のホストに合う物。行は既定の実行順（カタログの順で、カタログに無い物はその後ろに `id` 順） |
-| `GET /api/capture-scripts/:id/versions`          | 1 つの id の版の並び（新しい順）: `version`・`phase`・`sha256`・`sites`・`enabled`・`bytes`・`createdAt`。source は返さない                                                                                                                                                                                                                                                                  |
-| `GET /api/capture-scripts/:id/versions/:version` | 1 版を丸ごと: 上に `id`・`source`・`options` を足した物。無効な版も返す（過去のクロールが走らせた物）                                                                                                                                                                                                                                                                                        |
-| `GET /api/host-types`                            | `import` が写した、いちばん新しい受け皿の型: `version`・`sha256`・`createdAt`・`source`・`bytes`                                                                                                                                                                                                                                                                                             |
-| `POST /api/capture-scripts/check`                | 書きかけの TS の変数の宣言と誤り: `params`・`diagnostics`（[クロールごとの値](#クロールごとの値)）。ts-compile-service の宛先が無い配備には無い                                                                                                                                                                                                                                              |
+| エンドポイント                                   | 返すもの                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/capture-scripts`                       | 各 id に 1 行（サイト用の capture scripts も、既定に入らない物も）: 既定で走る版（有効な版の中の最新）か、無ければ最新版を `enabled: false` で。`id`・`version`・`phase`・`sha256`・`sites`・`archive`・`enabled`。`scripts` を書かないクロールが走らせるのは、`enabled` の物のうち対象サイトの無い物と、起点のホストに合う物。行は既定の実行順（カタログの順で、カタログに無い物はその後ろに `id` 順） |
+| `GET /api/capture-scripts/:id/versions`          | 1 つの id の版の並び（新しい順）: `version`・`phase`・`sha256`・`sites`・`archive`・`enabled`・`bytes`・`createdAt`。source は返さない                                                                                                                                                                                                                                                                  |
+| `GET /api/capture-scripts/:id/versions/:version` | 1 版を丸ごと: 上に `id`・`source`・`options` を足した物。無効な版も返す（過去のクロールが走らせた物）                                                                                                                                                                                                                                                                                                   |
+| `GET /api/host-types`                            | `import` が写した、いちばん新しい受け皿の型: `version`・`sha256`・`createdAt`・`source`・`bytes`                                                                                                                                                                                                                                                                                                        |
+| `POST /api/capture-scripts/check`                | 書きかけの TS の変数の宣言と誤り: `params`・`diagnostics`（[クロールごとの値](#クロールごとの値)）。ts-compile-service の宛先が無い配備には無い                                                                                                                                                                                                                                                         |
 
 どれもクロールのエンドポイントと同じ問い（呼び出し元の組織のどれかに `can_submit`）を訊きます。名乗りが
 無ければ 401 です。許可が無ければ、どれも何も無い時と同じ答えです: 名指しの無い一覧（`GET /api/capture-scripts`）は
@@ -275,6 +278,75 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
   書き方は capture-scripts の README の「Zod」。
 - **`POST /api/crawls` の本文は、全体で 1 MiB までです。** 超えると、何かを検査する前に 413 で断ります。
 - **`preload` には受け皿（`__bh`）がありません。** 型の上では見えますが、ページには在りません。
+
+### 中身をアーカイブに残さない
+
+アーカイブ（WACZ）には、走った JavaScript がそのまま残ります（`behaviors/custom.jsonl` と `preload/scripts.jsonl`）。
+アーカイブを渡す相手に capture script の中身や名前を見せたくない時は、1 本ずつ「残さない」と頼めます。
+その行には、名前の代わりに別名（`hidden-1` から、走らせる並びの順）が、JavaScript の代わりに指紋（`digest`）が残ります。
+頼まない capture scripts は、今までどおり残ります。
+
+| 頼み方                    | 書き方                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| 登録済みの capture script | 登録の時に決める: `pnpm run capture-scripts add <id> --file <file> --archive digest`。版の性質で、クロールを始める時には変えられない |
+| その場の TS               | `inline` に `"archive": "digest"` を足す                                                                                             |
+
+`--archive` を省いた `add` と `import` は、最新版の物を受け継ぎます。隠していた capture script の中身を直しても、隠したままです。
+残す側に戻すには `--archive source` と書きます（版が足されます）。
+
+**隠す相手は、アーカイブを受け取った人までです。** capture-ledger の DB と API、Windmill の run の記録には、中身も名前も在ります。
+クロールを始められる人は、登録済みの版もその場の TS も今までどおり読めます。`GET /api/crawls/:id` は、
+`scripts` の要素に `archive`（`source` か `digest`）と `alias`（別名。隠していなければ `null`）を返します。
+[ページと取り込みのログ](/capture-ledger/ja/archive-ledger/#ページと取り込みのログ)の行は別名のままなので、これで元の名前に引き直します。
+
+**capture script が自分で書いた字は隠れません。** `__bh.log`・`__bh.report` の中身、ページに足した要素、送った要求は、
+そのままアーカイブに残ります。隠れるのは、コードと名前だけです。
+
+次の組は、始める前に 400 で断ります。
+
+- 隠す capture script が `options` を持つ（`hidden scripts cannot have options`）。`options` は名前で引くので、別名では届きません。
+  [クロールごとの値](#クロールごとの値)で渡してください。CLI の `add` も同じ理由で断ります。
+- 同じ中身を、隠す物と隠さない物の両方で頼む（`the same source is both hidden and not hidden`）。隠さない側の行に中身が残ります。
+
+#### 走らせた原本を持つ
+
+指紋は、クロールごと・1 本ごとに変わる乱数（16 進で 64 字）と、走った JavaScript から作ります。同じコードでも毎回違う値になるので、
+アーカイブを見比べても、候補のコードを当てはめても、どのコードが走ったかは分かりません。乱数はクロールの行だけに在り、API は返しません。
+
+flow は、変換の後・取り込みの前に、走らせる JavaScript（原本）を `POST /api/crawls/:id/hidden-scripts`
+（`{ alias, sha256, source }`）で預けます。capture-ledger は中身が `sha256` と合うかを見て
+[`hidden_script_sources`](/capture-ledger/ja/databases/hidden-script-sources/) に入れます。**預かったと答えるまで、取り込みは始まりません。**
+同じ物は何度届いても同じ答えで、同じ別名に違う中身が届けば 409 です。
+
+このための入力（`hidden_scripts`）を知るのは、capture-scheduler v0.46.0 からの flow です。古い flow は隠す capture scripts を
+走らせず、段の報告にその分が無いので、capture-ledger が 400 で断ってクロールは `failed` で終わります。その段までに撮ったアーカイブに、
+隠した中身は入りません。アーカイブの側は、BrowserHive v35.1.0 からです。
+
+#### 後から示す
+
+```sh
+pnpm run capture-scripts disclose --crawl <クロールの id> --out ./disclosed --by "<出す人の名前>"
+```
+
+空の folder に、`hidden-1.js` のような原本と、別名・元の名前・版・乱数・指紋を 1 行ずつ書いた `hidden-scripts.jsonl` を出します。
+画面には、受け取った人が打つ確かめの命令も出ます。
+
+```sh
+{ printf '%s' '<乱数>'; cat hidden-1.js; } | shasum -a 256
+```
+
+出た値が、アーカイブの `digest` の `sha256:` の後と同じなら、走ったのはそのコードです。名前が合っていることは、これでは示せません
+（指紋に入るのは乱数とコードだけです）。原本が 1 本でも届いていなければ、何も出しません。出したことは、誰が・いつ・どれを、
+[`hidden_script_disclosures`](/capture-ledger/ja/databases/hidden-script-sources/#出した記録) に残ります。`--by` は申告で、確かめません。
+
+**後から示せるのは、capture-ledger の DB が残っている間だけです。** 原本も乱数も、ほかのどこにも在りません。DB のバックアップは、
+運用する側の責めです。capture-ledger は原本と乱数を期限なしで持ち、消しません。
+
+#### 中身の入ったアーカイブができてしまったら
+
+隠すのを頼み忘れたクロールのアーカイブから、後で中身だけを消すことはできません（署名と digest が合わなくなります）。
+渡す前なら、`--archive digest` で登録し直して撮り直し、前のクロールの WACZ と合本を保管庫から消します。WACZ の鍵は
+`archives.object_key`、合本の鍵は `crawls.replay_bundle_key` に在ります。
 
 ### クロールごとの値
 

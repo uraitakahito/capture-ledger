@@ -20,6 +20,8 @@
  *   pnpm run capture-scripts disable autoscroll                             # 既定の顔ぶれから外す (次の import でカタログの default に戻る)
  *   pnpm run capture-scripts enable autoscroll
  *   pnpm run capture-scripts rm autoscroll --version 2
+ *   pnpm run capture-scripts add my-search --file ./x.ts --archive digest   # 中身をアーカイブに残さない (別名と指紋だけ)
+ *   pnpm run capture-scripts disclose --crawl <id> --out ./out --by alice   # 隠した物の JavaScript と乱数を出す (記録が残る)
  *
  * **DB に直接書く開発用の道具で、認可は通らない。** 中身は `store.ts`。
  *
@@ -33,19 +35,22 @@
  *
  * 結果は標準出力、誤りは標準エラー。誤りのときは終了コード 1 で、DB は何も変えていない。
  */
-import { readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Command, InvalidArgumentError, Option } from "commander";
 import type { Kysely } from "kysely";
+import { UUID } from "../api/uuid.js";
 import { databaseUrlOption } from "../cli/database-url-option.js";
 import { parseHttpUrl } from "../crawl/scope.js";
-import type { Database, ScriptParam, ScriptPhase } from "../db/database.js";
+import type { Database, ScriptArchive, ScriptParam, ScriptPhase } from "../db/database.js";
 import { createKyselyClient } from "../db/kysely.js";
 import { fatal } from "../logger.js";
+import { discloseHidden } from "./disclose.js";
 import {
   addHostTypes,
   addScript,
   catalogIdRefusal,
+  HiddenWithOptions,
   listScripts,
   readHostTypes,
   readParams,
@@ -112,6 +117,10 @@ const paramsNote = (params: readonly ScriptParam[]): string =>
     ? ""
     : `  値:${params.map((p) => `${p.name}${p.kind === "secret" ? (p.archive === "keep" ? "(秘・keep)" : "(秘)") : ""}${p.required ? "!" : ""}`).join(",")}`;
 
+/** 中身を隠す版にだけ、そう添える */
+const archiveNote = (archive: ScriptArchive): string =>
+  archive === "digest" ? "  中身はアーカイブに残さない" : "";
+
 const fail = (message: string): void => {
   process.stderr.write(`${message}\n`);
   process.exitCode = 1;
@@ -171,6 +180,12 @@ program
       "読む値の宣言 (catalog.json の params と同じ形: [{ name, kind, required?, summary, archive? }])",
     ).argParser(parseParams),
   )
+  .addOption(
+    new Option(
+      "--archive <what>",
+      "アーカイブに残す物。source は JavaScript と名前、digest は別名と指紋だけ (省けば最新版と同じ。初めての版は source)",
+    ).choices(["source", "digest"]),
+  )
   .addOption(databaseUrlOption)
   .action(
     async (
@@ -181,6 +196,7 @@ program
         options?: Record<string, unknown>;
         site?: string[];
         params?: ScriptParam[];
+        archive?: ScriptArchive;
         databaseUrl: string;
       },
     ) => {
@@ -206,12 +222,17 @@ program
           ...(opts.options === undefined ? {} : { options: opts.options }),
           ...(opts.site === undefined ? {} : { sites: opts.site }),
           ...(opts.params === undefined ? {} : { params: opts.params }),
+          ...(opts.archive === undefined ? {} : { archive: opts.archive }),
+        }).catch((err: unknown) => {
+          if (err instanceof HiddenWithOptions) return err;
+          throw err;
         });
+        if (result instanceof HiddenWithOptions) return fail(result.message);
         process.stdout.write(
           `${result.reused ? "=" : "✓"} ${id} v${String(result.version)}  ${opts.phase}  ` +
             `sha256:${result.sha256.slice(0, 12)}…  ` +
             `${result.reused ? "中身が同じなので、版は増やしていない" : "足した"}` +
-            `${sitesNote(opts.site ?? [])}${paramsNote(opts.params ?? [])}\n`,
+            `${sitesNote(opts.site ?? [])}${paramsNote(opts.params ?? [])}${archiveNote(result.archive)}\n`,
         );
       });
     },
@@ -366,7 +387,7 @@ program
           `${result.reused ? "=" : "✓"} ${entry.id} v${String(result.version)}  ` +
             `${entry.phase.padEnd(8)}  sha256:${result.sha256.slice(0, 12)}…  ` +
             `${result.reused ? "中身が同じなので、版は増やしていない" : "足した"}` +
-            `${sitesNote(entry.sites)}${paramsNote(entry.params)}` +
+            `${sitesNote(entry.sites)}${paramsNote(entry.params)}${archiveNote(result.archive)}` +
             `${entry.default ? "" : "  既定に入らない (全版を無効にした)"}\n`,
         );
       }
@@ -394,7 +415,8 @@ program
 const describeRow = (row: ScriptRow): string =>
   `${row.id} v${String(row.version)}  ${row.phase.padEnd(8)}  ${row.enabled ? "有効" : "無効"}  ` +
   `${String(row.bytes)} B  sha256:${row.sha256.slice(0, 12)}…  ${row.createdAt.toISOString()}` +
-  sitesNote(row.sites);
+  sitesNote(row.sites) +
+  archiveNote(row.archive);
 
 program
   .command("list")
@@ -563,6 +585,55 @@ program
           `✓ ${row.id}  ${opts.version === undefined ? "全版を" : `v${String(opts.version)} を`}消した\n`,
         );
       }
+    });
+  });
+
+program
+  .command("disclose")
+  .description(
+    "中身を隠した capture scripts の、走った JavaScript と乱数を出す。アーカイブを受け取った人が、指紋を確かめるため。出したことは DB に残る",
+  )
+  .requiredOption("--crawl <id>", "クロールの id")
+  .requiredOption("--out <folder>", "出す先 (無ければ作る。空でなければ断る)")
+  .requiredOption("--by <name>", "出す人の名前 (記録に残る。確かめはしない)", nonEmpty)
+  .addOption(databaseUrlOption)
+  .action(async (opts: { crawl: string; out: string; by: string; databaseUrl: string }) => {
+    if (!new RegExp(UUID, "u").test(opts.crawl))
+      return fail(`クロールの id の形ではない: ${opts.crawl}`);
+    // **記録を書く前に、書ける先かを見る。** 前に出した物と混ざると、どれがどのクロールの物か分からなくなる
+    await mkdir(opts.out, { recursive: true });
+    if ((await readdir(opts.out)).length > 0) return fail(`空の folder ではない: ${opts.out}`);
+
+    await withDb(opts.databaseUrl, async (db) => {
+      const result = await discloseHidden(db, { crawlId: opts.crawl, by: opts.by });
+      if (result.kind === "missing") return fail(`クロールが無い: ${opts.crawl}`);
+      if (result.kind === "nothing") return fail("このクロールに、中身を隠した物は無い");
+      if (result.kind === "not-kept") {
+        return fail(`原本が届いていない: ${result.aliases.join(", ")}。何も出していない`);
+      }
+      for (const { alias, source } of result.scripts) {
+        // **改行を足さない。** 指紋は、走ったバイト列そのものから打ってある
+        await writeFile(join(opts.out, `${alias}.js`), source, { flag: "wx" });
+      }
+      await writeFile(
+        join(opts.out, "hidden-scripts.jsonl"),
+        result.scripts
+          .map(
+            ({ alias, id, version, nonce, digest, jsSha256 }) =>
+              `${JSON.stringify({ alias, id, version, nonce, digest, jsSha256 })}\n`,
+          )
+          .join(""),
+        { flag: "wx" },
+      );
+      for (const { alias, id, version, nonce, digest } of result.scripts) {
+        process.stdout.write(
+          `✓ ${alias} = ${id} v${String(version)}  ${digest}\n` +
+            `  { printf '%s' '${nonce}'; cat ${alias}.js; } | shasum -a 256\n`,
+        );
+      }
+      process.stdout.write(
+        `${opts.out} に出した。上の命令をその中で打ち、アーカイブの行の digest と見比べる\n`,
+      );
     });
   });
 

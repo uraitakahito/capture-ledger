@@ -88,6 +88,9 @@ const FLOW_ARGS: { readonly [K in keyof DispatchedCrawl]-?: string } = {
   // 落とすとページの中で何も走らない —— それでも取り込みは成功し、archive も出る。
   // 送り忘れが静かな劣化になる欄は、他にこれだけ。
   scripts: "scripts",
+  // 中身を隠す capture scripts。**`scripts` に混ぜない** (`scriptsForFlow`)。読むのは capture-scheduler v0.46.0 からの flow
+  // で、入力を持たない古い flow は使わない —— その本は走らず、段の報告が `compiled` の足りない物として 400 になる
+  hiddenScripts: "hidden_scripts",
   // 受け取り先を使わない配備では値が無く、鍵ごと送らない (`flowArgs`)。
   artifactSink: "artifact_sink",
   // **クロールごとの値も必ず送る** (空なら `{}`)。変数は値ごと、シークレットは名前 → Windmill の変数の path。

@@ -50,6 +50,20 @@ describe("報告の JS の hash を、固定した capture scripts に写す", (
     expect(merged).toMatchObject({ status: 400, scriptId: "autofetch@1" });
   });
 
+  it("隠す本が報告に無ければ 400 —— 隠す入力を知らない古い flow は、その本を走らせない", () => {
+    const hidden: CrawlScript = {
+      ...ts("members-only"),
+      archive: "digest",
+      hidden: { alias: "hidden-1", nonce: "f".repeat(64) },
+    };
+    expect(mergeCompiled([ts("autoscroll"), hidden], report([{ id: "autoscroll" }]))).toMatchObject(
+      { status: 400, scriptId: "members-only@1" },
+    );
+    const merged = mergeCompiled([hidden], report([{ id: "members-only" }]));
+    // 写しても、別名と乱数は行に残る (次の段と開示が使う)
+    expect("scripts" in merged && merged.scripts[0]?.hidden).toEqual(hidden.hidden);
+  });
+
   it("固定した capture scripts に無い id が報告に在れば 400 —— capture-ledger では確かめようが無い主張", () => {
     const merged = mergeCompiled([ts("autoscroll")], report([{ id: "autoscroll" }, { id: "x" }]));
     expect(merged).toMatchObject({ status: 400, scriptId: "x@1" });

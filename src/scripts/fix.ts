@@ -10,6 +10,9 @@
  *   4. 通らなければ、検査の答えを足してもう 1 度。**会話は継ぎ足すだけ** —— Claude Opus 5.5 は
  *      thinking の塊をその会話に結び付けるので、前の turn を書き換えない
  *
+ * 一緒に走る物のうち、中身を隠す capture scripts (CAPTURE-74) は渡さない —— 在ることだけを言う。直す TS そのものは、隠す物でも
+ * 渡す (人がその TS の直し方を頼んでいる)。
+ *
  * 直してよいのはその場の TS だけで、登録済みの capture scripts は読ませるが変えさせない。送るのは書いた source・
  * 一緒に走る capture scripts・型の誤り・受け皿の型だけ (ページの文字・変数の値・シークレットは送らない)。
  * 確かめられるのは型が通ることだけで、動きが正しいかは人が差分を読み、試し撮りで確かめる。
@@ -31,7 +34,7 @@ import { hint, refusal, type Hint, type Refused } from "../types/hint.js";
 import { attributeDiagnostics, TsCompileUnreachable, type TsCompile } from "./ts-compile.js";
 
 /** 決まりの文の版。派生の層に残し、文を変えたら上げる。 */
-export const FIX_PROMPT_VERSION = "fix/4";
+export const FIX_PROMPT_VERSION = "fix/5";
 /** 1 回の頼みの往復の上限。 */
 export const FIX_ROUNDS = 2;
 
@@ -294,10 +297,13 @@ export const systemPrompt = ({
 const firstRequest = ({
   inline,
   others,
+  withheld,
   diagnostics,
 }: {
   inline: CrawlScript;
   others: readonly CrawlScript[];
+  /** 中身を渡さない本の数。 */
+  withheld: number;
   diagnostics: readonly Attributed[];
 }): string =>
   [
@@ -312,6 +318,9 @@ const firstRequest = ({
     ...(others.length === 0
       ? ["(無い)"]
       : others.flatMap((s) => [`--- ${s.id} (phase: ${s.phase})`, s.source.trimEnd()])),
+    ...(withheld === 0
+      ? []
+      : [`ほかに、中身を見せられないスクリプトが ${String(withheld)} 本、一緒に走る。`]),
   ].join("\n");
 
 const ZERO: UsageTotal = {
@@ -335,6 +344,7 @@ const add = (a: UsageTotal, b: Usage): UsageTotal => ({
 export const fixInline = async ({
   scripts,
   inlineId,
+  withheldIds = [],
   diagnostics,
   typescript,
   hostTypes,
@@ -345,6 +355,8 @@ export const fixInline = async ({
 }: {
   scripts: readonly CrawlScript[];
   inlineId: string;
+  /** 中身を隠す capture scripts の id。検査には入れるが、中身も誤りの文も Claude に渡さない。 */
+  withheldIds?: readonly string[];
   diagnostics: readonly Attributed[];
   typescript: string;
   hostTypes: string;
@@ -356,9 +368,18 @@ export const fixInline = async ({
 }): Promise<FixResult> => {
   const inline = scripts.find((s) => s.id === inlineId);
   if (inline === undefined) throw new Error(`${inlineId} is not among the scripts`);
-  const others = scripts.filter((s) => s.id !== inlineId);
+  const withheld = new Set(withheldIds.filter((id) => id !== inlineId));
+  const others = scripts.filter((s) => s.id !== inlineId && !withheld.has(s.id));
+  // 誤りの文は中身の字 (変数や型の名前) を引くので、隠す本の物は渡さない
+  const tellable = (list: readonly Attributed[]): Attributed[] =>
+    list.filter((d) => d.script === undefined || !withheld.has(d.script));
   const system = systemPrompt({ typescript, hostTypes });
-  const first = firstRequest({ inline, others, diagnostics });
+  const first = firstRequest({
+    inline,
+    others,
+    withheld: withheld.size,
+    diagnostics: tellable(diagnostics),
+  });
   const messages: ClaudeMessage[] = [{ role: "user", content: first }];
   const { lines } = linesOf(inline.source);
 
@@ -436,7 +457,7 @@ export const fixInline = async ({
         );
         feedback = [
           "置き換えを当てて検査したが、まだ型の誤りがある:",
-          ...lastDiagnostics.map(describe),
+          ...tellable(lastDiagnostics).map(describe),
         ].join("\n");
       }
     }
