@@ -18,24 +18,23 @@ Set by `CAPTURE_LEDGER_CAPTURE_FORMATS`, a comma-separated list. The default is 
 this pipeline produces replayable archives and the other formats are incidental.
 
 ```sh
-CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # png, webp, html, links, mhtml, wacz
+CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # webp, html, links, mhtml, wacz
 CAPTURE_LEDGER_CAPTURE_SIGNING=1      # require a wacz-auth signature; needs wacz
 ```
 
 | Value   | `captureFormats` key |
 | ------- | -------------------- |
-| `png`   | `png`                |
 | `webp`  | `webp`               |
 | `html`  | `html`               |
 | `links` | `links`              |
 | `mhtml` | `mhtml`              |
 | `wacz`  | `wacz`               |
 
-All six keys are sent explicitly on every dispatch — **unset and `false` are not
+All keys are sent explicitly on every dispatch — **unset and `false` are not
 the same thing** to BrowserHive. At least one must be true, or the server
 rejects the request.
 
-`png`, `webp`, `html` and `mhtml` keep what the page drew or its text as it was, so a secret's value
+`webp`, `html` and `mhtml` keep what the page drew or its text as it was, so a secret's value
 cannot be replaced in them. A deployment that asks for any of them cannot run a crawl that sends a
 secret to be hidden: `POST /api/crawls` refuses it with `400 formats that cannot hide secrets`
 ([per-crawl values](#per-crawl-values)), because BrowserHive would refuse every capture of that crawl.
@@ -390,7 +389,7 @@ secret, never the value. The ledger does not see the values, so two of them surf
 (each page fails with BrowserHive's 400): a hidden value must be at least 8 characters long (UTF-16 code
 units), and the URL to capture (a seed, for one) must not contain it. Keep a short value with `"keep"`, or
 make it longer. The third rule the ledger checks first: a deployment whose `CAPTURE_LEDGER_CAPTURE_FORMATS`
-has `png`, `webp`, `html` or `mhtml` gets `400 formats that cannot hide secrets` for a crawl that would send a
+has `webp`, `html` or `mhtml` gets `400 formats that cannot hide secrets` for a crawl that would send a
 hidden secret (a `keep` one is fine). BrowserHive also refuses web storage values (`storageValues`) with a
 hidden secret; capture-ledger never asks for them and BrowserHive's default is off, but a BrowserHive deployment
 that turns them on (`BROWSERHIVE_STORAGE_VALUES`) fails every page of such a crawl.
@@ -412,7 +411,7 @@ secret is `undefined` when nothing was passed, and the capture script falls back
 | `400 not a secret variable` (`secrets`)                                          | The Windmill variable exists but is not marked secret                                                                                              |
 | `400 secrets need the windmill webhook` (`names`)                                | A capture script declares a secret but this deployment's webhook URL is not a flow webhook                                                         |
 | `503 windmill unreachable`                                                       | Windmill could not be asked; nothing is started                                                                                                    |
-| `400 formats that cannot hide secrets` (`formats`, `names`, `hint`, `hints`)     | A secret the crawl would send is hidden, and this deployment's formats include `png`, `webp`, `html` or `mhtml`                                    |
+| `400 formats that cannot hide secrets` (`formats`, `names`, `hint`, `hints`)     | A secret the crawl would send is hidden, and this deployment's formats include `webp`, `html` or `mhtml`                                           |
 
 None of these starts a crawl. `GET /api/crawls/:id` returns `variables` (with values) and `secrets`
 (`[{ name, path, editedAt, rotated, archive }]`, in name order; `archive` is `"keep"` when the value stays in

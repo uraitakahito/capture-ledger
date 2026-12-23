@@ -18,13 +18,12 @@
                             },
                             "examples": {
                                 "Capture_example1": {
-                                    "summary": "PNG と WACZ を 1 枚",
+                                    "summary": "WebP と WACZ を 1 枚",
                                     "description": "画面 1 枚と WACZ を求め、成功した往復。manifest は成果物の隣に書かれる。",
                                     "value": {
                                         "url": "https://example.com/",
                                         "captureFormats": {
-                                            "png": true,
-                                            "webp": false,
+                                            "webp": true,
                                             "html": false,
                                             "links": false,
                                             "mhtml": false,
@@ -38,7 +37,6 @@
                                     "value": {
                                         "url": "https://example.com/",
                                         "captureFormats": {
-                                            "png": false,
                                             "webp": false,
                                             "html": false,
                                             "links": false,
@@ -56,12 +54,11 @@
                                 },
                                 "Capture_example3": {
                                     "summary": "主文書が no-archive に当たって、形式を伏せた",
-                                    "description": "PNG・HTML・WACZ を求めたが、読み込んだ文書が no-archive に当たった。status は success のまま、ページから作る形式の欄は無く (在るのは wacz だけ)、document が理由を名乗る。",
+                                    "description": "WebP・HTML・WACZ を求めたが、読み込んだ文書が no-archive に当たった。status は success のまま、ページから作る形式の欄は無く (在るのは wacz だけ)、document が理由を名乗る。",
                                     "value": {
                                         "url": "https://example.com/private",
                                         "captureFormats": {
-                                            "png": true,
-                                            "webp": false,
+                                            "webp": true,
                                             "html": true,
                                             "links": false,
                                             "mhtml": false,
@@ -81,8 +78,7 @@
                                     "value": {
                                         "url": "https://example.com/",
                                         "captureFormats": {
-                                            "png": true,
-                                            "webp": false,
+                                            "webp": true,
                                             "html": false,
                                             "links": false,
                                             "mhtml": false,
@@ -105,7 +101,7 @@
                                 },
                                 "examples": {
                                     "Capture_example1": {
-                                        "summary": "PNG と WACZ を 1 枚",
+                                        "summary": "WebP と WACZ を 1 枚",
                                         "description": "画面 1 枚と WACZ を求め、成功した往復。manifest は成果物の隣に書かれる。",
                                         "value": {
                                             "taskId": "2b9e63ec-06e6-47cc-ab37-cb8495993cd6",
@@ -118,7 +114,7 @@
                                                 "timestamp": "2026-09-24T00:00:04.210Z",
                                                 "captureProcessingTimeMs": 4210,
                                                 "artifacts": {
-                                                    "png": "s3://browserhive/2b9e63ec-06e6-47cc-ab37-cb8495993cd6_.png",
+                                                    "webp": "s3://browserhive/2b9e63ec-06e6-47cc-ab37-cb8495993cd6_.webp",
                                                     "wacz": "s3://browserhive/2b9e63ec-06e6-47cc-ab37-cb8495993cd6_.browserhive.wacz"
                                                 },
                                                 "document": {
@@ -247,7 +243,7 @@
                                     },
                                     "Capture_example3": {
                                         "summary": "主文書が no-archive に当たって、形式を伏せた",
-                                        "description": "PNG・HTML・WACZ を求めたが、読み込んだ文書が no-archive に当たった。status は success のまま、ページから作る形式の欄は無く (在るのは wacz だけ)、document が理由を名乗る。",
+                                        "description": "WebP・HTML・WACZ を求めたが、読み込んだ文書が no-archive に当たった。status は success のまま、ページから作る形式の欄は無く (在るのは wacz だけ)、document が理由を名乗る。",
                                         "value": {
                                             "taskId": "7c1f0a52-3d4e-4f7a-9b61-0e2d8c5a4b17",
                                             "report": {
@@ -503,15 +499,11 @@
             },
             "CaptureArtifacts": {
                 "type": "object",
-                "description": "成果物の置き場所。`status` が `success` のときだけ埋まり、それ以外は空 (`{}`)。\n値は書き込み先が答えたものをそのまま入れる —— 自前の bucket なら `s3://<bucket>/<key>`、\n`artifactSink` を持つリクエストなら受け取り先が返した値 (BrowserHive は解析も整形もしない)。\n求めなかった形式の欄は無い。\n主文書が方針に当たって伏せた取り込みでは、`status` は `success` のまま、\nページから作る形式 (`png`・`webp`・`html`・`links`・`mhtml`) の欄が無い —— 在るのは `wacz` だけ。\n最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い (`{}`)。\nファイル名は `{taskId}_{correlationId}[_{labels}]` に拡張子\n(correlationId が無くても枠は残るので `<taskId>_.png` になる)。",
+                "description": "成果物の置き場所。`status` が `success` のときだけ埋まり、それ以外は空 (`{}`)。\n値は書き込み先が答えたものをそのまま入れる —— 自前の bucket なら `s3://<bucket>/<key>`、\n`artifactSink` を持つリクエストなら受け取り先が返した値 (BrowserHive は解析も整形もしない)。\n求めなかった形式の欄は無い。\n主文書が方針に当たって伏せた取り込みでは、`status` は `success` のまま、\nページから作る形式 (`webp`・`html`・`links`・`mhtml`) の欄が無い —— 在るのは `wacz` だけ。\n最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い (`{}`)。\nファイル名は `{taskId}_{correlationId}[_{labels}]` に拡張子\n(correlationId が無くても枠は残るので `<taskId>_.webp` になる)。",
                 "properties": {
-                    "png": {
-                        "type": "string",
-                        "description": "PNG の screenshot (`image/png`)。すべての読み込みの後に、最後の devicePixelRatio で撮る。"
-                    },
                     "webp": {
                         "type": "string",
-                        "description": "同じ screenshot の WebP (`image/webp`)。"
+                        "description": "WebP の screenshot (`image/webp`)。すべての読み込みの後に、最後の devicePixelRatio で撮る。"
                     },
                     "html": {
                         "type": "string",
@@ -570,15 +562,11 @@
             },
             "CaptureFormats": {
                 "type": "object",
-                "description": "取得する形式。6 つ全部を書く。少なくとも 1 つは true でなければならない (server が検証する)。\n\nWACZ 以外の形式は、すべての DPR のパスを終えた後に **1 回だけ**、最後のパスが残した状態から\npng → webp → html → links → mhtml の順に取る。",
+                "description": "取得する形式。どの欄も書く。少なくとも 1 つは true でなければならない (server が検証する)。\n\nWACZ 以外の形式は、すべての DPR のパスを終えた後に **1 回だけ**、最後のパスが残した状態から\nwebp → html → links → mhtml の順に取る。",
                 "properties": {
-                    "png": {
-                        "type": "boolean",
-                        "description": "描画後の画面の PNG。範囲はビューポートか文書の全高か (`fullPage`)。倍率は\n`devicePixelRatios` の最後の値。"
-                    },
                     "webp": {
                         "type": "boolean",
-                        "description": "PNG と同じ画面を WebP で。品質は server の `--screenshot-quality`。"
+                        "description": "描画後の画面の WebP。範囲はビューポートか文書の全高か (`fullPage`)。倍率は\n`devicePixelRatios` の最後の値。品質は server の `--screenshot-quality`。"
                     },
                     "html": {
                         "type": "boolean",
@@ -601,7 +589,6 @@
                     "html",
                     "links",
                     "mhtml",
-                    "png",
                     "wacz",
                     "webp"
                 ]
@@ -808,11 +795,11 @@
                             "minimum": 1
                         },
                         "uniqueItems": true,
-                        "description": "読み込む device pixel ratio を、読み込む順に。各要素は 1–3 の整数で、同じ値を 2 度置くことはできない。\n\n要素数がそのまま読み込みの回数になる。PNG / WebP は **最後の要素**の倍率になる。\n省略ならサーバ既定 (--device-pixel-ratios)。"
+                        "description": "読み込む device pixel ratio を、読み込む順に。各要素は 1–3 の整数で、同じ値を 2 度置くことはできない。\n\n要素数がそのまま読み込みの回数になる。WebP は **最後の要素**の倍率になる。\n省略ならサーバ既定 (--device-pixel-ratios)。"
                     },
                     "fullPage": {
                         "type": "boolean",
-                        "description": "この取り込みに限り server の `--screenshot-full-page` を上書きする。true なら PNG / WebP を\nビューポートではなく文書の全高で撮る。他の形式には効かない。"
+                        "description": "この取り込みに限り server の `--screenshot-full-page` を上書きする。true なら WebP を\nビューポートではなく文書の全高で撮る。他の形式には効かない。"
                     },
                     "behaviors": {
                         "type": "array",
@@ -867,7 +854,7 @@
                     },
                     "secrets": {
                         "$ref": "#/components/schemas/Values",
-                        "description": "この取り込みに渡すシークレット。受け皿の `__bh.secrets` で読める (preload には渡らない)。\narchive の `settings.secrets` には名前だけ (名前順) が残り、受け皿のコード (`behaviors/runtime.js`) は\n値を含まない。`secretArchive` に名前の無いシークレットは **隠す**: capture scripts が通信に載せた値も、サイトが\n返した値も、BrowserHive WARC と BrowserHive WACZ と答えの中では `***` に置き換わる。隠す値は 8 字以上で、短い値は 400。\n隠す値のある要求は、PNG・WebP・HTML・MHTML と web storage の値を一緒に頼めず、取り込む URL に値を書けない\n(どれも 400)。隠せるのは記録からだけで、頁の JS からは読めるし、値を受け取ったサイトには届いている。\n値から作った物 (ハッシュ・署名) と、サイトが本文で返した token は追わない。"
+                        "description": "この取り込みに渡すシークレット。受け皿の `__bh.secrets` で読める (preload には渡らない)。\narchive の `settings.secrets` には名前だけ (名前順) が残り、受け皿のコード (`behaviors/runtime.js`) は\n値を含まない。`secretArchive` に名前の無いシークレットは **隠す**: capture scripts が通信に載せた値も、サイトが\n返した値も、BrowserHive WARC と BrowserHive WACZ と答えの中では `***` に置き換わる。隠す値は 8 字以上で、短い値は 400。\n隠す値のある要求は、WebP・HTML・MHTML と web storage の値を一緒に頼めず、取り込む URL に値を書けない\n(どれも 400)。隠せるのは記録からだけで、頁の JS からは読めるし、値を受け取ったサイトには届いている。\n値から作った物 (ハッシュ・署名) と、サイトが本文で返した token は追わない。"
                     },
                     "userAgent": {
                         "type": "string",
@@ -978,7 +965,7 @@
                     },
                     "document": {
                         "$ref": "#/components/schemas/DocumentRecord",
-                        "description": "ページから作るもの (PNG・WebP・HTML・links・MHTML と、BrowserHive WACZ の文字・題・ツリー) を、\nどの文書から作ったか。`status` が `success` のときだけ入る。\n`withheld` があれば、`artifacts` にはページから作る形式の欄が無い (在るのは `wacz` だけ)。\n最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い。"
+                        "description": "ページから作るもの (WebP・HTML・links・MHTML と、BrowserHive WACZ の文字・題・ツリー) を、\nどの文書から作ったか。`status` が `success` のときだけ入る。\n`withheld` があれば、`artifacts` にはページから作る形式の欄が無い (在るのは `wacz` だけ)。\n最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い。"
                     },
                     "windowsNotOpened": {
                         "type": "number",
@@ -1047,7 +1034,7 @@
             },
             "CaptureStatus": {
                 "type": "string",
-                "description": "capture の結末。`artifacts` に場所が載るのは `success` のときだけで、それ以外は理由が\n`errorDetails` に入る。\n\n- `success`: 最初の読み込みで主文書が 2xx を返し、すべての読み込みと、求めた形式の保存\n  (WACZ なら組み立て・署名・保存まで) を終えた。\n  または、最初の読み込みの文書を `urlPolicies` の `deny` が止めた —— 方針どおりの結末で、\n  `document.withheld` が `deny`、形式も WACZ も無く、`httpStatusCode` も無い (要求を送っていない)。\n- `failed`: 時間切れ以外の理由で成り立たなかった。分類は `errorDetails.type`\n  (`\"connection\"`・`\"internal\"`・`\"signing\"`・`\"artifact_sink\"`・`\"cancelled\"`・`\"policy\"`・`\"renderer_crashed\"`)。\n- `timeout`: 時間の予算を使い切った —— 操作ごとの予算 (読み込みなど) か、取り込み全体の予算。\n- `http_error`: 最初の読み込みで主文書の HTTP の status が 2xx でなかった。そこで打ち切り、\n  形式も WACZ も作らない。status は `httpStatusCode` に載る。\n\n失敗より前の段で保存した形式 (PNG など、WACZ 以外) のファイルは書き込み先に残る ——\n`artifacts` が空でも、書き込み先が空とは限らない。",
+                "description": "capture の結末。`artifacts` に場所が載るのは `success` のときだけで、それ以外は理由が\n`errorDetails` に入る。\n\n- `success`: 最初の読み込みで主文書が 2xx を返し、すべての読み込みと、求めた形式の保存\n  (WACZ なら組み立て・署名・保存まで) を終えた。\n  または、最初の読み込みの文書を `urlPolicies` の `deny` が止めた —— 方針どおりの結末で、\n  `document.withheld` が `deny`、形式も WACZ も無く、`httpStatusCode` も無い (要求を送っていない)。\n- `failed`: 時間切れ以外の理由で成り立たなかった。分類は `errorDetails.type`\n  (`\"connection\"`・`\"internal\"`・`\"signing\"`・`\"artifact_sink\"`・`\"cancelled\"`・`\"policy\"`・`\"renderer_crashed\"`)。\n- `timeout`: 時間の予算を使い切った —— 操作ごとの予算 (読み込みなど) か、取り込み全体の予算。\n- `http_error`: 最初の読み込みで主文書の HTTP の status が 2xx でなかった。そこで打ち切り、\n  形式も WACZ も作らない。status は `httpStatusCode` に載る。\n\n失敗より前の段で保存した形式 (WebP など、WACZ 以外) のファイルは書き込み先に残る ——\n`artifacts` が空でも、書き込み先が空とは限らない。",
                 "enum": [
                     "success",
                     "failed",
@@ -1859,7 +1846,7 @@
                     },
                     "action": {
                         "type": "string",
-                        "description": "当たった URL をどう扱うか。綴りの検査は server が行い、知らない値は 400。\n\n- `deny`: リクエストを送らない。相手のサーバは取り込みを知らない。\n  主フレームの遷移 (直接・リダイレクトの先・ページの JS) と iframe の文書にも当てる\n  (ページはウィンドウを開かないので、ウィンドウの文書は無い。開こうとしたことは `windowsNotOpened` と BrowserHive WARC に残る)。\n  WebSocket の handshake だけは止められず、当たる WebSocket を開いた取り込みは `policy` で失敗する。\n- `no-archive`: 送るが、request / response のレコードを書かない。\n- `no-body`: 送ってレコードも書くが、本文は入れない。\n\n主文書 (ページを読む時点で主フレームに確定している文書) に方針が当たると、\nページから作る形式 (PNG・WebP・HTML・links・MHTML) を 1 つも作らない (`deny`・`no-archive`・`no-body` のどれでも)。\nBrowserHive WACZ の中の文字・題・アクセシビリティツリーも入れない。\nリダイレクトの中継や、遷移で去った文書にだけ当たった方針は、何も伏せない。\n\n`deny` と `no-archive` は、落としたことを BrowserHive WARC の metadata レコード (action と当たった\npattern) に残し、`waczStats.totalBlocked` に数える。`no-body` で省いた本文は\n`waczStats.totalSkippedUrlPolicy` に数え、大きさに関係なく上限による切り詰めとは記録しない\n(`completeness.truncatedUrls` に載らない)。"
+                        "description": "当たった URL をどう扱うか。綴りの検査は server が行い、知らない値は 400。\n\n- `deny`: リクエストを送らない。相手のサーバは取り込みを知らない。\n  主フレームの遷移 (直接・リダイレクトの先・ページの JS) と iframe の文書にも当てる\n  (ページはウィンドウを開かないので、ウィンドウの文書は無い。開こうとしたことは `windowsNotOpened` と BrowserHive WARC に残る)。\n  WebSocket の handshake だけは止められず、当たる WebSocket を開いた取り込みは `policy` で失敗する。\n- `no-archive`: 送るが、request / response のレコードを書かない。\n- `no-body`: 送ってレコードも書くが、本文は入れない。\n\n主文書 (ページを読む時点で主フレームに確定している文書) に方針が当たると、\nページから作る形式 (WebP・HTML・links・MHTML) を 1 つも作らない (`deny`・`no-archive`・`no-body` のどれでも)。\nBrowserHive WACZ の中の文字・題・アクセシビリティツリーも入れない。\nリダイレクトの中継や、遷移で去った文書にだけ当たった方針は、何も伏せない。\n\n`deny` と `no-archive` は、落としたことを BrowserHive WARC の metadata レコード (action と当たった\npattern) に残し、`waczStats.totalBlocked` に数える。`no-body` で省いた本文は\n`waczStats.totalSkippedUrlPolicy` に数え、大きさに関係なく上限による切り詰めとは記録しない\n(`completeness.truncatedUrls` に載らない)。"
                     }
                 },
                 "required": [

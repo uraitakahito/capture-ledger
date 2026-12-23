@@ -576,7 +576,7 @@ Windmill の job の id を乱数で決めて持ちます。この id が **段�
 環境から来る。
 
 ```sh
-CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # カンマ区切り: png,webp,html,links,mhtml,wacz
+CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # カンマ区切り: webp,html,links,mhtml,wacz
 CAPTURE_LEDGER_CAPTURE_SIGNING=1      # wacz-auth 署名を要求する。wacz が要る
 ```
 

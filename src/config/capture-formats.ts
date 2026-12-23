@@ -15,8 +15,8 @@
  * 渡す。ここに置いておけば、綴りの検査が経路によらず 1 か所で済む。
  */
 
-/** BrowserHive が受け取る 6 つ。**全部を明示して送る** —— 未設定と false は別物。 */
-export const KNOWN_FORMATS = ["png", "webp", "html", "links", "mhtml", "wacz"] as const;
+/** BrowserHive が受け取る形式。**全部を明示して送る** —— 未設定と false は別物。 */
+export const KNOWN_FORMATS = ["webp", "html", "links", "mhtml", "wacz"] as const;
 
 export type CaptureFormat = (typeof KNOWN_FORMATS)[number];
 export type CaptureFormats = Record<CaptureFormat, boolean>;

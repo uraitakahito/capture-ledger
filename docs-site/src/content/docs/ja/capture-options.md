@@ -18,23 +18,22 @@ capture-ledger 自身は何も撮りませんし、CLI が消えた今は Browse
 このパイプラインが作るのは再生できるアーカイブで、他の形式はその付随物だからです。
 
 ```sh
-CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # png, webp, html, links, mhtml, wacz
+CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # webp, html, links, mhtml, wacz
 CAPTURE_LEDGER_CAPTURE_SIGNING=1      # wacz-auth 署名を要求する。wacz が要る
 ```
 
 | 値      | `captureFormats` のキー |
 | ------- | ----------------------- |
-| `png`   | `png`                   |
 | `webp`  | `webp`                  |
 | `html`  | `html`                  |
 | `links` | `links`                 |
 | `mhtml` | `mhtml`                 |
 | `wacz`  | `wacz`                  |
 
-6 つのキーは毎回**全部を明示して**送ります —— BrowserHive にとって「未設定」と
+キーは毎回**全部を明示して**送ります —— BrowserHive にとって「未設定」と
 `false` は別物です。最低 1 つが true でないとサーバがリクエストを拒みます。
 
-`png`・`webp`・`html`・`mhtml` は頁が描いた物や頁の字をそのまま持つので、シークレットの値を置き換えられません。
+`webp`・`html`・`mhtml` は頁が描いた物や頁の字をそのまま持つので、シークレットの値を置き換えられません。
 これを 1 つでも頼む配備では、隠すシークレットを送るクロールは始められず、`POST /api/crawls` が
 `400 formats that cannot hide secrets` で断ります（[クロールごとの値](#クロールごとの値)）。通すと、BrowserHive がそのクロールの
 取り込みを全部断るからです。
@@ -353,7 +352,7 @@ BrowserHive WARC に残したい宣言は、そう書きます。
 隠すシークレットが BrowserHive の決まりに外れれば、BrowserHive は撮る前に断り、文にはシークレットの名前だけを書きます
 （値は書きません）。capture-ledger は値を見ないので、そのうち 2 つはクロールのページで初めて分かります（ページごとに BrowserHive の
 400 で失敗する）。隠す値は 8 字以上（UTF-16 の code unit で数える）であること、取り込む URL（起点など）に値を書かないこと
-です。短い値は `"keep"` にするか、長くします。3 つ目は capture-ledger が先に見ます。`CAPTURE_LEDGER_CAPTURE_FORMATS` に `png`・`webp`・
+です。短い値は `"keep"` にするか、長くします。3 つ目は capture-ledger が先に見ます。`CAPTURE_LEDGER_CAPTURE_FORMATS` に `webp`・
 `html`・`mhtml` のある配備では、隠すシークレットを送るクロールは `400 formats that cannot hide secrets` です（`keep` の物は
 通ります）。BrowserHive は web storage の値（`storageValues`）も隠すシークレットと一緒には撮りません。capture-ledger は
 頼まず、BrowserHive の既定も無効ですが、BrowserHive の配備で有効にすると（`BROWSERHIVE_STORAGE_VALUES`）、そうした
@@ -375,7 +374,7 @@ BrowserHive WARC に残したい宣言は、そう書きます。
 | `400 not a secret variable`（`secrets`）                                          | Windmill に在るが secret の印が無い                                                                                       |
 | `400 secrets need the windmill webhook`（`names`）                                | シークレットを宣言した capture script が在るのに、この配備の webhook の URL が flow の物でない                            |
 | `503 windmill unreachable`                                                        | Windmill に訊けなかった。何も始めない                                                                                     |
-| `400 formats that cannot hide secrets`（`formats`・`names`・`hint`・`hints`）     | クロールが送るシークレットに隠す物が在り、この配備の形式に `png`・`webp`・`html`・`mhtml` がある                          |
+| `400 formats that cannot hide secrets`（`formats`・`names`・`hint`・`hints`）     | クロールが送るシークレットに隠す物が在り、この配備の形式に `webp`・`html`・`mhtml` がある                                 |
 
 どれもクロールは立ちません。`GET /api/crawls/:id` は `variables`（値ごと）と `secrets`
 （`[{ name, path, editedAt, rotated, archive }]`。名前順。`archive` は値を BrowserHive WARC に残すなら `"keep"`、隠すなら `null`）を返します。

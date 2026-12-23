@@ -198,10 +198,10 @@ export const checkValues = (
 };
 
 /**
- * 隠すシークレットの値を置き換えられない形式。描いた物 (PNG・WebP) と、頁の字のまま持つ物 (HTML・MHTML)。
+ * 隠すシークレットの値を置き換えられない形式。描いた物 (WebP) と、頁の字のまま持つ物 (HTML・MHTML)。
  * BrowserHive v29.0.0 は、隠す値のある要求にこれを 1 つでも頼まれると 400 で断る。
  */
-export const FORMATS_WITHOUT_REPLACEMENT = ["png", "webp", "html", "mhtml"] as const;
+export const FORMATS_WITHOUT_REPLACEMENT = ["webp", "html", "mhtml"] as const;
 
 /**
  * 実際に送るシークレットのうち隠す物 (`archive` が `keep` でない物) が在り、この配備の形式が値を置き換えられない物を

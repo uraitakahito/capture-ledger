@@ -190,12 +190,12 @@ const CASES: { key: string; from: () => Hint | undefined; params?: Record<string
   {
     key: "formats.cannotHideSecrets",
     from: () => {
-      const body = formatsRefusal(parseCaptureFormats("wacz,png,html", false).formats, {
+      const body = formatsRefusal(parseCaptureFormats("wacz,webp,html", false).formats, {
         password: { path: "f/waggle_secrets/password", editedAt: null, rotated: null },
       });
       return (body?.["hints"] as Hint[] | undefined)?.[0];
     },
-    params: { formats: ["png", "html"] },
+    params: { formats: ["webp", "html"] },
   },
   { key: "inlineParams.secretsOnly", from: () => INLINE_PARAMS_SECRETS_ONLY },
   { key: "fix.noEdits", from: () => edited([]) },

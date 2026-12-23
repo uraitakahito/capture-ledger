@@ -31,7 +31,7 @@ const CRAWL: DispatchedCrawl = {
   frontier: [{ url: "http://fixtures.test/links/a", host: "fixtures.test", lastFinishedAt: null }],
   perHostDelayMs: 3000,
   hostParallelism: 2,
-  captureFormats: { png: false, webp: false, html: false, links: true, mhtml: false, wacz: true },
+  captureFormats: { webp: false, html: false, links: true, mhtml: false, wacz: true },
   signing: false,
   scripts: [
     {

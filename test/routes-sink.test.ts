@@ -155,7 +155,6 @@ describe("受け取り先のエンドポイント", () => {
  * 本文を取られるので、JSON だけを見ていると取りこぼす。
  */
 const ARTIFACT_TYPES = [
-  "image/png",
   "image/webp",
   "text/html",
   "application/json",

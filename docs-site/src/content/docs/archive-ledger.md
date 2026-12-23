@@ -651,7 +651,7 @@ Capture formats are deliberately not accepted from the caller: they are part of
 what this deployment does, so they come from the environment.
 
 ```sh
-CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # comma separated: png,webp,html,links,mhtml,wacz
+CAPTURE_LEDGER_CAPTURE_FORMATS=wacz   # comma separated: webp,html,links,mhtml,wacz
 CAPTURE_LEDGER_CAPTURE_SIGNING=1      # require a wacz-auth signature; needs wacz
 ```
 
