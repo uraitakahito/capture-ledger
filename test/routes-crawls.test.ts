@@ -769,7 +769,7 @@ const depsWith = (opts: {
     resolveIdentity: () => Promise.resolve({ subject: "alice", organizations: ["acme"] }),
     dispatch: opts.dispatch ?? (() => Promise.resolve()),
     // **本物の設定を使う。** 手書きの literal だと、`capture-formats.ts` が
-    // 6 つ全部を返す約束を破っても、この試験は気づかない。
+    // 形式の欄を全部返す約束を破っても、この試験は気づかない。
     capture: parseCaptureFormats(opts.formats ?? "wacz", false),
     ...(opts.windmill && { windmill: opts.windmill }),
     tsCompile: opts.tsCompile ?? compilesAll,
