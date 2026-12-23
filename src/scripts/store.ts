@@ -49,7 +49,7 @@ import type {
 import { HOSTNAME } from "../crawl/scope.js";
 import { quoted, refusal, type Refused } from "../types/hint.js";
 
-/** `scripts` の 1 行 (source は含めない —— 一覧で読むものではない)。 */
+/** `capture_scripts` の 1 行 (source は含めない —— 一覧で読むものではない)。 */
 export interface ScriptRow {
   id: string;
   version: number;
@@ -734,7 +734,7 @@ const idOf = (r: RequestedScript): string =>
 
 /**
  * その場の TS の写し。**形は登録済みの capture scripts の写しと同じ** —— 段の先 (flow・変換・BrowserHive) は、
- * 登録済みの capture scripts と区別しない。版は 1、options は空。sha256 は capture-ledger が source から打つ (`scripts` の生成列
+ * 登録済みの capture scripts と区別しない。版は 1、options は空。sha256 は capture-ledger が source から打つ (`capture_scripts` の生成列
  * `encode(digest(source, 'sha256'), 'hex')` と同じ値)。宣言 (`params`) は添えられたときだけ写す ——
  * 添えなかった物と空の宣言は別 (`crawl/values.ts`)。
  */

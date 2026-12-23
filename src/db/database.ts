@@ -192,7 +192,7 @@ export interface CrawlsTable {
    * どのリンクを辿り、撮り、落とすか。**上から当て、最初に当たった規則が勝つ** (`crawl/rules.ts`・`022`)。
    * 始めたときに読んだ形 (前方一致は正規化した URL) で固定し、後から書き換えない。
    *
-   * 書くときは JSON の文字列 (`scripts` と同じ扱い)。
+   * 書くときは JSON の文字列 (`captureScripts` と同じ扱い)。
    */
   rules: ColumnType<CrawlRule[], string, never>;
   maxDepth: number;
@@ -233,7 +233,7 @@ export interface CrawlsTable {
    * 頼みで渡された変数 (名前 → 文字列。`024`)。Capture scripts の宣言 (`params`) に照らして受け、行に固定する。
    * 段ごとに flow へ運ばれ、BrowserHive が `datapackage.json` の `browserhive:capture.settings.variables` に**値を書く**。
    *
-   * 書くときは JSON の文字列 (`scripts` と同じ扱い)。後から書き換えない。
+   * 書くときは JSON の文字列 (`captureScripts` と同じ扱い)。後から書き換えない。
    */
   variables: ColumnType<Record<string, string>, string, never>;
   /**
@@ -273,7 +273,7 @@ export interface CrawlsTable {
    * 1 枚も撮れずに終わった時の文) —— flow が報告した文・人が打った字・capture-ledger のほかの決まった文
    * (`crawl/launch.ts`・`schedules/tick.ts` の英語の文) は null のままで、`error` の字をそのまま返す。鍵の在る行は、返す時に、頼みの言語の辞書で組む (`i18n/locale.ts`)。
    *
-   * 値を書くときは JSON の文字列 (`scripts` と同じ扱い)。
+   * 値を書くときは JSON の文字列 (`captureScripts` と同じ扱い)。
    */
   errorKey: ColumnType<string | null, string | null | undefined, string | null>;
   errorParams: ColumnType<
@@ -390,10 +390,10 @@ export interface CrawlSchedulesTable {
 }
 
 /**
- * 走らせるもの 1 本。**`scripts` の行から解決した写し**で、`crawls.capture_scripts` と、そこから
+ * 走らせるもの 1 本。**`capture_scripts` の行から解決した写し**で、`crawls.capture_scripts` と、そこから
  * flow へ渡す本文に、同じ形で出る。
  *
- * `source` は TypeScript で、`sha256` は `scripts` の生成列 (その TS の hash) をそのまま運ぶ。
+ * `source` は TypeScript で、`sha256` は `capture_scripts` の生成列 (その TS の hash) をそのまま運ぶ。
  * これと `source` を照合するのは ts-compile-service で、食い違えば 409 で拒む —— 運ぶ途中で
  * 入れ替わっていないか、だけを見る。BrowserHive が照らすのは変換後の JS とその hash で、
  * この欄ではない (capture-ledger には段の報告から `jsSha256` として写る)。
@@ -413,7 +413,7 @@ export interface CrawlScript {
   /**
    * 変換サービスが返した JS の sha256。段の報告 (`POST /api/crawls/:id/pages` の `compiled`) から
    * 写す (`crawl/compiled.ts`)。無ければまだ 1 段も報告が来ていない。archive の
-   * `behaviors/custom.jsonl` に残る JS はこの hash の物。flow へは渡さない。
+   * `behaviors/custom.jsonl` (phase が preload の物は `preload/scripts.jsonl`) に残る JS はこの hash の物。flow へは渡さない。
    */
   jsSha256?: string;
   /** 何で (typescript の版)・何に向けて (受け皿の型の tag) 変換したか。`jsSha256` と一緒に写す。 */
