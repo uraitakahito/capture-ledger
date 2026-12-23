@@ -625,7 +625,7 @@ operation CheckCrawlRules {
     ]
 }
 
-/// 中身を隠す capture script 1 本の、走る JavaScript を預けます。実行フローが、取り込みを始める前に送ります。同じ物は何度送っても変わりません。 クロールの webhook を設定した配備で利用できます。
+/// 中身を隠す capture script 1 本の、ページに置く JavaScript を預けます。実行フローが、取り込みを始める前に送ります。同じ物は何度送っても変わりません。終わったクロールは受けません（404）。 クロールの webhook を設定した配備で利用できます。
 @tags(["クロール"])
 @http(method: "POST", uri: "/api/crawls/{id}/hidden-scripts", code: 200)
 operation KeepHiddenScript {

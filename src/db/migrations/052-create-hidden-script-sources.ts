@@ -1,9 +1,9 @@
 /**
  * 052-create-hidden-script-sources
  *
- * 中身を隠した capture scripts の、走った JavaScript (原本) を持つ表 (CAPTURE-74)。
+ * 中身を隠した capture scripts の、ページに置いた JavaScript (原本) を持つ表 (CAPTURE-74)。
  *
- * アーカイブに残るのは指紋だけなので、後から「走ったのはこのコードだ」と示すには、指紋に入れたバイト列そのものが要る。
+ * アーカイブに残るのは指紋だけなので、後から「置いたのはこのコードだ」と示すには、指紋に入れたバイト列そのものが要る。
  * flow が、変換の後・取り込みの前に預ける (`POST /api/crawls/:id/hidden-scripts`)。
  *
  * ## 鍵は中身の SHA-256

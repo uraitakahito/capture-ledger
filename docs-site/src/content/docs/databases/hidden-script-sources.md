@@ -1,9 +1,9 @@
 ---
 title: hidden_script_sources
-description: The JavaScript that ran for capture scripts whose code was kept out of the archive, held so that it can be shown later that this is the code that ran.
+description: The JavaScript placed in the page for capture scripts whose code was kept out of the archive, held so that it can be shown later that this is the code.
 ---
 
-**One row is the JavaScript that ran for a hidden capture script.** The archive holds only a digest ([Keeping the code out of the archive](/capture-ledger/capture-options/#keeping-the-code-out-of-the-archive)), so showing later which code ran takes the very bytes that went into it (`052`).
+**One row is the JavaScript placed in the page for a hidden capture script.** The archive holds only a digest ([Keeping the code out of the archive](/capture-ledger/capture-options/#keeping-the-code-out-of-the-archive)), so showing later which code it was takes the very bytes that went into it (`052`).
 
 ```ts file="src/db/migrations/052-create-hidden-script-sources.ts#hidden-script-sources-columns"
 

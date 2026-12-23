@@ -281,7 +281,7 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
 
 ### 中身をアーカイブに残さない
 
-アーカイブ（WACZ）には、走った JavaScript がそのまま残ります（`behaviors/custom.jsonl` と `preload/scripts.jsonl`）。
+アーカイブ（WACZ）には、ページに置いた JavaScript がそのまま残ります（`behaviors/custom.jsonl` と `preload/scripts.jsonl`）。
 アーカイブを渡す相手に capture script の中身や名前を見せたくない時は、1 本ずつ「残さない」と頼めます。
 その行には、名前の代わりに別名（`hidden-1` から、走らせる並びの順）が、JavaScript の代わりに指紋（`digest`）が残ります。
 頼まない capture scripts は、今までどおり残ります。
@@ -300,7 +300,9 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
 [ページと取り込みのログ](/capture-ledger/ja/archive-ledger/#ページと取り込みのログ)の行は別名のままなので、これで元の名前に引き直します。
 
 **capture script が自分で書いた字は隠れません。** `__bh.log`・`__bh.report` の中身、ページに足した要素、送った要求は、
-そのままアーカイブに残ります。隠れるのは、コードと名前だけです。
+そのままアーカイブに残ります。隠れるのは、コードと名前だけです。コードの一部が見えることもあります —— 構文の誤りの文はコードの中の
+名前を引くことがあり、取り込みの経緯（`trace/events.jsonl`）には、要求を出した行の番号が在ります。コードを残さない時の決まりは
+[BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/ja/#withheld-sources) に在ります。
 
 次の組は、始める前に 400 で断ります。
 
@@ -310,13 +312,13 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
 
 #### 走らせた原本を持つ
 
-指紋は、クロールごと・1 本ごとに変わる乱数（16 進で 64 字）と、走った JavaScript から作ります。同じコードでも毎回違う値になるので、
-アーカイブを見比べても、候補のコードを当てはめても、どのコードが走ったかは分かりません。乱数はクロールの行だけに在り、API は返しません。
+指紋は、クロールごと・1 本ごとに変わる乱数（16 進で 64 字）と、ページに置いた JavaScript から作ります。同じコードでも毎回違う値になるので、
+アーカイブを見比べても、候補のコードを当てはめても、どのコードを置いたかは分かりません。乱数はクロールの行だけに在り、API は返しません。
 
 flow は、変換の後・取り込みの前に、走らせる JavaScript（原本）を `POST /api/crawls/:id/hidden-scripts`
 （`{ alias, sha256, source }`）で預けます。capture-ledger は中身が `sha256` と合うかを見て
 [`hidden_script_sources`](/capture-ledger/ja/databases/hidden-script-sources/) に入れます。**預かったと答えるまで、取り込みは始まりません。**
-同じ物は何度届いても同じ答えで、同じ別名に違う中身が届けば 409 です。
+同じ物は何度届いても同じ答えで、同じ別名に違う中身が届けば 409、終わったクロールには 404 です。
 
 このための入力（`hidden_scripts`）を知るのは、capture-scheduler v0.46.0 からの flow です。古い flow は隠す capture scripts を
 走らせず、段の報告にその分が無いので、capture-ledger が 400 で断ってクロールは `failed` で終わります。その段までに撮ったアーカイブに、
@@ -335,11 +337,16 @@ pnpm run capture-scripts disclose --crawl <クロールの id> --out ./disclosed
 { printf '%s' '<乱数>'; cat hidden-1.js; } | shasum -a 256
 ```
 
-出た値が、アーカイブの `digest` の `sha256:` の後と同じなら、走ったのはそのコードです。名前が合っていることは、これでは示せません
-（指紋に入るのは乱数とコードだけです）。原本が 1 本でも届いていなければ、何も出しません。出したことは、誰が・いつ・どれを、
+出た値が、アーカイブの `digest` の `sha256:` の後と同じなら、そのクロールがページに置いたのはそのコードです。
+署名の在るアーカイブなら、署名を確かめれば、その `digest` が撮った後に書き換えられていないことも言えます。次の 2 つは、これでは示せません。
+
+- 最後まで走ったこと。構文の誤りで 1 行も走らなかった物にも指紋は残ります。走ったかは、ページの取り込みのログで見ます
+- 名前が合っていること。指紋に入るのは乱数とコードだけです
+
+原本が 1 本でも届いていなければ、何も出しません。出したことは、誰が・いつ・どれを、
 [`hidden_script_disclosures`](/capture-ledger/ja/databases/hidden-script-sources/#出した記録) に残ります。`--by` は申告で、確かめません。
 
-**後から示せるのは、capture-ledger の DB が残っている間だけです。** 原本も乱数も、ほかのどこにも在りません。DB のバックアップは、
+**後から示せるのは、capture-ledger の DB が残っている間だけです。** 原本と乱数をそろえて持ち続けるのは、DB だけです（Windmill の run の記録は期限で消えます）。DB のバックアップは、
 運用する側の責めです。capture-ledger は原本と乱数を期限なしで持ち、消しません。
 
 #### 中身の入ったアーカイブができてしまったら

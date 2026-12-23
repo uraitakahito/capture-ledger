@@ -591,7 +591,7 @@ program
 program
   .command("disclose")
   .description(
-    "中身を隠した capture scripts の、走った JavaScript と乱数を出す。アーカイブを受け取った人が、指紋を確かめるため。出したことは DB に残る",
+    "中身を隠した capture scripts の、ページに置いた JavaScript と乱数を出す。アーカイブを受け取った人が、指紋を確かめるため。出したことは DB に残る",
   )
   .requiredOption("--crawl <id>", "クロールの id")
   .requiredOption("--out <folder>", "出す先 (無ければ作る。空でなければ断る)")

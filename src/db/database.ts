@@ -553,7 +553,7 @@ export interface HostTypesTable {
   createdAt: ColumnType<Date, string | undefined, never>;
 }
 
-/** 隠した capture scripts の、走った JavaScript (`052`)。どのクロールの物かは `crawls.capture_scripts[].jsSha256` が指す。 */
+/** 隠した capture scripts の、ページに置いた JavaScript (`052`)。どのクロールの物かは `crawls.capture_scripts[].jsSha256` が指す。 */
 export interface HiddenScriptSourcesTable {
   // GENERATED ALWAYS AS (encode(digest(source, 'sha256'), 'hex')) STORED —— 書くことはない。
   sha256: GeneratedAlways<string>;

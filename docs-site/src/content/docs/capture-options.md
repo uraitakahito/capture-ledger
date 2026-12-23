@@ -309,7 +309,7 @@ Besides naming registered capture scripts, a `scripts` element can carry a captu
 
 ### Keeping the code out of the archive
 
-An archive (WACZ) holds the JavaScript that ran, as it was (`behaviors/custom.jsonl` and `preload/scripts.jsonl`).
+An archive (WACZ) holds the JavaScript placed in the page, as it was (`behaviors/custom.jsonl` and `preload/scripts.jsonl`).
 When the people you hand an archive to should not see a capture script's code or name, ask for it to be left out, one
 capture script at a time. Its line then holds an alias (`hidden-1` onwards, in run order) instead of the name, and a
 digest (`digest`) instead of the JavaScript. Capture scripts you do not ask this for are kept as before.
@@ -329,7 +329,10 @@ hidden) on each entry of `scripts`. The lines in [Pages and their capture logs](
 carry the alias; this is how to get back to the name.
 
 **What the capture script itself writes is not hidden.** Text given to `__bh.log` and `__bh.report`, elements it adds to the
-page and requests it sends all stay in the archive. Only the code and the name are hidden.
+page and requests it sends all stay in the archive. Only the code and the name are hidden. Parts of the code can still
+show: the message of a syntax error may quote a name in it, and the trace (`trace/events.jsonl`) has the line numbers that made
+requests. The rules for leaving the code out are in the
+[BrowserHive WACZ Profile](https://uraitakahito.github.io/browserhive-specs/wacz-profile/1.32.0/#withheld-sources).
 
 These are refused with a 400 before the crawl starts:
 
@@ -340,14 +343,14 @@ These are refused with a 400 before the crawl starts:
 
 #### Keeping what ran
 
-The digest is made from the JavaScript that ran and a random value (64 hexadecimal characters) that differs per crawl and
+The digest is made from the JavaScript placed in the page and a random value (64 hexadecimal characters) that differs per crawl and
 per capture script. The same code gives a different digest each time, so neither comparing archives nor trying candidate code
-tells which code ran. The random value is on the crawl row only, and no API returns it.
+tells which code it was. The random value is on the crawl row only, and no API returns it.
 
 After compiling and before capturing, the flow deposits the JavaScript it is about to run with
 `POST /api/crawls/:id/hidden-scripts` (`{ alias, sha256, source }`). The ledger checks the source against `sha256` and puts it
 in [`hidden_script_sources`](/capture-ledger/databases/hidden-script-sources/). **No capture starts until the ledger says it has
-it.** The same deposit always gets the same answer; a different source for the same alias is a 409.
+it.** The same deposit always gets the same answer; a different source for the same alias is a 409, and a crawl that has ended is a 404.
 
 The input this takes (`hidden_scripts`) is known to the flow from capture-scheduler v0.46.0. An older flow does not run the
 hidden capture scripts; its report then lacks them, the ledger refuses the report with a 400 and the crawl ends `failed`. The
@@ -359,20 +362,27 @@ archives captured by then do not contain the hidden code. On the archive side it
 pnpm run capture-scripts disclose --crawl <crawl id> --out ./disclosed --by "<your name>"
 ```
 
-This writes the JavaScript that ran, as `hidden-1.js` and so on, into an empty folder, with `hidden-scripts.jsonl`, one line
+This writes the JavaScript placed in the page, as `hidden-1.js` and so on, into an empty folder, with `hidden-scripts.jsonl`, one line
 each of alias, name, version, random value and digest. It also prints the command the recipient checks with:
 
 ```sh
 { printf '%s' '<random value>'; cat hidden-1.js; } | shasum -a 256
 ```
 
-If the result equals what follows `sha256:` in the archive's `digest`, that is the code that ran. This does not show that the
-name is right: only the random value and the code go into the digest. If any source is missing, nothing is written. Who
+If the result equals what follows `sha256:` in the archive's `digest`, that is the code this crawl placed in the page. For a
+signed archive, verifying the signature also shows that the `digest` was not changed after the capture. It does not show two
+things:
+
+- That the code ran to its end. One that never ran because of a syntax error leaves a digest too; the page's capture log
+  says what ran.
+- That the name is right. Only the random value and the code go into the digest.
+
+If any source is missing, nothing is written. Who
 disclosed what, and when, is kept in
 [`hidden_script_disclosures`](/capture-ledger/databases/hidden-script-sources/#the-record-of-disclosures). `--by` is taken at
 its word.
 
-**It can be shown only for as long as the ledger's database survives.** The JavaScript and the random values are nowhere else.
+**It can be shown only for as long as the ledger's database survives.** Only the database keeps both the JavaScript and the random values (Windmill's run records expire).
 Backing up the database is the operator's responsibility. The ledger keeps both without a time limit and does not delete
 them.
 

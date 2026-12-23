@@ -2,7 +2,7 @@
  * 中身をアーカイブに残さない capture scripts (CAPTURE-74)。別名と乱数を付ける・始める前に断る・指紋を計算する。
  * flow へ送る形に分けるのは `crawl/launch.ts` の `scriptsForFlow`。
  *
- * アーカイブに残るのは、別名 (`hidden-1`) と指紋だけ。指紋は「乱数の 64 字の直後に、走った JavaScript」の SHA-256 で、
+ * アーカイブに残るのは、別名 (`hidden-1`) と指紋だけ。指紋は「乱数の 64 字の直後に、ページに置いた JavaScript」の SHA-256 で、
  * 計算するのは BrowserHive。ここの `digestOf` は、開示の控え (`scripts/disclose.ts`) に書くための同じ計算。
  *
  * capture-ledger の中では、隠す capture script も元の名前のまま動く (変換の報告・型の誤り・値の宣言が名前で突き合わせる)。

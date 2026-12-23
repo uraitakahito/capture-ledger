@@ -1,9 +1,9 @@
 ---
 title: hidden_script_sources
-description: 中身をアーカイブに残さなかった capture scripts の、走った JavaScript。後から「走ったのはこのコードだ」と示すために持つ。
+description: 中身をアーカイブに残さなかった capture scripts の、ページに置いた JavaScript。後から「置いたのはこのコードだ」と示すために持つ。
 ---
 
-**隠した capture scripts の、走った JavaScript（原本）が 1 行です。** アーカイブには指紋だけが残るので（[中身をアーカイブに残さない](/capture-ledger/ja/capture-options/#中身をアーカイブに残さない)）、走ったコードを後から示すには、指紋に入れたバイト列そのものが要ります（`052`）。
+**隠した capture scripts の、ページに置いた JavaScript（原本）が 1 行です。** アーカイブには指紋だけが残るので（[中身をアーカイブに残さない](/capture-ledger/ja/capture-options/#中身をアーカイブに残さない)）、置いたコードを後から示すには、指紋に入れたバイト列そのものが要ります（`052`）。
 
 ```ts file="src/db/migrations/052-create-hidden-script-sources.ts#hidden-script-sources-columns"
 

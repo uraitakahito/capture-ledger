@@ -216,6 +216,9 @@ describe("原本を預かるエンドポイント", () => {
       "commit",
     ]);
     expect(sqls[1]).toMatch(/for update$/);
+    // 終わったクロールは引けず、404 になる
+    expect(sqls[1]).toContain('"state" = ');
+    expect(queries[1]?.parameters).toEqual([CRAWL_ID, "running"]);
     expect(sqls[2]).toContain('on conflict ("sha256") do nothing');
     const written = JSON.parse(queries[3]?.parameters[0] as string) as CrawlScript[];
     expect(written.map((s) => s.jsSha256)).toEqual([sha256(JS), undefined, undefined]);

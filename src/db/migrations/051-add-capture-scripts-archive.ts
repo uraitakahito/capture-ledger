@@ -3,7 +3,7 @@
  *
  * Capture script の版に、アーカイブに何を残すか (`archive`) を足す (CAPTURE-74)。
  *
- * `source` (既定) は今までどおり、走った JavaScript と名前がアーカイブに残る。`digest` の版は、名前が別名
+ * `source` (既定) は今までどおり、ページに置いた JavaScript と名前がアーカイブに残る。`digest` の版は、名前が別名
  * (`hidden-1`) に、JavaScript が指紋 (乱数を混ぜた SHA-256) に替わる。**版の性質**で、変えたら版を足す
  * (`options`・`sites`・`params` と同じ)。
  *
