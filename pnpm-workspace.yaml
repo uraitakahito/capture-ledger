@@ -88,7 +88,7 @@ overrides:
   css-select>domutils: ^4.1.0
   # GHSA-26pv-57r2-4g6r (moderate, 2026-12) は axios 1.22.0 で直る。axios の要求元は @openfga/sdk だけで、
   # 最新の 0.9.8 が axios を "1.21.1" と完全一致で求めるので、lockfile の更新では越えられない
-  # (Dependabot の security update も同じ訳で落ちた)。2026-09・2026-10 の axios の override と同じ形。
+  # (Dependabot の security update も同じ訳で落ちた)。2026-10 の axios の override も、この訳で足した (鍵を親で絞るのは今回から。下)。
   # 勧告は baseURL が "/" だけの時に path の頭の \ や tab で別の host へ向けられる物で、SDK は
   # apiUrl と path を自分で繋いだ絶対 URL を渡し baseURL を使わないので、この repo の使い方は当たらない。
   # 当たらなくても、runtime の依存に勧告の版を残さないために上げる。
