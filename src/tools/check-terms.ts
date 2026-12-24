@@ -24,10 +24,12 @@
  *   （通信の記録・通信に載せる）も、通信が止むこと（通信が静まる・通信・CPU・DOM の静止）も「通信」、
  *   基盤のネットワーク（私設ネットワーク・内部ネットワーク）は「ネットワーク」。比喩の「網」
  *   （回帰の網・網から漏れる・粗い網）も言い換えた。「安全網」「網羅」は別の語で、見ない
- * - **クロールの頼みに書く物は「その場の TS」と書く。** 2026-11 に（Jira CAPTURE-83）、「その場の JS」から
- *   そろえた。`scripts[].inline.source` は compile の段で strict の TypeScript として検査されるのに、JS と名乗って
- *   いた。JS になるのは変換の後なので、走った JS・変換後の JS・`jsSha256` はそのまま（capture-workbench と
- *   capture-scheduler も見張っている）
+ * - **クロールの頼みに書く物は「このクロール専用の script」と書く。** 2026-12 に「その場の TS」から替えた
+ *   （capture-workbench の画面の字に合わせて）。登録済みの物と違ってそのクロールだけで走ることが、「その場」では
+ *   伝わらなかった。ふつうの副詞の「その場で」（その場で送り直す・その場で比べる）は禁じない。
+ *   その前は「その場の JS」で、2026-11 に替えた（Jira CAPTURE-83）。`scripts[].inline.source` は compile の段で strict の
+ *   TypeScript として検査されるのに、JS と名乗っていた。JS になるのは変換の後なので、走った JS・変換後の JS・
+ *   `jsSha256` はそのまま（capture-workbench と capture-scheduler も見張っている）
  * - **スクリプトの `sites` は「対象サイト」と書く。** 2026-11 に「札」からそろえた（docs・コメント・試験の
  *   名前・CLI の答えで 100 行あまり）。「札」は tag を 1 字で写した書き手の癖で、読み手に通じない。同じ字で
  *   書いていた `labels` は「ラベル」、BrowserHive の `correlationId` は「相関キー」（browserhive・capture-workbench・
@@ -58,7 +60,8 @@
  *   migration の注記は書き換えない（040 の前例）。決まりの文は版と一緒に変える
  * - 「網」: 熟語（安全網・網羅）の外に立つ「網」。browserhive の契約の写し（src/rpc/generated/）も
  *   見る —— 写しに残っていれば、pin の先の browserhive がまだ直っていないということ
- * - 「その場の JS」: 形の並び（OLD_INLINE。capture-workbench・capture-scheduler と同じ並び）
+ * - 「その場の JS」「その場の TS」: 形の並び（OLD_INLINE。capture-workbench・capture-scheduler と同じ並び）。走った
+ *   migration（001〜048）の注記は書き換えないので見ない
  * - 「札」: 全部
  * - 「crawler」: 一式の意味の形の並び（OLD_SUITE。capture-scheduler と同じ並び）。`crawler-storage`・`/w/crawler/`・
  *   `workspace crawler`・試験の入力値・ふつうの名詞は見ない
@@ -153,15 +156,15 @@ const PROMPT_FILES: ReadonlySet<string> = new Set([
   "src/changes/summarize.ts",
   "src/scripts/fix.ts",
 ]);
-/** 走った migration（049 より前）。注記は書き換えない（「スクリプト」と乱数の「控え」は残す。「頁」だけは直した）。 */
+/** 走った migration（049 より前）。注記は書き換えない（「スクリプト」と「その場の TS」と乱数の「控え」は残す。「頁」だけは直した）。 */
 const RAN_MIGRATION = /^src\/db\/migrations\/0(?:[0-3]\d|4[0-8])-/u;
 
 /**
- * その場で書く物の古い呼び名（2026-11 まで）。JS になるのは変換の後なので、走った JS・変換後の JS は当てない。
- * 足すときは、それらと `jsSha256` に当たらないことを確かめる。
+ * クロールの頼みに書く物の古い呼び名（JS は 2026-11 まで、「その場の TS」は 2026-12 まで）。JS になるのは変換の後なので、
+ * 走った JS・変換後の JS は当てない。副詞の「その場で」も当てない。足すときは、それらと `jsSha256` に当たらないことを確かめる。
  */
 const OLD_INLINE =
-  /その場の JS|その場で書いた JS|JS の名前|JS の箱|書きかけの JS|この JS の id|その JS の id|\binline JS\b/u;
+  /その場の (?:JS|TS|物)|その場で書いた (?:JS|TS|物)|「その場」|JS の名前|JS の箱|書きかけの JS|この JS の id|その JS の id|\binline JS\b/u;
 
 /**
  * repo の一式の古い呼び名（2026-11 まで）。capture-scheduler と同じ並び。
@@ -226,9 +229,9 @@ const RULES: Rule[] = [
       "基盤のネットワークは「ネットワーク」と書きます（安全網・網羅はそのまま）。",
   },
   {
-    find: (line) => OLD_INLINE.test(line),
+    find: (line, file) => !RAN_MIGRATION.test(file) && OLD_INLINE.test(line),
     say:
-      "その場で書く物の古い呼び名が残っています。書く物は TypeScript なので、「その場の TS」と書きます" +
+      "クロールの頼みに書く物の古い呼び名が残っています。「このクロール専用の script」と書きます" +
       "（走った JS・変換後の JS・jsSha256 はそのまま）。",
   },
   {

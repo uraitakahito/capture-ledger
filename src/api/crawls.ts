@@ -829,7 +829,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         errorParams: crawl.errorParams,
         // **登録済みの capture scripts は身元だけ出す。** 何が走っているかを知るのに要るのは「どれの何版か」で、
         // 中身は capture script の 1 版のエンドポイント (`GET /api/capture-scripts/:id/versions/:version`)・`pnpm run capture-scripts show`・
-        // archive に在る。**その場の TS には頼まれた
+        // archive に在る。**このクロール専用の script には頼まれた
         // 要素 (`inline`) を返すが、source は載せない** —— 走行中の行は workbench が 2 秒ごとに引き直すので、
         // 1 MiB の TS なら 2 秒に 1 MiB を運ぶことになる。書いた物を取り戻すのは「欄に戻す」の
         // ときだけで、`GET /api/crawls/:id/inline/:name` から取る。
@@ -839,7 +839,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           version: script.version,
           phase: script.phase,
           sha256: script.sha256,
-          // 対象サイト (`021`)。その場の TS と、対象サイトより前に始めたクロールの行は空
+          // 対象サイト (`021`)。このクロール専用の script と、対象サイトより前に始めたクロールの行は空
           sites: script.sites ?? [],
           jsSha256: script.jsSha256 ?? null,
           compiledWith: script.compiledWith ?? null,
@@ -881,7 +881,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
   );
 
   /**
-   * その場の TS 1 本の source。**「欄に戻す」のためのエンドポイント** ——直して撮り直すときに、書いた物を
+   * このクロール専用の script 1 本の source。**「欄に戻す」のためのエンドポイント** ——直して撮り直すときに、書いた物を
    * 取り戻せるのはここだけ（archive に在るのは変換後の JS）。登録済みの capture scripts は capture-ledger と archive に在るので
    * 返さない（404）。名前の綴りは`POST /api/crawls` の本文と同じ schema で、合わなければ許可を見る前に 400。
    */
@@ -1124,7 +1124,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
   );
 
   /**
-   * 型で落ちたクロールの、その場の TS の直し方。**Claude の案は、クロールと同じ検査に通った物だけを返す**
+   * 型で落ちたクロールの「このクロール専用の script」の直し方。**Claude の案は、クロールと同じ検査に通った物だけを返す**
    * (`scripts/fix.ts`)。お金の掛かる Claude の前に、ただの検査と上限を済ませる —— 組み合わせが通る (409)・
    * 誤りが登録済みの capture scripts にだけ在る (422)・組織の月の上限に届いた (429) ときは、Claude を呼ばない。
    * Claude を呼んだ回は、答えがどれでも派生の層 (`026`) に残す。本文は `{}` (何も選ばせない)。

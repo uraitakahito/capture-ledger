@@ -406,7 +406,7 @@ export interface CrawlScript {
   sha256: string;
   options: Record<string, unknown>;
   /**
-   * 対象サイト（どのサイト用か。`021`）。登録済みの capture scripts だけが持つ写しで、その場の TS には無い。古いクロールの行にも
+   * 対象サイト（どのサイト用か。`021`）。登録済みの capture scripts だけが持つ写しで、このクロール専用の script には無い。古いクロールの行にも
    * 無い（無ければ空と読む）。flow へは渡さない（`toDispatched`）—— 選ぶための物で、走らせる側には要らない。
    */
   sites?: string[];
@@ -471,7 +471,7 @@ export interface ScriptParam {
   kind: ParamKind;
   /** 無ければ `POST /api/crawls` が 400 で止める。省けば false。 */
   required: boolean;
-  /** 人に見せる 1 行。catalog では空にできない。その場の TS では省ける。 */
+  /** 人に見せる 1 行。catalog では空にできない。このクロール専用の script では省ける。 */
   summary?: string;
   /** 値の形。`variable` だけが持つ (シークレットの値を capture-ledger は見ない)。 */
   schema?: ParamSchema;

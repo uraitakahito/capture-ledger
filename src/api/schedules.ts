@@ -89,7 +89,7 @@ const answerOf = (
   const scripts = row.recipe.scripts.map((script) => ({
     id: script.id,
     version: script.version,
-    // その場の TS は登録されていないので null。新しい版の有無を言えない
+    // このクロール専用の script は登録されていないので null。新しい版の有無を言えない
     latest: versions.get(script.id) ?? null,
   }));
   // 待っている物があるか。状態の語は 1 つだけなので、語からは読まない (直近の回の失敗でも順番を待っていることがある)

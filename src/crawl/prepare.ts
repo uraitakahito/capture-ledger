@@ -59,7 +59,7 @@ export const RULES_MAX = 32;
  * `POST /api/crawls` が受ける本文の上限。**capture-workbench の門（その src/lib.mjs の WRITE_LIMIT）と
  * 同じ 1 MiB** —— 片方だけを変えると、workbench が通すのに capture-ledger が 413、の形になる。Fastify の既定と同じ値だが、
  * 既定に頼らずにこのエンドポイントに書く。その先の BrowserHive の本文の上限は 4 MiB だが、収まる保証は無い ——
- * この 1 MiB が見るのは頼みの本文 (その場の TS を含む) だけで、登録済みの capture scripts (`capture_scripts` 表) には
+ * この 1 MiB が見るのは頼みの本文 (このクロール専用の script を含む) だけで、登録済みの capture scripts (`capture_scripts` 表) には
  * 大きさの検査が無く、変換 (tsc の印字し直し) で JS は大きくなりうる。
  */
 export const CRAWL_BODY_LIMIT = 1024 * 1024;
@@ -98,7 +98,7 @@ export interface CrawlBody {
   hostParallelism?: number;
   /**
    * ページの中で走らせるもの。**並びがそのまま実行順**。要素は登録済みの capture script の名指し (`{ catalog }`) か、
-   * その場で書いた TS (`{ inline }`)。その場の TS は登録されず、この行の写しにだけ固定される。
+   * このクロール専用の script (`{ inline }`)。後者は登録されず、この行の写しにだけ固定される。
    *
    * 省くと登録済みの capture scripts の**有効な各 id の最新版**のうち、対象サイトの無い物と、起点に合うサイト用の物が走る
    * (`017`・`021`)。空配列を渡せば何も走らない ——
@@ -294,7 +294,7 @@ const refusedWithHints = (
   hints: Hint[],
 ): RefusedCrawl => refused(status, { ...body, hint: text, hints });
 
-/** その場の TS の `params` に、変数の宣言が書いてあるときの文。 */
+/** このクロール専用の script の `params` に、変数の宣言が書いてあるときの文。 */
 export const INLINE_PARAMS_SECRETS_ONLY: Hint = hint(
   "inlineParams.secretsOnly",
   "params に書けるのはシークレットだけ。変数は source の defineParams で宣言する",
@@ -434,7 +434,7 @@ export const prepareCrawl = async (
   // このクロールが走らせるものは変わらない (`018`)。対象サイト (`021`) と比べるのは起点のホスト名で、
   // ポートは見ない —— 省いた頼みでは、対象サイトの無い物と、起点に合うサイト用の物が走る
   const seedHosts = [...new Set(parsedSeeds.map((parsed) => parsed.hostname))];
-  // その場の TS の宣言は、catalog と同じ決まりで読んでから写す (重複と required の既定は schema が見ない)。
+  // このクロール専用の script の宣言は、catalog と同じ決まりで読んでから写す (重複と required の既定は schema が見ない)。
   // 添えなかった物は添えないまま —— 「宣言が無い」と「何も読まない」は別 (`crawl/values.ts`)
   const requested: RequestedScript[] = [];
   for (const element of body.scripts ?? []) {

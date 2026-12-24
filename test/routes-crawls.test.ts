@@ -196,7 +196,7 @@ describe("クロール route の入力検証", () => {
     expect((await post({ seeds: [SEED], scripts: [{ inline }] })).statusCode).toBe(500);
   });
 
-  it("その場の TS の名前の綴りが合わなければ 400 で、文は綴りの誤りだけを言う", async () => {
+  it("このクロール専用の script の名前の綴りが合わなければ 400 で、文は綴りの誤りだけを言う", async () => {
     // **oneOf にしない理由。** oneOf だと、この文に「catalog が要る」が混ざる
     const res = await post({
       seeds: [SEED],
@@ -208,7 +208,7 @@ describe("クロール route の入力検証", () => {
     expect(message).not.toContain("catalog");
   });
 
-  it("その場の TS の名前は、inline- と合わせて 64 字まで・phase は 2 つだけ", async () => {
+  it("このクロール専用の script の名前は、inline- と合わせて 64 字まで・phase は 2 つだけ", async () => {
     // ts-compile-service の ScriptId（^[a-z][a-z0-9-]*$・64 字）に収める。変換の段まで行って
     // 400 になると、失敗したクロールが残る
     const inline = (name: string, phase = "behavior") => ({
@@ -2017,7 +2017,7 @@ describe("走らせるものの解決", () => {
   } as const;
   const sha256 = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
-  it("その場の TS は inline- の id・版 1・options 空で写り、sha256 は capture-ledger が source から打つ", async () => {
+  it("このクロール専用の script は inline- の id・版 1・options 空で写り、sha256 は capture-ledger が source から打つ", async () => {
     const { res, crawls } = await start({ seeds: [SEED], scripts: [{ inline: INLINE }] });
     expect(res.statusCode).toBe(202);
     expect(crawls[0]?.captureScripts).toEqual([
@@ -2032,7 +2032,7 @@ describe("走らせるものの解決", () => {
     ]);
   });
 
-  it("その場の TS と登録済みの capture script の名指しを、頼んだ並びのまま 1 列に写す", async () => {
+  it("このクロール専用の script と登録済みの capture script の名指しを、頼んだ並びのまま 1 列に写す", async () => {
     const { sent } = await start({
       seeds: [SEED],
       scripts: [{ catalog: "autoscroll" }, { inline: INLINE }, { catalog: "autofetch" }],
@@ -2044,7 +2044,7 @@ describe("走らせるものの解決", () => {
     ]);
   });
 
-  it("その場の TS だけなら、登録済みの capture scripts を引かない", async () => {
+  it("このクロール専用の script だけなら、登録済みの capture scripts を引かない", async () => {
     // 偽の DB は、本物の Postgres と同じく空の in () を断る。引けば 500 になる
     const { res, sent } = await start({ seeds: [SEED], scripts: [{ inline: INLINE }] });
     expect(res.statusCode).toBe(202);
@@ -2094,7 +2094,9 @@ describe("走らせるものの解決", () => {
     });
     expect(body.scripts[1]).not.toHaveProperty("inline");
     expect(body.scripts[1]).not.toHaveProperty("source");
-    expect(res.body, "その場の TS の source が詳しい所に在る").not.toContain("void 0");
+    expect(res.body, "このクロール専用の script の source が詳しい所に在る").not.toContain(
+      "void 0",
+    );
     expect(res.body).not.toContain("/* v2 */");
   });
 
@@ -2199,7 +2201,7 @@ describe("走らせるものの解決", () => {
     return res;
   };
 
-  it("その場の TS は、名前で引くエンドポイントから source ごと返る（欄に戻すため）", async () => {
+  it("このクロール専用の script は、名前で引くエンドポイントから source ごと返る（欄に戻すため）", async () => {
     const res = await askInline("close-banner");
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
@@ -2211,7 +2213,7 @@ describe("走らせるものの解決", () => {
   });
 
   it("登録済みの capture scripts・知らない名前・無いクロールは 404", async () => {
-    // 登録済みの capture scripts は capture-ledger と archive に在る。名前で引くエンドポイントは、その場の TS だけを返す
+    // 登録済みの capture scripts は capture-ledger と archive に在る。名前で引くエンドポイントは、このクロール専用の script だけを返す
     expect((await askInline("autoscroll")).statusCode).toBe(404);
     expect((await askInline("nope")).statusCode).toBe(404);
     expect((await askInline("close-banner", { id: UUID })).statusCode).toBe(404);
@@ -2256,7 +2258,7 @@ describe("型の誤りを取り直すエンドポイント", () => {
     message: "Parameter 'el' implicitly has an 'any' type.",
   };
 
-  /** その場の TS と登録済みの capture scripts で 1 本始め、webhook に渡った列をそのまま控える。 */
+  /** このクロール専用の script と登録済みの capture scripts で 1 本始め、webhook に渡った列をそのまま控える。 */
   const startCapturing = async () => {
     const crawls: FakeCrawl[] = [];
     const sent: CrawlScript[][] = [];
@@ -3270,7 +3272,7 @@ describe("クロールごとの値（変数とシークレット）", () => {
     await app.close();
   });
 
-  it("その場の TS の宣言は schema で形を見る: kind・name の綴り・知らない鍵は 400、形が合えば通る", async () => {
+  it("このクロール専用の script の宣言は schema で形を見る: kind・name の綴り・知らない鍵は 400、形が合えば通る", async () => {
     const app = await buildApp(unreachableDeps);
     const post = async (params: unknown) => {
       const res = await app.inject({
@@ -3669,7 +3671,7 @@ describe("クロールごとの値（変数とシークレット）", () => {
     expect(crawls).toEqual([]);
   });
 
-  it("その場の TS の宣言は catalog と同じ決まりで読む: 重複は 400 invalid params、required の既定は false で写す", async () => {
+  it("このクロール専用の script の宣言は catalog と同じ決まりで読む: 重複は 400 invalid params、required の既定は false で写す", async () => {
     const inline = (params: unknown) => ({
       seeds: [SEED],
       scripts: [{ inline: { name: "probe", phase: "behavior", source: "x;", params } }],
@@ -3699,7 +3701,7 @@ describe("クロールごとの値（変数とシークレット）", () => {
     ]);
   });
 
-  it("その場の TS の params に変数は書けない —— 変数の宣言の正は source の defineParams", async () => {
+  it("このクロール専用の script の params に変数は書けない —— 変数の宣言の正は source の defineParams", async () => {
     const { res, crawls } = await start({
       seeds: [SEED],
       scripts: [
@@ -3768,7 +3770,7 @@ describe("シークレットを WARC に残すか（宣言の archive）", () =>
     meta: (path) =>
       Promise.resolve(paths.includes(path) ? { isSecret: true, editedAt: EDITED } : undefined),
   });
-  /** その場の TS 1 本に、シークレットの宣言を添えた頼み。 */
+  /** このクロール専用の script 1 本に、シークレットの宣言を添えた頼み。 */
   const withParams = (...params: Record<string, unknown>[]) => ({
     seeds: [SEED],
     scripts: [{ inline: { name: "login", phase: "behavior", source: "x;", params } }],
@@ -3855,7 +3857,7 @@ describe("シークレットを WARC に残すか（宣言の archive）", () =>
     expect(none.sent[0]?.secretArchive).toEqual({});
   });
 
-  it("その場の TS の archive は schema で keep だけを通す", async () => {
+  it("このクロール専用の script の archive は schema で keep だけを通す", async () => {
     const hide = await start(withParams({ name: "password", kind: "secret", archive: "hide" }));
     expect(hide.res.statusCode).toBe(400);
     expect(hide.res.json<{ message: string }>().message).toContain("archive");
