@@ -200,7 +200,7 @@ The filters on `GET /api/archives` (`url`, `since`, `until`, `complete`) and its
 are **for callers who may submit crawls (who pass `maySubmit`) only** (CAPTURE-25). `next` is decided by whether SQL read a 51st row
 (so a page with no rows you may see still lets you read on). Handed to anyone, it would let a caller combine filters to learn whether,
 and when, archives they may not see were captured. Among callers who may submit, `next` does tell where another organization's
-matches lie and when — the same line as the URL history (`GET /api/history`): granting `submitter` is trust across organizations (below).
+matches lie, when, and their ids (an id handed out this way gets only 404 from every route) — the same line as the URL history (`GET /api/history`): granting `submitter` is trust across organizations (below).
 A caller who may not submit and passes a filter or `beforeId` gets `{ "archives": [], "next": null }` without a database read. Without
 them the list is the newest 50 as before, and `next` is always `null`. In `url`, `%`, `_` and `\` are matched as themselves. Rows
 come newest first, and by id, largest first, when they share a timestamp.

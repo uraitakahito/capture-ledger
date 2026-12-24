@@ -10,8 +10,7 @@
  * 「存在しない」を区別させない (`routes.ts` の `POST /api/archives/:id/url`・`search.ts` の件数)。
  *
  * 頼める人どうしでは、ほかの組織の当たりの在りかと時刻と id が `next` から分かる (出た id では、どの route も 404 しか
-返さない)。URL の履歴 (`GET /api/history`) が
- * 同じ作り (門をしてから SQL の行で `next`) で、`authorization.ts` は「組織を跨いで信頼できる相手にだけ submitter を
+ * 返さない)。URL の履歴 (`GET /api/history`) が同じ作り (門をしてから SQL の行で `next`) で、`authorization.ts` は「組織を跨いで信頼できる相手にだけ submitter を
  * 与える」とする。ここも同じ線に立つ (提案 CAPTURE-25 proposal-3 の門 (a))。履歴より分かることは広い (履歴は URL の
  * 完全一致 1 つずつ、こちらは部分一致・期間・完全かを組める)。
  *
@@ -22,6 +21,11 @@
  *
  * 新しい順 (`captured_at desc, id desc`)。同じ時刻の行がページの境をまたいでも落とさないよう、続きの印は時刻と id の
  * 組 (`before`・`beforeId`)。`before` だけ (今までの cursor) なら、今までどおり「その時刻より前」。
+ *
+ * **時刻は ms までの前提。** 印の時刻は JS の `Date` (ms まで) を通るが、`captured_at` は timestamptz (µs まで)。ms より
+ * 細かい時刻の行が在ると、印が丸まり、境の行が続きから落ちうる。`captured_at` を書くのは `archive/admit.ts` だけで、
+ * BrowserHive の時刻 (`new Date().toISOString()`) は ms までなので、今は起きない。µs の時刻を受けるようになったら、印の
+ * 時刻を DB の字のまま返す (前からの `before` と URL の履歴の印も同じ前提)。
  */
 import { sql, type Kysely } from "kysely";
 
@@ -52,7 +56,8 @@ export interface ArchiveListQuery {
 export const ARCHIVE_LIST_QUERYSTRING = {
   type: "object",
   properties: {
-    // カーソルは「いま出した最後の行の capturedAt」。形式が違えば 400 ——
+    // カーソルは、答えの `next.before` (頼める人。SQL の 50 行目で、見せていない行のこともある) か、受け取った
+    // 最後の行の `capturedAt`。形式が違えば 400 ——
     // new Date() は不正な文字列でも投げず Invalid Date を返すので、ここで
     // 落とさないと SQL のパラメータになり、Postgres が拒んで 500 になる。
     before: { type: "string", format: "date-time" },
