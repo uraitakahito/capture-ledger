@@ -1186,6 +1186,17 @@
         ],
         "type": "object"
       },
+      "GetArchiveResponseContent": {
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/ListArchivesArchivesItem"
+          }
+        },
+        "required": [
+          "archive"
+        ],
+        "type": "object"
+      },
       "GetCrawlChangesPagesItem": {
         "properties": {
           "added": {
@@ -4217,6 +4228,29 @@
         ],
         "type": "object"
       },
+      "ListArchivesComplete": {
+        "enum": [
+          "yes",
+          "no",
+          "unknown"
+        ],
+        "type": "string"
+      },
+      "ListArchivesNext": {
+        "properties": {
+          "before": {
+            "type": "string"
+          },
+          "beforeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "beforeId"
+        ],
+        "type": "object"
+      },
       "ListArchivesResponseContent": {
         "properties": {
           "archives": {
@@ -4224,10 +4258,21 @@
               "$ref": "#/components/schemas/ListArchivesArchivesItem"
             },
             "type": "array"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ListArchivesNext"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "archives"
+          "archives",
+          "next"
         ],
         "type": "object"
       },
@@ -7084,7 +7129,7 @@
   "paths": {
     "/api/archives": {
       "get": {
-        "description": "閲覧できるアーカイブを取得します。before は取り込み日時のカーソルです。",
+        "description": "閲覧できるアーカイブを新しい順に取得します。before は取り込み日時のカーソルです。url・since・until・complete の絞りと、続き（next・beforeId）は、クロールを頼める人だけが使えます。頼めない人が絞りか beforeId を渡すと、空の一覧を返します。続きは next の before と beforeId を渡します。",
         "operationId": "ListArchives",
         "parameters": [
           {
@@ -7094,6 +7139,53 @@
             "schema": {
               "description": "RFC 3339 形式の日時。",
               "type": "string"
+            }
+          },
+          {
+            "description": "続きのカーソルの id。before と組で渡します（before より前か、同じ時刻でこの id より小さい行）。",
+            "in": "query",
+            "name": "beforeId",
+            "schema": {
+              "description": "続きのカーソルの id。before と組で渡します（before より前か、同じ時刻でこの id より小さい行）。",
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "撮った URL に含む字。大文字と小文字を区別しません。",
+            "in": "query",
+            "name": "url",
+            "schema": {
+              "description": "撮った URL に含む字。大文字と小文字を区別しません。",
+              "maxLength": 2048,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 形式の日時。撮った時刻がこの時刻か、より後の行。",
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "description": "RFC 3339 形式の日時。撮った時刻がこの時刻か、より後の行。",
+              "type": "string"
+            }
+          },
+          {
+            "description": "RFC 3339 形式の日時。撮った時刻がこの時刻より前の行。",
+            "in": "query",
+            "name": "until",
+            "schema": {
+              "description": "RFC 3339 形式の日時。撮った時刻がこの時刻より前の行。",
+              "type": "string"
+            }
+          },
+          {
+            "description": "完全か。yes・no・unknown（分からない）。",
+            "in": "query",
+            "name": "complete",
+            "schema": {
+              "$ref": "#/components/schemas/ListArchivesComplete"
             }
           }
         ],
@@ -7137,6 +7229,78 @@
               }
             },
             "description": "Forbidden 403 response"
+          }
+        },
+        "tags": [
+          "アーカイブ"
+        ]
+      }
+    },
+    "/api/archives/{id}": {
+      "get": {
+        "description": "閲覧できるアーカイブ 1 本を、一覧の行と同じ形（archive）で取得します。権限がない場合も404です。",
+        "operationId": "GetArchive",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetArchiveResponseContent"
+                }
+              }
+            },
+            "description": "GetArchive 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
           }
         },
         "tags": [

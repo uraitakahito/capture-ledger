@@ -132,6 +132,12 @@ curl -X POST http://localhost:7070/api/archives/<id>/url
 # 見てよいものを新しい順に（行ごとに、読み込みの後の絵の手がかり screenshot）
 curl http://localhost:7070/api/archives
 
+# 絞る（クロールを頼める人だけ。下の「一覧を絞る」）。続きは答えの next の before と beforeId を渡す
+curl 'http://localhost:7070/api/archives?url=example.com&since=2026-12-01T00:00:00%2B09:00&complete=no'
+
+# 1 本のアーカイブの欄（一覧の行と同じ形を archive に）
+curl http://localhost:7070/api/archives/<id>
+
 # 1 本のアーカイブの、節目のスクリーンショット（WebP。下の「節目のスクリーンショット」）
 curl -o after-load.webp http://localhost:7070/api/archives/<id>/screenshots/after-load
 
@@ -149,28 +155,47 @@ curl -X POST http://localhost:7070/api/archives/<id>/changes/summary \
 どのリクエストも形は route の JSON Schema で決まっています。説明ではなく
 検査そのものが契約です。
 
-|                                                            |                      |                                                                                        |
-| ---------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------- |
-| `POST /api/archives/:id/url`                               | `id`                 | UUID。違えば **400**（認可より前に落ちる）                                             |
-| `GET /api/archives`                                        | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                    |
-| `GET /api/archives/:id/screenshots/:stage`                 | `id`・`stage`        | UUID と、`after-load` か `after-capture-scripts`。違えば **400**（認可より前に落ちる） |
-| `GET /api/history`                                         | `url`                | 1 字以上。http(s) の URL として読めなければ **400**                                    |
-|                                                            | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                    |
-| `GET /api/archives/:id/changes`                            | `id`・`since`        | どちらも UUID で、`since` は必須。違えば **400**（認可より前に落ちる）                 |
-| `POST /api/archives/:id/changes/summary`                   | `id`・本文の `since` | 同じ                                                                                   |
-| `GET /api/crawls`                                          | `state`              | `running` / `succeeded` / `failed`。違えば **400**                                     |
-|                                                            | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                    |
-| `GET /api/crawls/:id/pages`                                | `after`              | 前の答えの `next`。数字だけで 18 桁まで。違えば **400**                                |
-|                                                            | `limit`              | 1〜500。既定 100。外れは **400**                                                       |
-| `GET /api/crawls/:id/pages/:page/log`                      | `page`               | ページの id。数字だけで 18 桁まで。違えば **400**（認可より前に落ちる）                |
-| `GET /api/crawls/:id/pages/:page/trace`                    | `page`               | 同じ                                                                                   |
-| `GET /api/crawls/:id/pages/:page/trace/failure-screenshot` | `page`               | 同じ                                                                                   |
+|                                                            |                      |                                                                                             |
+| ---------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `POST /api/archives/:id/url`                               | `id`                 | UUID。違えば **400**（認可より前に落ちる）                                                  |
+| `GET /api/archives`                                        | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
+|                                                            | `beforeId`           | 答えの `next` の `beforeId`（UUID）。`before` と組で渡す。片方だけ・UUID でなければ **400** |
+|                                                            | `url`                | 撮った URL に含む字（1〜2048 字）。大文字と小文字を区別しない。外れは **400**               |
+|                                                            | `since`・`until`     | ISO 8601 の日時。撮った時刻が `since` か、より後で、`until` より前。違えば **400**          |
+|                                                            | `complete`           | `yes` / `no` / `unknown`（完全か・欠けあり・分からない）。違えば **400**                    |
+| `GET /api/archives/:id`                                    | `id`                 | UUID。違えば **400**（認可より前に落ちる）                                                  |
+| `GET /api/archives/:id/screenshots/:stage`                 | `id`・`stage`        | UUID と、`after-load` か `after-capture-scripts`。違えば **400**（認可より前に落ちる）      |
+| `GET /api/history`                                         | `url`                | 1 字以上。http(s) の URL として読めなければ **400**                                         |
+|                                                            | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
+| `GET /api/archives/:id/changes`                            | `id`・`since`        | どちらも UUID で、`since` は必須。違えば **400**（認可より前に落ちる）                      |
+| `POST /api/archives/:id/changes/summary`                   | `id`・本文の `since` | 同じ                                                                                        |
+| `GET /api/crawls`                                          | `state`              | `running` / `succeeded` / `failed`。違えば **400**                                          |
+|                                                            | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
+| `GET /api/crawls/:id/pages`                                | `after`              | 前の答えの `next`。数字だけで 18 桁まで。違えば **400**                                     |
+|                                                            | `limit`              | 1〜500。既定 100。外れは **400**                                                            |
+| `GET /api/crawls/:id/pages/:page/log`                      | `page`               | ページの id。数字だけで 18 桁まで。違えば **400**（認可より前に落ちる）                     |
+| `GET /api/crawls/:id/pages/:page/trace`                    | `page`               | 同じ                                                                                        |
+| `GET /api/crawls/:id/pages/:page/trace/failure-screenshot` | `page`               | 同じ                                                                                        |
 
 `before` はカーソルで、直前に受け取った最後の行の `capturedAt`（クロールなら
-`startedAt`）を渡します。`GET /api/history` だけは、答えの `next` を渡します。
+`startedAt`）を渡します。`GET /api/history` は、答えの `next` を渡します。`GET /api/archives` も、答えの `next`（`before` と
+`beforeId` の組。同じ時刻の行をページの境で落とさない）を渡せます（下の「一覧を絞る」）。
 知らないクエリパラメータは、拒否も削除もされず、そのまま残って無視されます。400 で断るのは、全文検索の
 `GET /api/search`・`GET /api/changes`・`GET /api/history`・`GET /api/archives/:id/changes` です
 （`POST /api/archives/:id/changes/summary` は、本文の知らない鍵を 400 で断ります）。
+
+### 一覧を絞る
+
+`GET /api/archives` の絞り（`url`・`since`・`until`・`complete`）と続き（答えの `next`・`beforeId`）は、
+**クロールを頼める人（`maySubmit` が通る人）だけ**が使えます（CAPTURE-25）。続きの `next` は、SQL で読んだ 51 行目が在るかで
+決めます（見てよい行が 0 本のページでも続きを読めるように）。だから誰にでも出すと、見てよくないアーカイブが在るかと
+撮った時刻を、絞りと組んで引けてしまいます。頼める人どうしでは、ほかの組織の当たりの在りかと時刻と id が `next` から分かります（出た id では、どの route も 404 しか返しません）
+—— URL の履歴（`GET /api/history`）と同じ線で、`submitter` を与えることは組織を跨ぐ信頼です（下）。
+頼めない人が絞りか `beforeId` を渡すと、DB を読まずに `{ "archives": [], "next": null }` を返します。渡さなければ今までどおり新しい 50 本で、
+`next` はいつも `null` です。`url` の `%`・`_`・`\` は字のまま探します。並びは撮った時刻の新しい順で、同じ時刻なら id の大きい順です。
+
+`GET /api/archives/:id` は、アーカイブ 1 本の欄を一覧の行と同じ形で `archive` に入れて返します（一覧に無い古いアーカイブを、画面が
+URL から開くため）。見る許可は WACZ の鍵と同じ `can_view`（強一貫）で、見てよくない・行が無いは、どちらも 404 です。
 
 クロールの一覧は `maySubmit` で絞ります —— アーカイブのように 1 行ずつ `can_view` を
 訊く形ではありません。認可モデルに `crawl` という型が無いためです。`maySubmit` は、呼び出し元の組織のどれか 1 つで

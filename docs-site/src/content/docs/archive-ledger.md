@@ -141,6 +141,12 @@ curl -X POST http://localhost:7070/api/archives/<id>/url
 # The ones you may see, newest first (each row carries a screenshot hint)
 curl http://localhost:7070/api/archives
 
+# Filtered (callers who may submit crawls only; see "Filtering the list" below). For more, pass the answer's next.before and next.beforeId
+curl 'http://localhost:7070/api/archives?url=example.com&since=2026-12-01T00:00:00%2B09:00&complete=no'
+
+# One archive's fields (the same shape as a list row, under archive)
+curl http://localhost:7070/api/archives/<id>
+
 # One archive's stage screenshot (WebP; see "Stage screenshots" below)
 curl -o after-load.webp http://localhost:7070/api/archives/<id>/screenshots/after-load
 
@@ -162,6 +168,11 @@ the contract rather than a description of it:
 | ---------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `POST /api/archives/:id/url`                               | `id`                      | a UUID — anything else is **400**, before authorization runs                                              |
 | `GET /api/archives`                                        | `before`                  | an ISO 8601 timestamp — anything else is **400**. Omit it to start from the newest                        |
+|                                                            | `beforeId`                | the answer's `next.beforeId` (a UUID), paired with `before` — alone, or not a UUID, is **400**            |
+|                                                            | `url`                     | text the captured URL contains (1 to 2048 characters), case-insensitive — anything else is **400**        |
+|                                                            | `since`, `until`          | ISO 8601 timestamps: captured at or after `since`, and before `until` — anything else is **400**          |
+|                                                            | `complete`                | `yes` / `no` / `unknown` (complete, missing parts, not known) — anything else is **400**                  |
+| `GET /api/archives/:id`                                    | `id`                      | a UUID — anything else is **400**, before authorization runs                                              |
 | `GET /api/archives/:id/screenshots/:stage`                 | `id`, `stage`             | a UUID, and `after-load` or `after-capture-scripts` — anything else is **400**, before authorization runs |
 | `GET /api/history`                                         | `url`                     | at least one character; **400** when it does not read as an http(s) URL                                   |
 |                                                            | `before`                  | an ISO 8601 timestamp — anything else is **400**. Omit it to start from the newest                        |
@@ -176,11 +187,27 @@ the contract rather than a description of it:
 | `GET /api/crawls/:id/pages/:page/trace/failure-screenshot` | `page`                    | the same                                                                                                  |
 
 `before` is a cursor: pass the `capturedAt` (or, for crawls, the `startedAt`) of the
-last row you were given. `GET /api/history` is the exception: pass the answer's `next`.
+last row you were given. For `GET /api/history`, pass the answer's `next`. `GET /api/archives` also takes the answer's `next`
+(a `before` and `beforeId` pair, so rows sharing a timestamp are not lost at a page boundary; see "Filtering the list" below).
 Unknown query parameters are neither rejected nor dropped: they stay and are ignored.
 The ones that refuse them with a 400 are `GET /api/search` (the full-text search), `GET /api/changes`,
 `GET /api/history` and `GET /api/archives/:id/changes` (`POST /api/archives/:id/changes/summary`
 refuses unknown keys in its body with a 400).
+
+### Filtering the list
+
+The filters on `GET /api/archives` (`url`, `since`, `until`, `complete`) and its continuation (the answer's `next`, and `beforeId`)
+are **for callers who may submit crawls (who pass `maySubmit`) only** (CAPTURE-25). `next` is decided by whether SQL read a 51st row
+(so a page with no rows you may see still lets you read on). Handed to anyone, it would let a caller combine filters to learn whether,
+and when, archives they may not see were captured. Among callers who may submit, `next` does tell where another organization's
+matches lie, when, and their ids (an id handed out this way gets only 404 from every route) — the same line as the URL history (`GET /api/history`): granting `submitter` is trust across organizations (below).
+A caller who may not submit and passes a filter or `beforeId` gets `{ "archives": [], "next": null }` without a database read. Without
+them the list is the newest 50 as before, and `next` is always `null`. In `url`, `%`, `_` and `\` are matched as themselves. Rows
+come newest first, and by id, largest first, when they share a timestamp.
+
+`GET /api/archives/:id` returns one archive's fields under `archive`, in the same shape as a list row (so a screen can open an archive
+older than the list from its URL). Viewing takes the same `can_view` (strongly consistent) as the WACZ key; a row you may not see and a
+row that is not there are both 404.
 
 The crawl list is gated on `maySubmit`, not on a per-row `can_view` the way archives
 are: the authorization model has no `crawl` type. `maySubmit` lets a caller through when

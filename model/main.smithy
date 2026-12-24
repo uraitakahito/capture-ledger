@@ -42,6 +42,7 @@ service CaptureLedger {
         RevokeExemption
         SignArchive
         ListArchives
+        GetArchive
         GetScreenshot
         CreateSchedule
         ListSchedules

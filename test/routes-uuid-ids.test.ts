@@ -67,6 +67,7 @@ const valid = (schema: Schema): string => {
   if (schema.pattern === UUID) return GOOD;
   if (schema.pattern === "^[0-9]{1,18}$") return "1";
   if (schema.pattern?.startsWith("^[1-9]") === true) return "1";
+  if (schema.format === "date-time") return "2026-12-25T00:00:00.000Z";
   return "a";
 };
 
@@ -145,9 +146,17 @@ describe("uuid の欄", () => {
         ? encodeURIComponent(value)
         : valid(params.properties?.[key] ?? {}),
     );
-    const qs = (route.schema?.querystring ?? {}) as Schema & { required?: string[] };
+    const qs = (route.schema?.querystring ?? {}) as Schema & {
+      required?: string[];
+      dependencies?: Record<string, string[]>;
+    };
+    // 要る欄と、この欄が在る時に要る欄（`dependencies`。`/api/archives` の `beforeId` には `before`）を埋める
+    const needed = [
+      ...(qs.required ?? []),
+      ...(where === "querystring" ? (qs.dependencies?.[name] ?? []) : []),
+    ];
     const query = new URLSearchParams(
-      (qs.required ?? []).map((key) => [key, valid(qs.properties?.[key] ?? {})]),
+      needed.map((key) => [key, valid(qs.properties?.[key] ?? {})]),
     );
     if (where === "querystring") query.set(name, value);
     const method = [route.method].flat()[0] as "GET";
