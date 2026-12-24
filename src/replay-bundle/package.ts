@@ -25,9 +25,10 @@
  *
  * ## 断る形
  *
- * 0 本の版と、このクロールのアーカイブの行に当たらない WACZ を含む版は、無い物と同じに断る (中身を渡す前に、全部の
- * WACZ を見てよいかを訊く —— 0 本では訊く物が無く、行の無い WACZ は誰の物か分からない)。本数が上限を超える版は、
- * 開くのが重いので断る (`maxMembers`)。
+ * 入る WACZ を全部見てよいか (`authorize`) を、`replay.json` とアーカイブの行を読んだ直後に訊く。それより前の失敗
+ * (合本が無い・壊れている・0 本の版・このクロールのアーカイブの行に当たらない WACZ) と、見てよくない時は、無い物と
+ * 同じに断る —— 認可の前に、在るか・何本か・保管庫と食い違うかを言わない。本数が上限を超える版 (`maxMembers`。
+ * 開くのが重い) と、保管庫と capture-ledger の記録の食い違いは、認可の後に言う。
  */
 import { createHash } from "node:crypto";
 import type { Kysely } from "kysely";
@@ -85,8 +86,11 @@ export interface BundlePackage {
 
 export type PlanResult =
   | { kind: "ok"; bundle: BundlePackage }
-  /** クロール・版・合本が無い、または 0 本の版。 */
-  | { kind: "not-found" }
+  /**
+   * クロール・版・合本が無い、0 本の版、見てよくない WACZ を含む版、または認可の前に分かった食い違い
+   * (認可の前は、在るか・何本かを言わない)。`detail` は log に書くだけ。
+   */
+  | { kind: "not-found"; detail?: string }
   | { kind: "too-many"; members: number; limit: number }
   /** 保管庫と capture-ledger の記録が食い違う (大きさ・鍵・アーカイブの行)。 */
   | { kind: "mismatch"; detail: string };
@@ -120,15 +124,22 @@ const mapLimit = async <T, R>(
   return out;
 };
 
-/**
- * 合本 1 版を包む計画を立てる。`rev` を省けば capture-ledger が今指す版。認可はここではしない (呼ぶ側が
- * `archiveIds` を全部訊く)。
- */
+export interface PlanOptions {
+  maxMembers?: number;
+  /**
+   * 入る WACZ のアーカイブの id を全部見てよいか。`replay.json` とアーカイブの行を読んだ直後・本数の上限と保管庫への
+   * HEAD の前に呼ぶ —— 見てよくない人には、上限を超える版も・食い違う版も、無い物と同じに見せる。命令 (認可を通らない)
+   * は渡さない。
+   */
+  authorize?: (archiveIds: readonly string[]) => Promise<boolean>;
+}
+
+/** 合本 1 版を包む計画を立てる。`rev` を省けば capture-ledger が今指す版。 */
 export const planBundlePackage = async (
   deps: PackageDeps,
   crawlId: string,
   rev: number | undefined,
-  options: { maxMembers?: number } = {},
+  options: PlanOptions = {},
 ): Promise<PlanResult> => {
   const { db, s3, bucket } = deps;
   const limit = options.maxMembers ?? DEFAULT_MAX_MEMBERS;
@@ -148,22 +159,21 @@ export const planBundlePackage = async (
   try {
     replay = JSON.parse(replayBytes.toString("utf8"));
   } catch {
-    return { kind: "mismatch", detail: `${dir}/replay.json is not JSON` };
+    return { kind: "not-found", detail: `${dir}/replay.json is not JSON` };
   }
   if (!isReplayJson(replay))
-    return { kind: "mismatch", detail: `${dir}/replay.json is not a replay bundle` };
+    return { kind: "not-found", detail: `${dir}/replay.json is not a replay bundle` };
   if (replay.replayBundle.crawlId !== crawlId || replay.replayBundle.rev !== chosen) {
-    return { kind: "mismatch", detail: `${dir}/replay.json names another crawl or revision` };
+    return { kind: "not-found", detail: `${dir}/replay.json names another crawl or revision` };
   }
   const resources = replay.resources;
-  if (resources.length === 0) return { kind: "not-found" };
-  if (resources.length > limit) return { kind: "too-many", members: resources.length, limit };
+  if (resources.length === 0) return { kind: "not-found", detail: "the revision holds no WACZ" };
 
   const keys: string[] = [];
   for (const resource of resources) {
     const key = waczKeyOf(resource.path);
     if (key === undefined || resource.crawlId !== crawlId) {
-      return { kind: "mismatch", detail: `resource ${resource.name} is not a WACZ of this crawl` };
+      return { kind: "not-found", detail: `resource ${resource.name} is not a WACZ of this crawl` };
     }
     keys.push(key);
   }
@@ -171,7 +181,7 @@ export const planBundlePackage = async (
     new Set(keys).size !== keys.length ||
     new Set(resources.map((r) => r.name)).size !== resources.length
   ) {
-    return { kind: "mismatch", detail: "a WACZ appears twice in replay.json" };
+    return { kind: "not-found", detail: "a WACZ appears twice in replay.json" };
   }
 
   // 鍵の 1 本ずつが、このクロールのアーカイブの行に当たること。当たらない WACZ は誰の物か分からないので包まない
@@ -182,6 +192,19 @@ export const planBundlePackage = async (
     .where("objectKey", "in", keys)
     .execute();
   const byKey = new Map(rows.map((row) => [row.objectKey, row]));
+  const archiveIds: string[] = [];
+  for (const [i, resource] of resources.entries()) {
+    const row = byKey.get(keys[i]!);
+    // このクロールのアーカイブの行が無い WACZ は、誰の物か分からない。見てよくない物と同じに、無い物として断る
+    if (row === undefined)
+      return { kind: "not-found", detail: `no archive of this crawl holds ${resource.name}` };
+    archiveIds.push(row.id);
+  }
+  // 中身を読み・数を言う前に、入る WACZ を全部見てよいか
+  if (options.authorize !== undefined && !(await options.authorize(archiveIds))) {
+    return { kind: "not-found" };
+  }
+  if (resources.length > limit) return { kind: "too-many", members: resources.length, limit };
 
   const pagesBytes = await getObjectBytes(s3, bucket, `${dir}/pages.json`);
   if (pagesBytes === undefined) return { kind: "mismatch", detail: `${dir}/pages.json is missing` };
@@ -189,12 +212,9 @@ export const planBundlePackage = async (
 
   const sizes = await mapLimit(keys, HEAD_CONCURRENCY, (key) => objectSize(s3, bucket, key));
   const members: PackedMember[] = [];
-  const archiveIds: string[] = [];
   for (const [i, resource] of resources.entries()) {
     const key = keys[i]!;
-    const row = byKey.get(key);
-    // このクロールのアーカイブの行が無い WACZ は、誰の物か分からない。見てよくない物と同じに、無い物として断る
-    if (row === undefined) return { kind: "not-found" };
+    const row = byKey.get(key)!;
     const size = sizes[i];
     if (size === undefined)
       return { kind: "mismatch", detail: `the store has no ${resource.name}` };
@@ -212,7 +232,6 @@ export const planBundlePackage = async (
       };
     }
     members.push({ name: resource.name, key, size, hash: resource.hash });
-    archiveIds.push(row.id);
   }
 
   const files: PackedFile[] = [
@@ -277,11 +296,53 @@ export const planBundlePackage = async (
 /**
  * 計画どおりに zip を流す。WACZ の sha256 か長さが計画と違えば投げる (呼ぶ側は接続を切る・書きかけの file を消す)。
  */
+export interface StreamOptions {
+  /** 止めの合図。保管庫からの読みに渡す (切った後に、読みを残さない)。 */
+  signal?: AbortSignal;
+  /** 保管庫が次の chunk を返さないまま、この ms を過ぎたら投げる。 */
+  storeStallMs?: number;
+}
+
+/** 保管庫が次の chunk を返すまで待つ。`ms` を過ぎたら・止めの合図が来たら投げる。 */
+const nextWithin = async <T>(
+  iterator: AsyncIterator<T>,
+  ms: number,
+  signal: AbortSignal | undefined,
+): Promise<IteratorResult<T>> => {
+  let timer: NodeJS.Timeout | undefined;
+  let onAbort: (() => void) | undefined;
+  try {
+    return await Promise.race([
+      iterator.next(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`the store sent nothing for ${String(ms)} ms`));
+        }, ms);
+        if (signal !== undefined) {
+          onAbort = () => {
+            reject(signal.reason instanceof Error ? signal.reason : new Error("aborted"));
+          };
+          if (signal.aborted) onAbort();
+          else signal.addEventListener("abort", onAbort, { once: true });
+        }
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    if (onAbort !== undefined) signal?.removeEventListener("abort", onAbort);
+  }
+};
+
+/** 保管庫が止まったとみなすまで (既定)。 */
+export const DEFAULT_STORE_STALL_MS = 60_000;
+
 export async function* streamBundlePackage(
   deps: PackageDeps,
   bundle: BundlePackage,
+  options: StreamOptions = {},
 ): AsyncGenerator<Buffer> {
   const { s3, bucket } = deps;
+  const storeStallMs = options.storeStallMs ?? DEFAULT_STORE_STALL_MS;
   const open = async function* (index: number): AsyncGenerator<Uint8Array> {
     const member = bundle.members[index];
     if (member === undefined) {
@@ -290,14 +351,16 @@ export async function* streamBundlePackage(
       yield file.bytes;
       return;
     }
-    const body = await getObjectStream(s3, bucket, member.key);
+    const body = await getObjectStream(s3, bucket, member.key, options.signal);
     if (body === undefined) throw new Error(`the store lost ${member.name} while packing`);
     const hash = createHash("sha256");
+    const iterator = body[Symbol.asyncIterator]() as AsyncIterator<Buffer>;
     try {
-      for await (const chunk of body) {
-        const bytes = chunk as Buffer;
-        hash.update(bytes);
-        yield bytes;
+      for (;;) {
+        const next = await nextWithin(iterator, storeStallMs, options.signal);
+        if (next.done === true) break;
+        hash.update(next.value);
+        yield next.value;
       }
     } finally {
       body.destroy();

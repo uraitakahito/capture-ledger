@@ -10,6 +10,7 @@ import {
 } from "../src/api/replay-bundle.js";
 import { createDownloadSlots, type DownloadSlots } from "../src/api/download-slots.js";
 import { planStoredZip } from "../src/replay-bundle/stored-zip.js";
+import { streamAllowanceMs } from "../src/api/replay-bundle.js";
 import { recordingDb } from "./recording-db.js";
 
 /**
@@ -75,6 +76,8 @@ interface Built {
   app: FastifyInstance;
   slots: DownloadSlots;
   batchChecks: { objects: string[]; consistency: unknown }[];
+  /** 保管庫から本文を読んだ鍵 (HEAD は数えない)。 */
+  reads: string[];
 }
 
 let opened: FastifyInstance[] = [];
@@ -92,6 +95,11 @@ const build = async (
     noRow?: string[];
     /** 保管庫が返すバイト列を替える鍵。 */
     swapped?: Record<string, Buffer>;
+    /** 保管庫が本文の初めの chunk だけを返して止まる鍵。 */
+    hang?: string[];
+    /** 保管庫が大きさを違えて答える鍵。 */
+    wrongSize?: string[];
+    storeStallMs?: number;
     submit?: boolean;
     slots?: DownloadSlots;
     maxMembers?: number;
@@ -117,6 +125,7 @@ const build = async (
     opts.crawlRow === null ? [] : [opts.crawlRow ?? { orgId: "acme", replayBundleRev: 2 }],
     rows,
   ]);
+  const reads: string[] = [];
   const s3 = {
     send: (command: { constructor: { name: string }; input: { Key: string } }) => {
       const key = command.input.Key;
@@ -124,7 +133,16 @@ const build = async (
       if (bytes === undefined)
         return Promise.reject(Object.assign(new Error("no such key"), { name: "NoSuchKey" }));
       if (command.constructor.name === "HeadObjectCommand")
-        return Promise.resolve({ ContentLength: store.get(key)?.length });
+        return Promise.resolve({
+          ContentLength:
+            (store.get(key)?.length ?? 0) + ((opts.wrongSize ?? []).includes(key) ? 1 : 0),
+        });
+      reads.push(key);
+      if ((opts.hang ?? []).includes(key)) {
+        const body = new Readable({ read: () => undefined });
+        body.push(bytes.subarray(0, 10));
+        return Promise.resolve({ Body: body, ContentLength: bytes.length });
+      }
       const body = Object.assign(Readable.from([bytes]), {
         transformToByteArray: () => Promise.resolve(new Uint8Array(bytes)),
       });
@@ -162,10 +180,11 @@ const build = async (
     downloadSlots: slots,
     ...(opts.maxMembers === undefined ? {} : { maxMembers: opts.maxMembers }),
     ...(opts.stallMs === undefined ? {} : { stallMs: opts.stallMs }),
+    ...(opts.storeStallMs === undefined ? {} : { storeStallMs: opts.storeStallMs }),
   } as unknown as ReplayBundleRouteDeps);
   const address = await app.listen({ host: "127.0.0.1", port: 0 });
   opened.push(app);
-  return { base: address, app, slots, batchChecks };
+  return { base: address, app, slots, batchChecks, reads };
 };
 
 const url = (b: Built, query = ""): string =>
@@ -367,6 +386,81 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     req.destroy();
     expect(held).toBe(true);
     expect(used).toBe(0);
+  });
+
+  it("見てよくない人には、上限を超える版も・保管庫と食い違う版も 404 で、本数も言わない", async () => {
+    const fx = fixture(3);
+    const hidden = [fx.members[0]?.id ?? ""];
+    const tooMany = await receive(url(await build(fx, { hidden, maxMembers: 2 })));
+    expect(tooMany.status).toBe(404);
+    expect(tooMany.body.toString("utf8")).not.toContain("3");
+    const b = await build(fx, { hidden, wrongSize: [fx.members[1]?.key ?? ""] });
+    expect((await receive(url(b))).status).toBe(404);
+    expect(b.reads.filter((k) => k.endsWith(".wacz"))).toEqual([]);
+  });
+
+  it("HEAD は頭だけを返し、WACZ を読まず、枠を空ける", async () => {
+    const fx = fixture(2);
+    const full = await receive(url(await build(fx)));
+    const b = await build(fx);
+    const head = await new Promise<{ status: number; length: string | undefined; body: number }>(
+      (resolve) => {
+        const req = http.request(url(b), { method: "HEAD" }, (res) => {
+          let n = 0;
+          res.on("data", (c: Buffer) => (n += c.length));
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode ?? 0,
+              length: res.headers["content-length"],
+              body: n,
+            }),
+          );
+        });
+        req.end();
+      },
+    );
+    expect(head).toEqual({ status: 200, length: String(full.body.length), body: 0 });
+    expect(b.reads.filter((k) => k.endsWith(".wacz"))).toEqual([]);
+    expect(b.slots.inUse()).toBe(0);
+  });
+
+  it("保管庫が本文の途中で止まれば、切って枠を空ける", async () => {
+    const fx = fixture(2);
+    const b = await build(fx, { hang: [fx.members[1]?.key ?? ""], storeStallMs: 100 });
+    const res = await receive(url(b));
+    expect(res.cut).toBe(true);
+    expect(res.body.length).toBeLessThan(Number(res.headers["content-length"]));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(b.slots.inUse()).toBe(0);
+  });
+
+  it("受け手が先に切れれば、止まりの時計を待たずに枠を空ける", async () => {
+    const fx = fixture(1, { size: 32 * 1024 * 1024 });
+    const b = await build(fx, { stallMs: 60_000 });
+    const req = http.get(url(b), (res) => {
+      res.once("data", () => req.destroy());
+    });
+    req.on("error", () => undefined);
+    let held = false;
+    let used = -1;
+    for (let i = 0; i < 200; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      used = b.slots.inUse();
+      if (used > 0) held = true;
+      if (held && used === 0) break;
+    }
+    expect(held).toBe(true);
+    expect(used).toBe(0);
+  });
+});
+
+describe("streamAllowanceMs", () => {
+  it("10 分に、毎秒 1 MiB で流す時間を足す", () => {
+    expect(streamAllowanceMs(0)).toBe(600_000);
+    expect(streamAllowanceMs(10 * 1024 * 1024)).toBe(610_000);
+    expect(streamAllowanceMs(4_500_000_000)).toBe(
+      600_000 + Math.ceil(4_500_000_000 / 1048576) * 1000,
+    );
   });
 });
 

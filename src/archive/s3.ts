@@ -193,9 +193,13 @@ export const getObjectStream = async (
   s3: S3Client,
   bucket: string,
   key: string,
+  signal?: AbortSignal,
 ): Promise<Readable | undefined> => {
   try {
-    const result = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    const result = await s3.send(
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+      signal === undefined ? {} : { abortSignal: signal },
+    );
     const body = result.Body;
     if (body === undefined) return undefined;
     if (!(body instanceof Readable)) throw new Error(`the store answered ${key} without a stream`);

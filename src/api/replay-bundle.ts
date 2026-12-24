@@ -33,7 +33,8 @@
  * - **見てよい人:** `can_submit` に加えて、入る WACZ を**全部** `can_view` で訊く (`mayViewAllArchives`)。1 本でも
  *   見てよくなければ 404 で、何が足りないか・鍵・数を言わない。
  * - **枠:** 撮る仕事と同じ process なので、同時に流すのは全体で `downloadSlots` 本・1 人 1 本 (超えたら 503)。受け手が
- *   読まずに止まれば (`stallMs`)、長く掛かれば (`maxStreamMs`)、接続を切って枠を空ける。
+ *   読まずに止まれば (`stallMs`)・保管庫が止まれば (`storeStallMs`)・束の大きさに比べて長く掛かれば (`streamAllowanceMs`)、
+ *   接続を切って枠を空ける。HEAD は頭だけを返し、流さない。
  * - **切れた file を完成に見せない:** `Content-Length` を先に出し、途中の誤り (WACZ の hash・長さの違い・保管庫の失敗)
  *   では答えを閉じずに接続を壊す。受け手の download は失敗になる。
  */
@@ -70,14 +71,18 @@ export interface ReplayBundleRouteDeps {
   maxMembers?: number;
   /** 受け手が読まずに止まってから切るまで (ms)。 */
   stallMs?: number;
-  /** 1 本の流しの長さの上限 (ms)。 */
-  maxStreamMs?: number;
+  /** 保管庫が次の chunk を返さないまま、切るまで (ms)。 */
+  storeStallMs?: number;
 }
 
 /** 受け手が読まずに止まってから切るまで (既定)。 */
 export const DEFAULT_STALL_MS = 60_000;
-/** 1 本の流しの長さの上限 (既定)。千本・数 GB でも、ふつうの受け手なら数分で済む。 */
-export const DEFAULT_MAX_STREAM_MS = 60 * 60_000;
+/**
+ * 1 本の流しに許す長さ。10 分に、束を毎秒 1 MiB で流す時間を足す (10 MB なら約 10 分・4.5 GB なら約 82 分)。
+ * 少しずつ読み続ける受け手が、枠を際限なく握らないため。
+ */
+export const streamAllowanceMs = (totalBytes: number): number =>
+  10 * 60_000 + Math.ceil(totalBytes / (1024 * 1024)) * 1000;
 
 export const registerReplayBundleRoutes = (
   app: FastifyInstance,
@@ -165,9 +170,21 @@ export const registerReplayBundleRoutes = (
           { db, s3, bucket },
           request.params.id,
           request.query.rev,
-          deps.maxMembers === undefined ? {} : { maxMembers: deps.maxMembers },
+          {
+            ...(deps.maxMembers === undefined ? {} : { maxMembers: deps.maxMembers }),
+            // 本数・大きさ・保管庫との食い違いを言う前に、入る WACZ を全部見てよいか
+            authorize: (archiveIds) => mayViewAllArchives(fga, identity, archiveIds),
+          },
         );
-        if (planned.kind === "not-found") return await reply.code(404).send({ error: "not found" });
+        if (planned.kind === "not-found") {
+          if (planned.detail !== undefined) {
+            request.log.warn(
+              { crawlId: request.params.id, detail: planned.detail },
+              "replay bundle cannot be packed",
+            );
+          }
+          return await reply.code(404).send({ error: "not found" });
+        }
         if (planned.kind === "too-many") {
           return await reply.code(413).send({
             error: "too many WACZ",
@@ -187,28 +204,42 @@ export const registerReplayBundleRoutes = (
           });
         }
         const bundle = planned.bundle;
-        // 中身を渡す前に、入る WACZ を全部見てよいか。1 本でも見てよくなければ、無いのと同じに断る
-        if (!(await mayViewAllArchives(fga, identity, bundle.archiveIds))) {
-          return await reply.code(404).send({ error: "not found" });
+        const headers = {
+          "content-type": "application/wacz+zip",
+          "content-length": String(bundle.total),
+          "content-disposition": `attachment; filename="${bundle.filename}"`,
+          "cache-control": "no-store",
+        };
+        // HEAD は頭だけ。流すと、受け手が何も受けないまま保管庫を読み切り、枠を握る。Fastify に任せると空の答えの
+        // Content-Length を 0 に書き替えるので、素の答えに頭を書く
+        if (request.method === "HEAD") {
+          reply.hijack();
+          reply.raw.writeHead(200, headers);
+          reply.raw.end();
+          return reply;
         }
 
         reply.hijack();
         handedOver = true;
         const raw = reply.raw;
-        raw.writeHead(200, {
-          "content-type": "application/wacz+zip",
-          "content-length": String(bundle.total),
-          "content-disposition": `attachment; filename="${bundle.filename}"`,
-          "cache-control": "no-store",
-        });
+        raw.writeHead(200, headers);
         const stallMs = deps.stallMs ?? DEFAULT_STALL_MS;
-        const deadline = Date.now() + (deps.maxStreamMs ?? DEFAULT_MAX_STREAM_MS);
+        const stop = new AbortController();
+        const allowance = setTimeout(() => {
+          stop.abort(new Error("the download took longer than its size allows"));
+        }, streamAllowanceMs(bundle.total));
+        const onClose = (): void => {
+          stop.abort(new Error("the receiver went away"));
+        };
+        raw.once("close", onClose);
         void (async () => {
           try {
-            for await (const chunk of streamBundlePackage({ db, s3, bucket }, bundle)) {
-              if (raw.destroyed) throw new Error("the receiver went away");
-              if (Date.now() > deadline) throw new Error("the download took longer than allowed");
-              if (!raw.write(chunk)) await drained(raw, stallMs);
+            for await (const chunk of streamBundlePackage({ db, s3, bucket }, bundle, {
+              signal: stop.signal,
+              ...(deps.storeStallMs === undefined ? {} : { storeStallMs: deps.storeStallMs }),
+            })) {
+              stop.signal.throwIfAborted();
+              if (!raw.write(chunk)) await drained(raw, stallMs, stop.signal);
             }
             raw.end();
           } catch (cause) {
@@ -219,6 +250,9 @@ export const registerReplayBundleRoutes = (
             // 答えを閉じずに壊す: 受け手は Content-Length より短い物を、完成した file にしない
             raw.destroy();
           } finally {
+            clearTimeout(allowance);
+            raw.removeListener("close", onClose);
+            stop.abort(new Error("done"));
             release();
           }
         })();
@@ -230,25 +264,30 @@ export const registerReplayBundleRoutes = (
   );
 };
 
-/** 書き手の溜まりが捌けるのを待つ。`stallMs` 捌けなければ・接続が切れれば投げる。 */
-const drained = (
-  raw: NodeJS.WritableStream & { destroyed: boolean },
-  stallMs: number,
-): Promise<void> =>
+/** 書き手の溜まりが捌けるのを待つ。`stallMs` 捌けなければ・止めの合図が来れば (接続が切れたも) 投げる。 */
+const drained = (raw: NodeJS.WritableStream, stallMs: number, signal: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {
+    // 受け手が先に切れていれば、close はもう出た後で、来ない
+    if (signal.aborted) {
+      reject(signal.reason instanceof Error ? signal.reason : new Error("aborted"));
+      return;
+    }
     const done = (error?: Error): void => {
       clearTimeout(timer);
       raw.removeListener("drain", onDrain);
-      raw.removeListener("close", onClose);
+      signal.removeEventListener("abort", onAbort);
       if (error) reject(error);
       else resolve();
     };
-    const onDrain = (): void => done();
-    const onClose = (): void => done(new Error("the receiver went away"));
-    const timer = setTimeout(
-      () => done(new Error(`the receiver read nothing for ${String(stallMs)} ms`)),
-      stallMs,
-    );
+    const onDrain = (): void => {
+      done();
+    };
+    const onAbort = (): void => {
+      done(signal.reason instanceof Error ? signal.reason : new Error("aborted"));
+    };
+    const timer = setTimeout(() => {
+      done(new Error(`the receiver read nothing for ${String(stallMs)} ms`));
+    }, stallMs);
     raw.once("drain", onDrain);
-    raw.once("close", onClose);
+    signal.addEventListener("abort", onAbort, { once: true });
   });

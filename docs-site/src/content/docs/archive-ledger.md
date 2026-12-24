@@ -1664,13 +1664,15 @@ replaying the bundle (`replay.json`). Without `rev`, it packs the revision the c
   that window. A narrow scope (the AI agent) gets 403 and runs the command below instead.
 - **Limits:** at most 1000 WACZ files in one file (413 above that: a viewer opens every inner WACZ up front, so
   opening slows down with the count). At most 2 downloads run at once in capture-ledger, one per person; beyond that
-  the answer is 503 with `Retry-After`. If the receiver reads nothing for 60 seconds, the connection is cut and the
-  slot freed.
+  the answer is 503 with `Retry-After`. The connection is cut and the slot freed if the receiver reads nothing for 60
+  seconds, if the store sends nothing for 60 seconds, or if the download takes longer than its size allows (10 minutes
+  plus the time to send the file at 1 MiB per second). HEAD answers with the headers (the size) only.
 - **If it is cut short:** the answer sends `Content-Length` first, and an error part-way (a WACZ in the store that does
   not match the `hash` in `replay.json`, a wrong length, a store failure) breaks the connection, so the browser marks
   the download as failed. Because the inner WACZ files are stored byte for byte, **a truncated file can still be opened
   by other tools (Python's zipfile, for one) as one of the inner WACZ files.** Check a received file against its size
-  (the `Content-Length`, which the command also prints) and its sha256.
+  (the `Content-Length`, which HEAD also gives). A file written by the command can also be checked against the sha256
+  it prints (the same revision always gives the same bytes, so the value is the same).
 
 ```sh
 pnpm run replay-bundle:pack --crawl <id> [--rev <n>] --out <file>
