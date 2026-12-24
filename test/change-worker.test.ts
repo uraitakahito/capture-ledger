@@ -311,6 +311,32 @@ describe("前回からの変化の周回: 要約する", () => {
     }
   });
 
+  it("鍵か権限で断られたら (401・403)、やり直さずに 1 回目で失敗に終える", async () => {
+    for (const status of [401, 403]) {
+      const denied = () =>
+        Promise.reject(new ClaudeUnavailable(`${String(status)} invalid x-api-key`, status));
+      const { store, calls } = fakeStore({ job: { ...JOB, attempts: 0 }, changes: [CHANGE] });
+      const tick = await tickChanges(deps({ store, claude: fakeClaude(denied).claude }));
+      expect(tick.kind).toBe("failed");
+      expect(calls.find((c) => c.name === "failAttempt")?.args[1]).toMatchObject({
+        error: `${String(status)} invalid x-api-key`,
+        terminal: true,
+      });
+    }
+  });
+
+  it("混んでいる・限りに届いた・届かない (429・5xx・状態なし) は、今までどおりやり直しを待つ", async () => {
+    for (const status of [429, 500, 529, undefined]) {
+      const unavailable = () => Promise.reject(new ClaudeUnavailable("busy", status));
+      const { store, calls } = fakeStore({ job: { ...JOB, attempts: 0 }, changes: [CHANGE] });
+      const tick = await tickChanges(deps({ store, claude: fakeClaude(unavailable).claude }));
+      expect(tick.kind).toBe("retry");
+      expect(calls.find((c) => c.name === "failAttempt")?.args[1]).toMatchObject({
+        terminal: false,
+      });
+    }
+  });
+
   it("断られたら費用を残して失敗に終える (やり直さない)", async () => {
     const { store, calls } = fakeStore({ job: JOB, changes: [CHANGE] });
     await tickChanges(

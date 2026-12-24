@@ -120,14 +120,14 @@ Withheld pages are not compared.
    text, a withheld document or a secret's value. Quotes are checked against the changed lines and marked
    when they are not there. **A summary is not evidence** (the two WACZ files and the diff are).
 
-| State         | Meaning                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| `no_previous` | No earlier run of the same schedule with the same recipe                                  |
-| `unchanged`   | No page has a diff (no Claude; a WACZ is read only for a page whose digest differs)       |
-| `diffed`      | The diff is kept. Without the key (`CAPTURE_LEDGER_ANTHROPIC_API_KEY`) the run stops here |
-| `summarized`  | The summary is kept                                                                       |
-| `budget_wait` | The organization's monthly limit (shared with the fixer) is reached; rechecked hourly     |
-| `failed`      | Claude did not answer three times (1, 5 and 30 minutes apart), or refused                 |
+| State         | Meaning                                                                                                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `no_previous` | No earlier run of the same schedule with the same recipe                                                                        |
+| `unchanged`   | No page has a diff (no Claude; a WACZ is read only for a page whose digest differs)                                             |
+| `diffed`      | The diff is kept. Without the key (`CAPTURE_LEDGER_ANTHROPIC_API_KEY`) the run stops here                                       |
+| `summarized`  | The summary is kept                                                                                                             |
+| `budget_wait` | The organization's monthly limit (shared with the fixer) is reached; rechecked hourly                                           |
+| `failed`      | Claude did not answer three times (1 and 5 minutes apart), refused, or rejected the key or permission (401 or 403, not retried) |
 
 Only runs closed within the last 48 hours are picked up (a run from before `035` has no digest until
 `pnpm run changes:backfill` fills it, and is picked up only if it is still within those 48 hours). `recentRuns[].change` in the schedule answers
