@@ -237,7 +237,7 @@ export const summarizeChanges = async (
   capture?: PairCapture,
 ): Promise<SummarizeResult> => {
   const inputSha256 = changeInputSha256(pages, prompt, capture);
-  // ClaudeUnavailable は呼ぶ側 (周回) が数えてやり直す
+  // ClaudeUnavailable は呼ぶ側が扱う (周回は数えてやり直し、401・403 は 1 回目で終える。2 本の差分の要約はやり直さない)
   const reply = await claude.ask<ChangeOutput>({
     system: prompt.rubric,
     messages: [{ role: "user", content: JSON.stringify(changeInputOf(pages, capture)) }],
