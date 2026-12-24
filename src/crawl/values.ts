@@ -47,7 +47,7 @@ export interface DeclaredSecret {
   path: string;
   /** 宣言のどれか 1 つでも required なら true。 */
   required: boolean;
-  /** 宣言した capture script の id (その場の TS は `inline-<名前>`)。 */
+  /** 宣言した capture script の id (このクロール専用の script は `inline-<名前>`)。 */
   declaredBy: string[];
   /** 値を BrowserHive WARC に残すなら `"keep"`。無ければ隠す。宣言どうしで食い違えば、ここまで来ない (conflicting params)。 */
   archive?: "keep";
@@ -79,7 +79,7 @@ export const pinDeclarations = (
   scripts.map((script) => {
     const variables = declarations.find((declared) => declared.id === script.id)?.params ?? [];
     const secrets = (script.params ?? []).filter((param) => param.kind === "secret");
-    // 宣言が無く元の写しにも無いなら、鍵ごと足さない (その場の TS の行の形を変えない)
+    // 宣言が無く元の写しにも無いなら、鍵ごと足さない (このクロール専用の script の行の形を変えない)
     return script.params === undefined && variables.length === 0 && secrets.length === 0
       ? script
       : { ...script, params: [...variables, ...secrets] };

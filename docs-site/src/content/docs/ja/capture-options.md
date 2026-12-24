@@ -173,10 +173,10 @@ source・sha256・options・対象サイト・宣言・アーカイブに残す�
 
 `GET /api/crawls/:id` が返すのは、登録済みの capture scripts は身元 —— id・版・phase・sha256 —— と対象サイト、アーカイブに残す物
 （`archive` と `alias`。[下記](#中身をアーカイブに残さない)）だけで、source は返しません。走ったバイト列はアーカイブ（`behaviors/custom.jsonl` と
-`preload/scripts.jsonl`）と登録済みの capture script の版（[版を読む](#版を読む)）に在ります。その場の TS には `inline`（`name`・`phase`・
+`preload/scripts.jsonl`）と登録済みの capture script の版（[版を読む](#版を読む)）に在ります。このクロール専用の script には `inline`（`name`・`phase`・
 source の UTF-8 の大きさ `bytes`）も返しますが、ここでも source は返しません。[capture-workbench](https://github.com/uraitakahito/capture-workbench) は走行中の
 クロールを数秒ごとに引き直し、source は 1 MiB まであり得るからです。source は
-`GET /api/crawls/:id/inline/:name` が `{ name, phase, source, sha256 }` で返します。その場の TS は登録されず、
+`GET /api/crawls/:id/inline/:name` が `{ name, phase, source, sha256 }` で返します。このクロール専用の script は登録されず、
 アーカイブに在るのは変換後の JS なので、書いた物を取り戻せるのはこのエンドポイント（HTTP の method と path の組）だけです。登録済みの capture scripts には 404 を
 返します。
 
@@ -190,8 +190,8 @@ ts-compile を host の `127.0.0.1:28080` に出しています）、無けれ�
 ts-compile-service しか呼ばないので GET で、許可はクロールのほかのエンドポイントと同じです。サービスに届かなければ
 503 を返します。
 
-`POST /api/crawls/:id/inline/:name/fix`（本文は `{}`）は、その場の TS の型の誤りの直し方を Claude に訊き、
-**同じ検査に通った直ししか返しません**。capture-ledger はまず組み合わせを検査し直してから、行番号つきのその場の TS・
+`POST /api/crawls/:id/inline/:name/fix`（本文は `{}`）は、このクロール専用の script の型の誤りの直し方を Claude に訊き、
+**同じ検査に通った直ししか返しません**。capture-ledger はまず組み合わせを検査し直してから、行番号つきの「このクロール専用の script」・
 一緒に走る capture scripts（読むだけで、変えさせない）・誤り・受け皿の型（`host_types`）を Claude に渡し、
 行の範囲の置き換えと、誤りごとの 1 行の理由を返させます。一緒に走る物のうち[中身を隠す capture scripts](#中身をアーカイブに残さない) は、
 中身も誤りの文も渡さず、本数だけを言います。直す TS そのものは、隠す物でも渡します。置き換えを当て、`// @ts-nocheck`・`@ts-ignore`・
@@ -249,9 +249,9 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
 別の中身になります（capture-scheduler の e2e は毎回これをします）。ある版がクロールの走らせた物かを
 確かめるには、その `sha256` をクロールの物と比べます。
 
-### その場の TS
+### このクロール専用の script
 
-`scripts` の要素には、登録済みの capture script の名指しのほかに、その場で書いた TS を置けます。
+`scripts` の要素には、登録済みの capture script の名指しのほかに、このクロール専用の script（頼みの本文に書く TS）を置けます。
 
 ```json
 { "inline": { "name": "close-banner", "phase": "behavior", "source": "(() => {\n  …\n})();\n" } }
@@ -260,9 +260,9 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
 - **登録はされません。** capture-ledger はクロールの行の写しにだけ、`inline-<name>`・版 1・options 空で
   固定します。sha256 は capture-ledger が `source` から打ちます（`capture_scripts` の生成列と同じ値）。写しの形は登録済みの capture scripts と
   同じなので、flow も変換も BrowserHive も区別しません。
-- **`inline-` は、その場の TS に取ってあります。** 登録済みの capture script の id には使えません（CLI の `add` と
+- **`inline-` は、このクロール専用の script に取ってあります。** 登録済みの capture script の id には使えません（CLI の `add` と
   `import` が断り、DB の CHECK が最後に断ります）。アーカイブに残るのは id と JS だけなので、
-  id の頭で、登録済みの capture script かその場の物かが分かります。
+  id の頭で、登録済みの capture script か、そのクロール専用の物かが分かります。
 - **`name` は `^[a-z][a-z0-9-]*$` で、`inline-` と合わせて 64 字まで。** ts-compile-service の id と
   同じ綴りで、合わなければ `POST` が 400 で断ります。
 - **書けるのは、strict の TypeScript として型が通る capture script です。** 段の最初に ts-compile-service が
@@ -290,13 +290,13 @@ Capture scripts の source は、クロールを始められる人が HTTP で�
 | 頼み方                    | 書き方                                                                                                                               |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | 登録済みの capture script | 登録の時に決める: `pnpm run capture-scripts add <id> --file <file> --archive digest`。版の性質で、クロールを始める時には変えられない |
-| その場の TS               | `inline` に `"archive": "digest"` を足す                                                                                             |
+| このクロール専用の script | `inline` に `"archive": "digest"` を足す                                                                                             |
 
 `--archive` を省いた `add` と `import` は、最新版の物を受け継ぎます。隠していた capture script の中身を直しても、隠したままです。
 残す側に戻すには `--archive source` と書きます（版が足されます）。
 
 **隠す相手は、アーカイブを受け取った人までです。** capture-ledger の DB と API、Windmill の run の記録には、中身も名前も在ります。
-クロールを始められる人は、登録済みの版もその場の TS も今までどおり読めます。`GET /api/crawls/:id` は、
+クロールを始められる人は、登録済みの版も、このクロール専用の script も今までどおり読めます。`GET /api/crawls/:id` は、
 `scripts` の要素に `archive`（`source` か `digest`）と `alias`（別名。隠していなければ `null`）を返します。
 [ページと取り込みのログ](/capture-ledger/ja/archive-ledger/#ページと取り込みのログ)の行は別名のままなので、これで元の名前に引き直します。
 
@@ -398,7 +398,7 @@ workbench はそれで欄を作ります。
 書きかけの TS の宣言は `POST /api/capture-scripts/check`（`{ source, phase }` → `{ params, diagnostics }`）で読めます。行を立てず、
 値も受けません。`BH0001` は誤りに数えません（書いている最中の「まだ渡していない」は誤りではないので）。
 
-**シークレット**（`kind: "secret"`）は、`catalog.json` の `params` か、その場の TS に添える `params` で宣言します（変数は
+**シークレット**（`kind: "secret"`）は、`catalog.json` の `params` か、このクロール専用の script に添える `params` で宣言します（変数は
 ここには書けません）。本文に欄はありません。宣言が名前を Windmill の secret 変数
 `f/waggle_secrets/<名前>` に結び、そこへは人が前もって置きます（`wmill variable add <値> f/waggle_secrets/<名前> --secret`。
 置き場と手順は capture-scheduler の docs にあります）。クロールを始めるとき、capture-ledger は webhook と同じ URL と token で
@@ -451,7 +451,7 @@ BrowserHive WARC に残したい宣言は、そう書きます。
 | `400 unknown variables`（`names`）                                                | どの capture script も宣言していない名前を渡した（宣言を読めない capture script が在れば見ない）                          |
 | `400 secrets cannot be passed as variables`（`names`）                            | シークレットとして宣言された名前を変数で渡した —— アーカイブに値が残ってしまう                                            |
 | `400 conflicting params`（`names`）                                               | 同じ名前を、別々の capture script が別の種類か別の形で宣言している。シークレットの値を片方は残し（`archive`）、片方は隠す |
-| `400 invalid params`（`script`・`hint`・`hints`）                                 | その場の TS の `params` が宣言の決まり（`import` と同じ）に合わない。変数は書けない                                       |
+| `400 invalid params`（`script`・`hint`・`hints`）                                 | このクロール専用の script の `params` が宣言の決まり（`import` と同じ）に合わない。変数は書けない                         |
 | `503 ts-compile unreachable`                                                      | ts-compile-service に訊けない（400・409 の答えも含む。版のずれはログの本文で分かる）。何も始めない                        |
 | `400 unknown secrets`（`secrets: [{ name, path, declaredBy }]`・`hint`・`hints`） | `required` のシークレットが Windmill に無い。`required` でない物が無ければ渡さないだけ                                    |
 | `400 not a secret variable`（`secrets`）                                          | Windmill に在るが secret の印が無い                                                                                       |

@@ -174,7 +174,7 @@ describe("起点で選べるか", () => {
     expect(onSeed(["www.google.com"], [])).toBe(false);
   });
 
-  it("名指しで入れたサイト用の capture scripts のうち、起点に合わない物を対象サイトつきで返す（その場の TS は対象サイトを持たない）", () => {
+  it("名指しで入れたサイト用の capture scripts のうち、起点に合わない物を対象サイトつきで返す（このクロール専用の script は対象サイトを持たない）", () => {
     const script = {
       version: 1,
       phase: "behavior" as const,
@@ -435,7 +435,7 @@ describe("宣言の形（capture-scripts の check と同じ決まり）", () =>
     ).toContain("32 個まで");
   });
 
-  it("summary は catalog では空にできず、その場の TS では省ける", () => {
+  it("summary は catalog では空にできず、このクロール専用の script では省ける", () => {
     expect(
       refusedText(readParams([{ name: "q", kind: "variable" }], { summaryRequired: true })),
     ).toContain("summary が空");

@@ -67,7 +67,7 @@ export const HINT_KEYS = {
   "variables.tooLong": ["name", "max"],
   // 隠すシークレットと、値を置き換えられない形式 —— `crawl/values.ts` の formatsRefusal
   "formats.cannotHideSecrets": ["formats"],
-  // その場の TS の `params` に変数の宣言 —— `crawl/prepare.ts`
+  // このクロール専用の script の `params` に変数の宣言 —— `crawl/prepare.ts`
   "inlineParams.secretsOnly": [],
   // 直し方の案を断る理由 —— `scripts/fix.ts`
   "fix.noEdits": [],

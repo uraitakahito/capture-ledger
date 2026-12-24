@@ -263,7 +263,7 @@ describe("直し方を訊く輪", () => {
     expect(told).toContain("const press = (el) => el.click();");
   });
 
-  it("型の通る案なら 1 往復で返し、その場の TS だけを替えた組み合わせを検査に通す", async () => {
+  it("型の通る案なら 1 往復で返し、このクロール専用の script だけを替えた組み合わせを検査に通す", async () => {
     const { model } = fakeModel([reply(GOOD)]);
     const { asked, tsCompile } = fakeCompile([PASSES]);
     const result = await run(model, tsCompile);
@@ -271,7 +271,7 @@ describe("直し方を訊く輪", () => {
     expect(result.rounds).toBe(1);
     expect(asked).toHaveLength(1);
     const sent = asked[0]!;
-    // 並びは元のまま。登録済みの capture scripts は変えない。その場の TS は sha256 を打ち直す
+    // 並びは元のまま。登録済みの capture scripts は変えない。このクロール専用の script は sha256 を打ち直す
     expect(sent.map((s) => s.id)).toEqual(["inline-press", "autoscroll"]);
     expect(sent[1]).toEqual(CATALOG);
     expect(sent[0]!.source).toContain(FIXED_LINE);
