@@ -132,7 +132,7 @@ NAME=value     # 値を渡す
 | `pnpm run dev:status`                     | いま何が立っているか。**何も変えない。**                                                                                                                                    |
 | `pnpm run dev:down`                       | ホストで動かしたもの → 両 repo のコンテナ（OpenSearch も）。共有 store は落とさない。                                                                                       |
 | `pnpm run api`                            | ビルドしてから API を実行 (`tsc` → `node dist/api/server.js`)。                                                                                                             |
-| `pnpm run build`                          | `tsconfig.build.json` で `dist/` に JS/d.ts を出力。                                                                                                                        |
+| `pnpm run build`                          | `tsconfig.build.json` で `dist/` に JS/d.ts を出力。前の出力は先に消す（`dist/tools/` は残す）。                                                                            |
 | `pnpm run typecheck`                      | `tsc --noEmit`。テストと `*.config.ts` も含む。                                                                                                                             |
 | `pnpm run lint` / `lint:fix`              | ESLint flat config (typescript-eslint recommendedTypeChecked)。                                                                                                             |
 | `pnpm run format` / `format:check`        | Prettier。`.prettierignore` が `dist/` と `src/rpc/generated/` を除外。                                                                                                     |
