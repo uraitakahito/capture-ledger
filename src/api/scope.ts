@@ -17,7 +17,7 @@
  * 狭い scope で通る書き込みは下の一覧だけ。新しい書き込みの route は、一覧に足すまで AI の担当には届かない ——
  * 開く向きを、足す人が選ぶ (`test/scope.test.ts` が、src の書き込みの route を全部この一覧で分ける)。
  * **GET はみな通す** (組織の許可が絞る)。GET で書き込みや費用 (重い集計・Claude を呼ぶ物など) を起こす route を
- * 足すなら、この門を見直す。
+ * 足すなら、この門を見直す。費用を起こす GET は `START_HEAVY_READS` に書き、狭い scope では断る。
  */
 import type { Identity } from "../config/identity.js";
 
@@ -37,9 +37,19 @@ const START_WRITES: ReadonlySet<string> = new Set([
   "POST /api/archives/:id/url",
 ]);
 
+/**
+ * 狭い scope で断る読み。保管庫を長く読む・process の枠を握る物 (CAPTURE-33)。AI の担当は、同じ物を命令で作る
+ * (`replay-bundle:pack`)。
+ */
+const START_HEAVY_READS: ReadonlySet<string> = new Set([
+  // クロールの合本を 1 つの WACZ に包んで流す
+  "GET /api/crawls/:id/replay-bundle/wacz",
+]);
+
 /** 狭い scope (`crawl.start`) で、この route に届いてよいか。 */
 export const startScopeAllows = (method: string, url: string): boolean =>
-  method === "GET" || method === "HEAD" || START_WRITES.has(`${method} ${url}`);
+  ((method === "GET" || method === "HEAD") && !START_HEAVY_READS.has(`GET ${url}`)) ||
+  START_WRITES.has(`${method} ${url}`);
 
 /** 断る時の答え。RFC 6750 の `insufficient_scope` と同じ扱いで、足りない scope の名前を返す。 */
 export interface ScopeRefusal {

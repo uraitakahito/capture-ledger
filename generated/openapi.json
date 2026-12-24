@@ -3815,6 +3815,12 @@
         ],
         "type": "object"
       },
+      "GetReplayBundleWaczOutputPayload": {
+        "contentEncoding": "byte",
+        "contentMediaType": "application/wacz+zip",
+        "description": "合本を包んだ 1 つの WACZ。",
+        "type": "string"
+      },
       "GetScheduleResponseContent": {
         "properties": {
           "blockedBy": {
@@ -9772,6 +9778,128 @@
               }
             },
             "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "再生"
+        ]
+      }
+    },
+    "/api/crawls/{id}/replay-bundle/wacz": {
+      "get": {
+        "description": "クロールの合本の 1 版を、1 つの WACZ（元の WACZ をバイトのまま包んだ無圧縮の zip。datapackage の profile は multi-wacz-package）にして流します。外は署名しません。中の WACZ の署名はバイトのまま効き、合本の replay.json・pages.json・replay-digest.json も中に入ります。入る WACZ を全部見てよい人だけが使えます（1 本でも見てよくなければ 404）。",
+        "operationId": "GetReplayBundleWacz",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "合本の版。省けば capture-ledger が今指す版。",
+            "in": "query",
+            "name": "rev",
+            "schema": {
+              "description": "合本の版。省けば capture-ledger が今指す版。",
+              "minimum": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/wacz+zip": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetReplayBundleWaczOutputPayload"
+                }
+              }
+            },
+            "description": "GetReplayBundleWacz 200 response",
+            "headers": {
+              "Content-Disposition": {
+                "description": "落とす file の名（`crawl-<id>-r<版>.multi.wacz`）。",
+                "required": true,
+                "schema": {
+                  "description": "落とす file の名（`crawl-<id>-r<版>.multi.wacz`）。",
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponseContent"
+                }
+              }
+            },
+            "description": "TooLarge 413 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            },
+            "description": "Unavailable 503 response"
           }
         },
         "tags": [

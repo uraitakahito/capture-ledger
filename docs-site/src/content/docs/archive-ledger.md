@@ -1640,6 +1640,53 @@ crawl in one place — the exposure each WACZ already has, gathered together. Af
 `pnpm run store:wipe`, `replay_bundle_key` points at nothing.
 :::
 
+### Downloading a bundle as one WACZ
+
+```
+GET /api/crawls/:id/replay-bundle/wacz[?rev=<n>]
+```
+
+Packs one revision of a replay bundle into a single file to hand to someone (CAPTURE-33). It does not replace
+replaying the bundle (`replay.json`). Without `rev`, it packs the revision the crawl points at.
+
+- **Contents:** an uncompressed zip whose datapackage `profile` is `multi-wacz-package`. At the root are the WACZ
+  files of that revision's `resources`, **byte for byte**, then the bundle's `replay.json`, `pages.json` and (for a
+  signed revision) `replay-digest.json`, and last the outer `datapackage.json`. The outer `resources` list only the
+  WACZ files; the three bundle files are listed with `hash` and `bytes` under `capture-ledger:replayBundle`. The same
+  revision always gives the same bytes.
+- **The outer file is not signed.** The signatures inside the WACZ files still hold because their bytes are
+  unchanged, and the bundle's own signature travels inside as `replay-digest.json`. The file is named
+  `crawl-<id>-r<rev>.multi.wacz` and its title says that it wraps N original WACZ files and is not signed itself.
+  It carries no `browserhive:capture`, so it does not claim to be a BrowserHive WACZ.
+- **Who may download it:** someone who has `can_submit` and may `can_view` **every** WACZ in it. If even one is not
+  viewable the answer is 404, without saying what is missing. A revision with no WACZ is also 404. A WACZ that was just
+  admitted becomes viewable only once its OpenFGA tuples have been written (about 5 seconds), so a download may 404 in
+  that window. A narrow scope (the AI agent) gets 403 and runs the command below instead.
+- **Limits:** at most 1000 WACZ files in one file (413 above that: a viewer opens every inner WACZ up front, so
+  opening slows down with the count). At most 2 downloads run at once in capture-ledger, one per person; beyond that
+  the answer is 503 with `Retry-After`. If the receiver reads nothing for 60 seconds, the connection is cut and the
+  slot freed.
+- **If it is cut short:** the answer sends `Content-Length` first, and an error part-way (a WACZ in the store that does
+  not match the `hash` in `replay.json`, a wrong length, a store failure) breaks the connection, so the browser marks
+  the download as failed. Because the inner WACZ files are stored byte for byte, **a truncated file can still be opened
+  by other tools (Python's zipfile, for one) as one of the inner WACZ files.** Check a received file against its size
+  (the `Content-Length`, which the command also prints) and its sha256.
+
+```sh
+pnpm run replay-bundle:pack --crawl <id> [--rev <n>] --out <file>
+```
+
+Writes the same file straight from the capture-ledger database and the store (no access token, no authorization).
+It writes to `<file>.part`, renames it once the length matches, and prints the size and sha256.
+
+**Opening it:** use capture-player (the Mac app too). The capture window and device pixel ratio are reproduced per
+inner WACZ. Upstream ReplayWeb.page opens the pages, but its Validation cannot read the inner signatures and counts them
+as invalid.
+
+**Checking it:** unpacked, it is the layout `replay-bundle:verify --dir` reads (below). Check each inner WACZ's
+signature by taking it out and using `wacz-signer verify` with a hash of its `datapackage.json` you computed yourself
+(the same shape as steps 2, 6 and 7 of "Checking it as a third party" below).
+
 ### Signing a replay bundle
 
 The bundle of a finished crawl is signed (CAPTURE-61). capture-ledger sends the sha256 of the

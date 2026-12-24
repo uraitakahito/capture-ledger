@@ -57,3 +57,46 @@ operation CreateReplayBundle {
         NotFound
     ]
 }
+
+/// クロールの合本の 1 版を、1 つの WACZ（元の WACZ をバイトのまま包んだ無圧縮の zip。datapackage の profile は multi-wacz-package）にして流します。外は署名しません。中の WACZ の署名はバイトのまま効き、合本の replay.json・pages.json・replay-digest.json も中に入ります。入る WACZ を全部見てよい人だけが使えます（1 本でも見てよくなければ 404）。
+@tags(["再生"])
+@readonly
+@http(method: "GET", uri: "/api/crawls/{id}/replay-bundle/wacz", code: 200)
+operation GetReplayBundleWacz {
+    input := {
+        @required
+        @httpLabel
+        @pattern("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
+        id: String
+
+        /// 合本の版。省けば capture-ledger が今指す版。
+        @httpQuery("rev")
+        @range(min: 1)
+        rev: Long
+    }
+
+    output := {
+        @required
+        @httpPayload
+        wacz: PackedWacz
+
+        /// 落とす file の名（`crawl-<id>-r<版>.multi.wacz`）。
+        @required
+        @httpHeader("Content-Disposition")
+        contentDisposition: String
+    }
+
+    errors: [
+        Unauthorized
+        Forbidden
+        BadRequest
+        NotFound
+        TooLarge
+        UpstreamFailure
+        Unavailable
+    ]
+}
+
+/// 合本を包んだ 1 つの WACZ。
+@mediaType("application/wacz+zip")
+blob PackedWacz

@@ -24,6 +24,18 @@
  * flow の段の深さで、`replay.json` に記録するだけ。**版ではない** —— 版は作るたびに capture-ledger が払い出す (作り直しで同じ
  * 深さを 2 度書くため)。どの WACZ を入れるかも呼ぶ側に言わせない —— capture-ledger の `archives.crawl_id` が知っている
  * (索引のエンドポイントと同じ線引き)。
+ *
+ * ## 1 つの WACZ に包んで落とす (CAPTURE-33)
+ *
+ * `GET /api/crawls/:id/replay-bundle/wacz` は、合本 1 版を 1 つの WACZ (`multi-wacz-package`) に包んで流す
+ * (`replay-bundle/package.ts`)。人に渡す file で、今の再生は置き換えない。
+ *
+ * - **見てよい人:** `can_submit` に加えて、入る WACZ を**全部** `can_view` で訊く (`mayViewAllArchives`)。1 本でも
+ *   見てよくなければ 404 で、何が足りないか・鍵・数を言わない。
+ * - **枠:** 撮る仕事と同じ process なので、同時に流すのは全体で `downloadSlots` 本・1 人 1 本 (超えたら 503)。受け手が
+ *   読まずに止まれば (`stallMs`)、長く掛かれば (`maxStreamMs`)、接続を切って枠を空ける。
+ * - **切れた file を完成に見せない:** `Content-Length` を先に出し、途中の誤り (WACZ の hash・長さの違い・保管庫の失敗)
+ *   では答えを閉じずに接続を壊す。受け手の download は失敗になる。
  */
 import type { FastifyInstance } from "fastify";
 import type { Kysely } from "kysely";
@@ -35,6 +47,9 @@ import { maySubmit, unauthorized } from "./authorization.js";
 import type { UninspectedArchive } from "../replay-bundle/inspect.js";
 import type { ReplayBundleSigner } from "../replay-bundle/sign.js";
 import { writeReplayBundle } from "../replay-bundle/write.js";
+import { planBundlePackage, streamBundlePackage } from "../replay-bundle/package.js";
+import { mayViewAllArchives } from "./archive-visibility.js";
+import type { DownloadSlots } from "./download-slots.js";
 import { UUID } from "./uuid.js";
 
 export interface ReplayBundleRouteDeps {
@@ -49,7 +64,20 @@ export interface ReplayBundleRouteDeps {
   now?: () => Date;
   /** 署名のクライアント (`replay-bundle/sign.ts`)。無ければ署名しない (設定の無い配備)。 */
   signer?: ReplayBundleSigner;
+  /** 1 つの WACZ に包んで流す枠 (`download-slots.ts`)。 */
+  downloadSlots: DownloadSlots;
+  /** 1 つにして落とせる WACZ の本数の上限 (既定は `replay-bundle/package.ts` の `DEFAULT_MAX_MEMBERS`)。 */
+  maxMembers?: number;
+  /** 受け手が読まずに止まってから切るまで (ms)。 */
+  stallMs?: number;
+  /** 1 本の流しの長さの上限 (ms)。 */
+  maxStreamMs?: number;
 }
+
+/** 受け手が読まずに止まってから切るまで (既定)。 */
+export const DEFAULT_STALL_MS = 60_000;
+/** 1 本の流しの長さの上限 (既定)。千本・数 GB でも、ふつうの受け手なら数分で済む。 */
+export const DEFAULT_MAX_STREAM_MS = 60 * 60_000;
 
 export const registerReplayBundleRoutes = (
   app: FastifyInstance,
@@ -97,4 +125,130 @@ export const registerReplayBundleRoutes = (
       return reply.code(200).send(result);
     },
   );
+
+  /**
+   * 合本 1 版を 1 つの WACZ に包んで流す (CAPTURE-33)。`rev` を省けば capture-ledger が今指す版。
+   */
+  app.get<{ Params: { id: string }; Querystring: { rev?: number } }>(
+    "/api/crawls/:id/replay-bundle/wacz",
+    {
+      schema: {
+        params: {
+          type: "object",
+          properties: { id: { type: "string", pattern: UUID } },
+          required: ["id"],
+        },
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          properties: { rev: { type: "integer", minimum: 1 } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = await resolveIdentity(request);
+      if (!identity) return unauthorized(reply);
+      if (!(await maySubmit(fga, identity))) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      const release = deps.downloadSlots.acquire(identity.subject);
+      if (release === undefined) {
+        return reply.code(503).header("retry-after", "30").send({
+          error: "busy",
+          message: "another download of a crawl as one WACZ is still running",
+          hint: "wait for it to finish, then try again",
+        });
+      }
+      let handedOver = false;
+      try {
+        const planned = await planBundlePackage(
+          { db, s3, bucket },
+          request.params.id,
+          request.query.rev,
+          deps.maxMembers === undefined ? {} : { maxMembers: deps.maxMembers },
+        );
+        if (planned.kind === "not-found") return await reply.code(404).send({ error: "not found" });
+        if (planned.kind === "too-many") {
+          return await reply.code(413).send({
+            error: "too many WACZ",
+            message: `the bundle holds ${String(planned.members)} WACZ; one file holds at most ${String(planned.limit)}`,
+            hint: "a viewer opens every WACZ of the file up front, so a larger file is too slow to open",
+          });
+        }
+        if (planned.kind === "mismatch") {
+          request.log.warn(
+            { crawlId: request.params.id, detail: planned.detail },
+            "replay bundle cannot be packed",
+          );
+          return await reply.code(502).send({
+            error: "store and ledger disagree",
+            message: "the store does not hold the WACZ the bundle names",
+            hint: "rebuild the bundle (pnpm run replay-bundle:rebuild) and try again",
+          });
+        }
+        const bundle = planned.bundle;
+        // 中身を渡す前に、入る WACZ を全部見てよいか。1 本でも見てよくなければ、無いのと同じに断る
+        if (!(await mayViewAllArchives(fga, identity, bundle.archiveIds))) {
+          return await reply.code(404).send({ error: "not found" });
+        }
+
+        reply.hijack();
+        handedOver = true;
+        const raw = reply.raw;
+        raw.writeHead(200, {
+          "content-type": "application/wacz+zip",
+          "content-length": String(bundle.total),
+          "content-disposition": `attachment; filename="${bundle.filename}"`,
+          "cache-control": "no-store",
+        });
+        const stallMs = deps.stallMs ?? DEFAULT_STALL_MS;
+        const deadline = Date.now() + (deps.maxStreamMs ?? DEFAULT_MAX_STREAM_MS);
+        void (async () => {
+          try {
+            for await (const chunk of streamBundlePackage({ db, s3, bucket }, bundle)) {
+              if (raw.destroyed) throw new Error("the receiver went away");
+              if (Date.now() > deadline) throw new Error("the download took longer than allowed");
+              if (!raw.write(chunk)) await drained(raw, stallMs);
+            }
+            raw.end();
+          } catch (cause) {
+            request.log.warn(
+              { crawlId: bundle.crawlId, rev: bundle.rev, err: (cause as Error).message },
+              "download of a crawl as one WACZ was cut",
+            );
+            // 答えを閉じずに壊す: 受け手は Content-Length より短い物を、完成した file にしない
+            raw.destroy();
+          } finally {
+            release();
+          }
+        })();
+        return reply;
+      } finally {
+        if (!handedOver) release();
+      }
+    },
+  );
 };
+
+/** 書き手の溜まりが捌けるのを待つ。`stallMs` 捌けなければ・接続が切れれば投げる。 */
+const drained = (
+  raw: NodeJS.WritableStream & { destroyed: boolean },
+  stallMs: number,
+): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const done = (error?: Error): void => {
+      clearTimeout(timer);
+      raw.removeListener("drain", onDrain);
+      raw.removeListener("close", onClose);
+      if (error) reject(error);
+      else resolve();
+    };
+    const onDrain = (): void => done();
+    const onClose = (): void => done(new Error("the receiver went away"));
+    const timer = setTimeout(
+      () => done(new Error(`the receiver read nothing for ${String(stallMs)} ms`)),
+      stallMs,
+    );
+    raw.once("drain", onDrain);
+    raw.once("close", onClose);
+  });

@@ -103,8 +103,10 @@ describe("狭い scope で届く route の一覧", () => {
     .filter((route) => route.split(" ")[1]!.startsWith("/api/") && !route.includes("/api/sink/"))
     .sort();
 
-  /** 狭い scope で届く書き込み。読む route (GET) はみな届く。 */
+  /** 狭い scope で届く書き込み。読む route (GET) は、下の重い読みのほかはみな届く。 */
   const START_WRITES = ["POST /api/archives/:id/url", "POST /api/crawls"];
+  /** 狭い scope では断る読み (保管庫を長く読む。CAPTURE-33)。 */
+  const REFUSED_READS = ["GET /api/crawls/:id/replay-bundle/wacz"];
   /** 狭い scope では断る書き込み。 */
   const REFUSED_WRITES = [
     "POST /api/archives/:id/changes/summary",
@@ -136,10 +138,15 @@ describe("狭い scope で届く route の一覧", () => {
     expect(writes).toEqual([...START_WRITES, ...REFUSED_WRITES].sort());
   });
 
+  it("断る読みは、src に在る route を言う (名を替えたら赤)", () => {
+    for (const route of REFUSED_READS) expect(routes).toContain(route);
+  });
+
   it("一覧と門が同じことを言う", () => {
     for (const route of routes) {
       const [method, url] = route.split(" ") as [string, string];
-      const allowed = method === "GET" || START_WRITES.includes(route);
+      const allowed =
+        (method === "GET" && !REFUSED_READS.includes(route)) || START_WRITES.includes(route);
       expect(startScopeAllows(method, url), route).toBe(allowed);
     }
   });

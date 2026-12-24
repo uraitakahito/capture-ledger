@@ -1490,6 +1490,48 @@ bucket は replayweb-player の `/wacz/` を通して匿名で読めるので、
 `pnpm run store:wipe` の後は、`replay_bundle_key` は何も無い所を指します。
 :::
 
+### 1 つの WACZ に包んで落とす
+
+```
+GET /api/crawls/:id/replay-bundle/wacz[?rev=<n>]
+```
+
+合本の 1 版を、人に渡す 1 つの file にします（CAPTURE-33）。今の再生（`replay.json` を開く）は置き換えません。
+`rev` を省けば、クロールが指す版です。
+
+- **中身:** 無圧縮の zip で、datapackage の `profile` は `multi-wacz-package` です。根に、その版の `resources` の
+  WACZ を**バイトのまま**並べ、合本の `replay.json`・`pages.json`・（署名した版は）`replay-digest.json` を足し、
+  最後に外の `datapackage.json` を置きます。外の `resources` は WACZ だけで、合本の 3 つは
+  `capture-ledger:replayBundle` に `hash` と `bytes` つきで載ります。同じ版からは、いつも同じバイト列です。
+- **外は署名しません。** 中の WACZ の署名はバイトのまま効き、合本の署名は `replay-digest.json` で中を運ばれます。
+  file の名は `crawl-<id>-r<版>.multi.wacz` で、題は「…を包んだ物（元の WACZ N 本・外は署名なし）」です。
+  `browserhive:capture` は書かないので、BrowserHive WACZ を名乗りません。
+- **使える人:** `can_submit` に加えて、入る WACZ を**全部** `can_view` で見てよい人です。1 本でも見てよくなければ
+  404 で、何が足りないかは言いません。WACZ の無い版も 404 です。受けた直後の WACZ は、OpenFGA の tuple が
+  流れるまで（5 秒ほど）見てよい物に入らないので、その間は 404 になりえます。狭い scope（AI の担当）は 403 で、
+  代わりに命令（下）を打ちます。
+- **限り:** 1 つにできるのは WACZ 1000 本までです（超えれば 413。ビューアは開く時に中の WACZ をみな開くので、
+  本数に比例して重くなります）。同時に流すのは capture-ledger 全体で 2 本・1 人 1 本までで、超えれば 503 と
+  `Retry-After` です。受け手が 60 秒読まなければ、接続を切って枠を空けます。
+- **途中で切れた時:** 答えは `Content-Length` を先に出し、途中の誤り（保管庫の WACZ が `replay.json` の `hash` と
+  違う・長さが違う・保管庫の失敗）では接続を壊します。ブラウザの download は失敗になります。中の WACZ はバイトのまま
+  入っているので、**途中で切れた file は、ほかの道具（Python の zipfile など）に中の 1 本として開かれえます。**
+  受け取った file は、大きさ（`Content-Length` と同じ値・命令が出す値）と sha256 で照らします。
+
+```sh
+pnpm run replay-bundle:pack --crawl <id> [--rev <n>] --out <file>
+```
+
+エンドポイントと同じ物を、capture-ledger の DB と保管庫に直に当てて file に書きます（アクセストークンは使わず、
+認可も通りません）。`<file>.part` に書き、長さが合ってから名を替え、大きさと sha256 を出します。
+
+**開く:** capture-player（Mac のアプリも）で開きます。撮った時の窓や倍率は、中の WACZ ごとに再現されます。
+上流の ReplayWeb.page でもページは開けますが、Validation は中の署名を読めずに invalid と数えます。
+
+**確かめる:** 展開すると、合本の確かめの並び（下の `replay-bundle:verify --dir`）になります。中の WACZ の署名は、
+1 本ずつ取り出して `wacz-signer verify` と、自分で計った `datapackage.json` の hash で確かめます（手順は下の
+「第三者の手順」の 2・6・7 と同じ形）。
+
 ### 合本の署名
 
 終わったクロールの合本には、署名を付けます（CAPTURE-61）。capture-ledger は `replay.json` のバイト列の sha256 を
