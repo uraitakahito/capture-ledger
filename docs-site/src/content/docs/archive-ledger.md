@@ -1686,8 +1686,9 @@ inner WACZ. Upstream ReplayWeb.page opens the pages, but its Validation cannot r
 as invalid.
 
 **Checking it:** unpacked, it is the layout `replay-bundle:verify --dir` reads (below). Check each inner WACZ's
-signature by taking it out and using `wacz-signer verify` with a hash of its `datapackage.json` you computed yourself
-(the same shape as steps 2, 6 and 7 of "Checking it as a third party" below).
+signature by taking it out and using `wacz-signer verify --data datapackage.json` (v0.10.0 and later; it compares the
+hash you compute with the signed one) — the same shape as step 6 of "Checking it as a third party" below (steps 2, 6
+and 7 with an earlier version).
 
 ### Signing a replay bundle
 
@@ -1858,13 +1859,18 @@ jq -r '.resources[] | "\(.hash) \(.path)"' replay.json | while read -r hash src;
 done
 ```
 
-**6. Signature, chain and domain** (the signing root is your choice)
+**6. Signature, chain, domain, timestamp, and the binding to replay.json** (the roots are your choice; wacz-signer v0.10.0 and later)
 
 ```sh
-wacz-signer verify --file replay-digest.json --root insecure-dev-ca.crt
+wacz-signer verify --file replay-digest.json --data replay.json --root insecure-dev-ca.crt --tsa-root insecure-dev-tsa-ca.crt
 ```
 
-**7. The timestamp, against a TSA root of your choice**
+It says `valid`, with exit code 0, only when all five stages (`signature`, `chain`, `domain`,
+`timestamp`, `binding`) are `ok`. `binding` compares the sha256 of the `replay.json` given as
+`--data` with the digest's `hash` and with `signedData.hash` (the question step 2 asks). A stage
+given no root or no data is `skipped`, and the verdict is `not valid` (exit code 1).
+
+**7. The timestamp, with openssl instead of wacz-signer** (the question of step 6's `timestamp`, asked by another tool)
 
 ```sh
 jq -r .signedData.timeSignature replay-digest.json | base64 -d > token.tsr
@@ -1872,11 +1878,11 @@ jq -j .signedData.signature replay-digest.json > signature.b64
 openssl ts -verify -data signature.b64 -in token.tsr -CAfile insecure-dev-tsa-ca.crt
 ```
 
-**Step 6 alone is not enough.** `wacz-signer verify` checks the signature against the
-`signedData.hash` field, so it never asks whether that field is the hash of `replay.json` (step 2
-does). It treats the last certificate inside the timestamp as the TSA's root, so a timestamp from
-a self-made TSA passes (step 7 does not). A stage it was given no root for is `skipped`, and it
-still says `valid`. To run step 7 after the TSA certificate has expired, pass the timestamp's own
+**With wacz-signer before v0.10.0, step 6 alone is not enough.** Those versions check the
+signature against the `signedData.hash` field only, never asking whether that field is the hash of
+`replay.json` (step 2 does); treat the last certificate inside the timestamp as the TSA's root, so a
+timestamp from a self-made TSA passes (step 7 does not); and say `valid` with a stage left
+`skipped` for want of a root. To run step 7 after the TSA certificate has expired, pass the timestamp's own
 time (`Time stamp` in `openssl ts -reply -in token.tsr -text`, as epoch seconds) to `-attime`.
 LibreSSL (macOS's `/usr/bin/openssl`) has no `-attime`; use OpenSSL.
 

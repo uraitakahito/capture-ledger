@@ -323,8 +323,9 @@ services:
         "--certificate-chain-path=/id/insecure-dev-tsa-chain.pem",
         # 既定は false で、そうするとトークンに leaf しか入らず、どの timestampCert も
         # root を欠く。**この環境では何も失敗しない** —— BrowserHive は設定された anchor と
-        # 突き合わせるので `ok` と答え続ける。壊れるのは「アーカイブ単体で読む」ほうで、
-        # それをやるのが `wacz-signer verify`。
+        # 突き合わせるので `ok` と答え続ける。壊れるのは「アーカイブ単体で読む」ほう ——
+        # timestamp の中の最後の証明書を根にする読み手で、v0.10.0 より前の `wacz-signer verify` がそうだった
+        # (v0.10.0 からは根を `--tsa-root` で渡すので、token に要るのは leaf と中間)。
         "--include-chain-in-response=true",
         # このネットワークから公開 NTP への経路が無い。致命的ではないが、周期ごとに
         # ログを出し続ける。

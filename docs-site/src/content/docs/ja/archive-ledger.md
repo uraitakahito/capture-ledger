@@ -1531,8 +1531,8 @@ pnpm run replay-bundle:pack --crawl <id> [--rev <n>] --out <file>
 上流の ReplayWeb.page でもページは開けますが、Validation は中の署名を読めずに invalid と数えます。
 
 **確かめる:** 展開すると、合本の確かめの並び（下の `replay-bundle:verify --dir`）になります。中の WACZ の署名は、
-1 本ずつ取り出して `wacz-signer verify` と、自分で計った `datapackage.json` の hash で確かめます（手順は下の
-「第三者の手順」の 2・6・7 と同じ形）。
+1 本ずつ取り出して `wacz-signer verify --data datapackage.json`（v0.10.0 から。自分で計った hash と照らす）で
+確かめます（手順は下の「第三者の手順」の 6 と同じ形。前の版なら 2・6・7）。
 
 ### 合本の署名
 
@@ -1685,13 +1685,17 @@ jq -r '.resources[] | "\(.hash) \(.path)"' replay.json | while read -r hash src;
 done
 ```
 
-**6. 署名・鎖・domain**（署名の根は自分で選ぶ）
+**6. 署名・鎖・domain・時刻印・replay.json との結び付き**（根は自分で選ぶ。wacz-signer v0.10.0 から）
 
 ```sh
-wacz-signer verify --file replay-digest.json --root insecure-dev-ca.crt
+wacz-signer verify --file replay-digest.json --data replay.json --root insecure-dev-ca.crt --tsa-root insecure-dev-tsa-ca.crt
 ```
 
-**7. 時刻印を、自分で選んだ TSA の根で**
+5 段（`signature`・`chain`・`domain`・`timestamp`・`binding`）がみな `ok` のときだけ `valid` で、終了コードは 0 です。
+`binding` は、`--data` の `replay.json` の sha256 と digest の `hash` と `signedData.hash` を照らします（2 と同じ問い）。
+根かデータを渡さなかった段は `skipped` で、判定は `not valid`（終了コード 1）になります。
+
+**7. 時刻印を、wacz-signer に頼らず openssl で**（6 の `timestamp` と同じ問いを、別の道具で）
 
 ```sh
 jq -r .signedData.timeSignature replay-digest.json | base64 -d > token.tsr
@@ -1699,9 +1703,9 @@ jq -j .signedData.signature replay-digest.json > signature.b64
 openssl ts -verify -data signature.b64 -in token.tsr -CAfile insecure-dev-tsa-ca.crt
 ```
 
-**6 だけでは足りません。** `wacz-signer verify` は署名を `signedData.hash` の欄に対して検めるので、その欄が
-`replay.json` の hash かは見ません（2 が要ります）。時刻印は時刻印の中の最後の証明書を根として扱うので、自作の
-TSA の時刻印も通ります（7 が要ります）。根を渡さなかった段は `skipped` で、それでも `valid` と言います。
+**v0.10.0 より前の wacz-signer では、6 だけでは足りません。** 前の版は、署名を `signedData.hash` の欄に対して検める
+だけで、その欄が `replay.json` の hash かは見ず（2 が要ります）、時刻印は時刻印の中の最後の証明書を根として扱うので
+自作の TSA の時刻印も通し（7 が要ります）、根を渡さなかった段を `skipped` にしたまま `valid` と言いました。
 TSA の証明書が切れた後に 7 を打つなら、時刻印の時刻（`openssl ts -reply -in token.tsr -text` の `Time stamp`）を
 epoch の秒にして `-attime` に渡します。`-attime` は LibreSSL（macOS の `/usr/bin/openssl`）に無いので、OpenSSL で
 打ちます。
