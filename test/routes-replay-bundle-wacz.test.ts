@@ -34,7 +34,7 @@ interface Fixture {
 
 const fixture = (count: number, opts: { size?: number } = {}): Fixture => {
   const members = Array.from({ length: count }, (_, i) => {
-    const id = `00000000-0000-4000-8000-00000000000${String(i)}`;
+    const id = `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
     const name = `${id}_${CRAWL}.browserhive.wacz`;
     const bytes =
       opts.size === undefined
@@ -363,6 +363,13 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
       ).status,
     ).toBe(404);
     expect((await receive(url(await build(fixture(1)), "?rev=9"))).status).toBe(404);
+  });
+
+  it("既定の上限は 300 本 (300 本は落とせ、301 本の版は 413)", async () => {
+    expect((await receive(url(await build(fixture(300))))).status).toBe(200);
+    const res = await receive(url(await build(fixture(301))));
+    expect(res.status).toBe(413);
+    expect(JSON.parse(res.body.toString("utf8"))).toMatchObject({ error: "too many WACZ" });
   });
 
   it("本数が上限を超える版は 413", async () => {

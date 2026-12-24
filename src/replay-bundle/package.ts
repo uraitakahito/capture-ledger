@@ -44,8 +44,12 @@ import {
 } from "./format.js";
 import { planStoredZip, writeStoredZip, type StoredZipPlan } from "./stored-zip.js";
 
-/** 1 つにして落とせる WACZ の本数の、既定の上限。 */
-export const DEFAULT_MAX_MEMBERS = 1000;
+/**
+ * 1 つにして落とせる WACZ の本数の、既定の上限 (CAPTURE-33 の Product Manager の決め)。ビューアは開く時に中の WACZ を
+ * みな開いて索引を読むので、待ちは「本数 × 1 本の索引の重さ」に比例する。索引 300 行の作り物で、300 本の束は 1 つの
+ * ページまで約 20 秒だった (計画 plan-2 と確認 confirm-2 の測り)。クロールの既定のページ数 (30) の 10 倍まで入る。
+ */
+export const DEFAULT_MAX_MEMBERS = 300;
 
 /** HEAD を並べる数。 */
 const HEAD_CONCURRENCY = 8;

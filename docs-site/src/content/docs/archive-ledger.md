@@ -1662,8 +1662,11 @@ replaying the bundle (`replay.json`). Without `rev`, it packs the revision the c
   viewable the answer is 404, without saying what is missing. A revision with no WACZ is also 404. A WACZ that was just
   admitted becomes viewable only once its OpenFGA tuples have been written (about 5 seconds), so a download may 404 in
   that window. A narrow scope (the AI agent) gets 403 and runs the command below instead.
-- **Limits:** at most 1000 WACZ files in one file (413 above that: a viewer opens every inner WACZ up front, so
-  opening slows down with the count). At most 2 downloads run at once in capture-ledger, one per person; beyond that
+- **Limits:** at most 300 WACZ files in one file (413 above that). When the downloaded file is opened, the viewer
+  opens every inner WACZ and reads its index up front, so the wait grows with the count and with how heavy the indexes
+  are. With made-up WACZ files of 300 index lines each, 100 of them took about 7 seconds to show the first page and 300
+  about 20 seconds. **A crawl with many heavy indexes (pages that loaded many resources) takes longer.** Replaying the
+  crawl (`replay.json`) is unchanged whatever the count; the limit is only for packing it into one file. At most 2 downloads run at once in capture-ledger, one per person; beyond that
   the answer is 503 with `Retry-After`. The connection is cut and the slot freed if the receiver reads nothing for 60
   seconds, if the store sends nothing for 60 seconds, or if the download takes longer than its size allows (10 minutes
   plus the time to send the file at 1 MiB per second). HEAD answers with the headers (the size) only.
