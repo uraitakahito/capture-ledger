@@ -60,7 +60,7 @@ export interface HistoryRow {
 export interface HistoryPage {
   /** 新しい順に `HISTORY_PAGE_SIZE` 行まで。 */
   rows: HistoryRow[];
-  /** 続きを引く `before` の値 (最後の行の撮った時刻)。続きが無ければ null。見てよい行の数には依らない。 */
+  /** 続きを引く `before` の値 (最後の行の撮った時刻)。続きが無ければ null。閲覧権限のある行の数には依らない。 */
   next: Date | null;
 }
 

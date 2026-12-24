@@ -63,7 +63,7 @@ const build = async (opts: {
   results?: readonly (readonly object[])[];
   /** クロールを頼めるか (`can_submit`)。省けば頼める */
   submit?: boolean;
-  /** その WACZ を見てよいか (`can_view`)。省けば見てよい */
+  /** その WACZ の閲覧権限があるか (`can_view`)。省けばある */
   view?: boolean;
   /** 呼び出し元の組織。省けば acme (取り込みを出した組織と同じ) */
   organizations?: string[];
@@ -604,7 +604,7 @@ describe("取り込み 1 回の経緯を読む", () => {
     expect(body.reason).toBeNull();
   });
 
-  it("見てよくない WACZ は、id だけを返し、鍵は返さない", async () => {
+  it("閲覧権限のない WACZ は、id だけを返し、鍵は返さない", async () => {
     const { res, asked } = await get(url, {
       results: [[row()]],
       view: false,

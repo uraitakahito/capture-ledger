@@ -153,7 +153,7 @@ export interface BuildOptions {
   signedIn?: boolean;
   /** クロールを頼めるか (`can_submit`)。 */
   submit?: boolean;
-  /** 見てよい取り込みの id。省けば全部。 */
+  /** 閲覧権限のある取り込みの id。省けば全部。 */
   viewable?: string[];
   /** 保管庫が答えない取り込みの id。 */
   storeDown?: string[];

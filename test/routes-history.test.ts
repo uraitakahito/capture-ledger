@@ -103,7 +103,7 @@ describe("同じ URL の取り込みの一覧", () => {
     expect(batchAsked).toEqual([]);
   });
 
-  it("見てよくない取り込みの行は出ず、そのページの行も読まない", async () => {
+  it("閲覧権限のない取り込みの行は出ず、そのページの行も読まない", async () => {
     const { res, queries, batchAsked } = await call(
       { archives: many(3), viewable: [id(1), id(3)] },
       { url: historyUrl(URL_A) },
@@ -115,7 +115,7 @@ describe("同じ URL の取り込みの一覧", () => {
     expect(pages?.parameters).toEqual([id(1), id(3)]);
   });
 
-  it("続きが在れば next は 50 行目の撮った時刻で、51 行目は返さず、見てよいかも訊かない", async () => {
+  it("続きが在れば next は 50 行目の撮った時刻で、51 行目は返さず、閲覧権限も訊かない", async () => {
     const { res, batchAsked } = await call(
       { archives: many(HISTORY_PAGE_SIZE + 1) },
       { url: historyUrl(URL_A) },
@@ -134,7 +134,7 @@ describe("同じ URL の取り込みの一覧", () => {
     expect(body.next).toBeNull();
   });
 
-  it("見てよい行が 0 でも、続きが在れば next は時刻（返った行数からは決めない）", async () => {
+  it("閲覧権限のある行が 0 でも、続きが在れば next は時刻（返った行数からは決めない）", async () => {
     const { res, queries } = await call(
       { archives: many(HISTORY_PAGE_SIZE + 1), viewable: [] },
       { url: historyUrl(URL_A) },
@@ -144,7 +144,7 @@ describe("同じ URL の取り込みの一覧", () => {
       archives: [],
       next: at(HISTORY_PAGE_SIZE - 1).toISOString(),
     });
-    // 見てよい行が無ければ、ページの行は読まない (空の in を組まない)
+    // 閲覧権限のある行が無ければ、ページの行は読まない (空の in を組まない)
     expect(queries.filter((q) => q.sql.includes('from "archive_pages"'))).toEqual([]);
   });
 

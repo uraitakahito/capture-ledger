@@ -34,7 +34,7 @@ const lowercase = (values: unknown, fields: readonly string[]): void => {
  *
  * Postgres は uuid を大文字でも読み、小文字で返す。ところが値はそのまま、OpenFGA の object の名
  * （`archive:<id>`。名は大文字小文字を分ける）や保管庫の鍵（`org/<org>/crawls/<id>/…`）にもなる。
- * 大文字で呼ぶと、見てよいアーカイブを 404 で断り、合本を別の鍵に書いていた。route ごとに
+ * 大文字で呼ぶと、閲覧権限のあるアーカイブを 404 で断り、合本を別の鍵に書いていた。route ごとに
  * そろえると足し忘れるので、route より先に 1 度だけ掛ける。
  *
  * 一段目でない欄（段の報告の `results[].taskId`）はそろえない。Postgres と、同じ要求の中の照らし合わせにしか

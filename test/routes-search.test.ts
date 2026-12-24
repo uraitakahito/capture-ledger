@@ -7,7 +7,7 @@ import { registerSearchRoutes, type SearchRouteDeps } from "../src/api/search.js
  *
  * 索引は誰に見せてよいかを知らない (知るべきでもない) ので、絞りは OpenFGA を
  * 訊く 1 か所にしかない。そこが抜けても**索引は正しく答え続ける**ため、
- * 見てはいけないアーカイブが黙って結果に出る。赤くならない失敗なので、ここで押さえる。
+ * 閲覧権限のないアーカイブが黙って結果に出る。赤くならない失敗なので、ここで押さえる。
  *
  * fga が「誰を拒むか」はここでは見ていない —— それは `fga/model.fga.yaml` の
  * assertion の仕事。ここで見るのは、**拒まれたものが結果から消えること**。
@@ -15,7 +15,7 @@ import { registerSearchRoutes, type SearchRouteDeps } from "../src/api/search.js
 
 const SUBJECT = { "x-capture-ledger-subject": "alice", "x-capture-ledger-organizations": "acme" };
 
-/** 索引が返す 2 件。片方だけ見てよい、という状況を作る。 */
+/** 索引が返す 2 件。片方だけ閲覧権限がある、という状況を作る。 */
 const MINE = "11111111-1111-1111-1111-111111111111";
 const NOT_MINE = "22222222-2222-2222-2222-222222222222";
 
@@ -72,7 +72,7 @@ describe("検索の認可", () => {
     delete process.env["CAPTURE_LEDGER_DEV_IDENTITY"];
   });
 
-  it("見てよいものだけを返す", async () => {
+  it("閲覧権限のあるものだけを返す", async () => {
     // **これが肝。** 索引は 2 件返し、fga は 1 件しか許さない。絞りが抜けると
     // 2 件返り、しかも索引側は何も間違えていないので、どこも赤くならない。
     const app = await build({
@@ -98,8 +98,8 @@ describe("検索の認可", () => {
     await app.close();
   });
 
-  it("total は見せてよい当たりの数で、認可で落ちた分を数えない（生の件数を漏らさない）", async () => {
-    // 以前は索引が数えた生の件数 ({ value: 2 }) を返していた。生の件数は、見てはいけない
+  it("total は閲覧権限のある当たりの数で、認可で落ちた分を数えない（生の件数を漏らさない）", async () => {
+    // 以前は索引が数えた生の件数 ({ value: 2 }) を返していた。生の件数は、閲覧権限のない
     // アーカイブの当たりの数を教えてしまう (CAPTURE-53)。
     const app = await build({
       search: fakeSearch([hit(MINE, "mine"), hit(NOT_MINE, "secret")]) as never,

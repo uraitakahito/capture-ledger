@@ -47,7 +47,7 @@ const SCREENSHOT_STAGES = ["after-load", CAPTURE_SCRIPTS_STAGE];
 const SCREENSHOT_MEMBER_MAX_BYTES = PICTURE_MAX_BYTES + 64 * 1024;
 
 /**
- * 絵をブラウザに覚えさせる長さ。署名付き URL の寿命 (`api/presign.ts`) と同じ —— 見る許可を外した後も、
+ * 絵をブラウザに覚えさせる長さ。署名付き URL の寿命 (`api/presign.ts`) と同じ —— 閲覧権限を外した後も、
  * この秒数だけはブラウザに残る。WACZ は書き換わらないので、同じ URL の絵は変わらない (`immutable`)。
  */
 const SCREENSHOT_CACHE_SECONDS = DEFAULT_EXPIRES_IN_SECONDS;
@@ -83,7 +83,7 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
    * 拒否は 403 ではなく 404 で答える。403 は「この id は実在するアーカイブを
    * 指している」ことを確認してしまい、それはまさに列挙を試みる側が欲しい情報 ——
    * OWASP API1:2023 (Broken Object Level Authorization) が警告している漏れ。
-   * 「見てはいけない」と「存在しない」は区別が付いてはならない。
+   * 「閲覧権限がない」と「存在しない」は区別が付いてはならない。
    */
   app.post<{ Params: { id: string } }>(
     "/api/archives/:id/url",
@@ -131,7 +131,7 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
   );
 
   /**
-   * この呼び出し元が見てよいアーカイブを、新しい順に並べる。
+   * この呼び出し元に閲覧権限のあるアーカイブを、新しい順に並べる。
    *
    * SQL でページを切ってから、そのページについて訊く。`ListObjects` なら同じ問いに
    * 1 回で答えられるが、上限があり (既定で 1,000 件)、蓄積が増えるほど高くつく。
@@ -173,8 +173,8 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
 
   /**
    * アーカイブ 1 本の欄 (一覧の 1 行と同じ形を `archive` に。CAPTURE-25)。一覧に無い古いアーカイブを、検証や中身の画面で URL から
-   * 開くため。見る許可は WACZ の鍵と同じ (`can_view`。強一貫)。見てよくない・行が無いは、どちらも 404 で区別させない
-   * (上の `POST /api/archives/:id/url` と同じ)。許可を先に訊き、通らなければ DB を読まない。
+   * 開くため。要る権限は WACZ の鍵と同じ (`can_view`。強一貫)。閲覧権限がない・行が無いは、どちらも 404 で区別させない
+   * (上の `POST /api/archives/:id/url` と同じ)。権限を先に訊き、通らなければ DB を読まない。
    */
   app.get<{ Params: { id: string } }>(
     "/api/archives/:id",
@@ -208,7 +208,7 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
    * gzip を 1 つ解いて、名指しの絵か (Record-ID・時点・`image/webp`・大きさ・WebP の頭) を確かめてから返す
    * (`archive/stage-screenshots.ts` の `pictureOf`)。
    *
-   * 見る許可は WACZ と同じ (`can_view`。強一貫)。断る理由は分けず 404 —— 見てよくない・行が無い・残さなかった
+   * 要る権限は WACZ と同じ (`can_view`。強一貫)。断る理由は分けず 404 —— 閲覧権限がない・行が無い・残さなかった
    * 時点・位置を引けなかった時点・WACZ が保管庫に無い。前の 4 つは保管庫を読まない。読んだ物が名指しの絵でなければ 502。
    */
   app.get<{ Params: { id: string; stage: string } }>(

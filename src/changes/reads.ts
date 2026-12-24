@@ -26,7 +26,7 @@ export interface ChangeRunRow {
   significance: ChangeSignificance | null;
   headline: string | null;
   error: string | null;
-  /** 今回と前の回の WACZ の id (見てよいかを訊くため)。 */
+  /** 今回と前の回の WACZ の id (閲覧権限を訊くため)。 */
   archiveIds: string[];
 }
 

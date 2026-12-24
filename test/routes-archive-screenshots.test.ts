@@ -136,7 +136,7 @@ describe("節目のスクリーンショットを返す", () => {
     ]);
   });
 
-  it("見てよくなければ 404 で、DB も保管庫も読まない", async () => {
+  it("閲覧権限がなければ 404 で、DB も保管庫も読まない", async () => {
     const { res, queries, ranges } = await get(shotUrl(), {
       view: false,
       store: { [`browserhive/${KEY}`]: ZIP },
@@ -310,7 +310,7 @@ describe("アーカイブの一覧の行は、読み込みの後の絵の手が�
     );
   });
 
-  it("見てよくない行は、手がかりごと出ない", async () => {
+  it("閲覧権限のない行は、手がかりごと出ない", async () => {
     const { res } = await get("/api/archives", {
       view: false,
       results: [[{ ...base, id: ids[0], ...none, shotStage: "after-load", shotBytes: 47692 }]],

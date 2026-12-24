@@ -329,7 +329,7 @@ describe("好きな 2 本の差分を Claude に要約させる", () => {
     expect(res.json()).toMatchObject({ reused: true, headline: "前に払った 1 行" });
   });
 
-  it("見てよくない取り込みを含むと 404 で、DB も保管庫も Claude も触らない", async () => {
+  it("閲覧権限のない取り込みを含むと 404 で、DB も保管庫も Claude も触らない", async () => {
     for (const viewable of [[AFTER], [BEFORE]]) {
       const { res, queries, ranges, claudeAsked, asked, batchAsked } = await post({
         archives: pair(),

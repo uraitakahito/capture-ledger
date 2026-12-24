@@ -179,7 +179,7 @@ describe("好きな 2 本の差分", () => {
     expect((await get({ signedIn: false })).res.statusCode).toBe(401);
   });
 
-  it("クロールを頼めない人には 404 で、見てよいかも訊かず、DB も保管庫も読まない", async () => {
+  it("クロールを頼めない人には 404 で、閲覧権限も訊かず、DB も保管庫も読まない", async () => {
     const { res, asked, queries, ranges } = await get({
       archives: [after(), before()],
       submit: false,
@@ -191,7 +191,7 @@ describe("好きな 2 本の差分", () => {
     expect(ranges).toEqual([]);
   });
 
-  it("見てよくない取り込みを含むと 404 で、取り込みの中身の読みも保管庫も走らない", async () => {
+  it("閲覧権限のない取り込みを含むと 404 で、取り込みの中身の読みも保管庫も走らない", async () => {
     for (const viewable of [[AFTER], [BEFORE], []]) {
       const { res, queries, ranges } = await get({ archives: [after(), before()], viewable });
       expect(res.statusCode).toBe(404);

@@ -3,7 +3,7 @@ import type { OpenFgaClient } from "@openfga/sdk";
 import { mayViewArchive, viewableArchiveIds } from "../src/api/archive-visibility.js";
 
 /**
- * 「このアーカイブを見てよいか」を訊く 1 か所。
+ * 「このアーカイブの閲覧権限があるか」を訊く 1 か所。
  *
  * `GET /api/archives` と `GET /api/search` が同じものを使うので、**片方の route の
  * 試験だけでは守れない**。あちらの試験は route の返り値を見ているが、こちらは
@@ -40,7 +40,7 @@ const recordingFga = (allowedIds: string[]) => {
   return { fga, batches, singles };
 };
 
-describe("見てよいものを絞る", () => {
+describe("閲覧権限のあるものに絞る", () => {
   it("許された id だけを、接頭辞なしで返す", async () => {
     // 呼ぶ側が `archive:` を組み立てなくてよいようにしてある。接頭辞の組み立てが
     // 2 か所にあると、片方だけ綴りを間違えても気づけない。
@@ -95,7 +95,7 @@ describe("見てよいものを絞る", () => {
   });
 });
 
-describe("1 本を見てよいか", () => {
+describe("1 本の閲覧権限があるか", () => {
   it("許されていれば true", async () => {
     const { fga } = recordingFga(["a"]);
     await expect(mayViewArchive(fga, ALICE, "a")).resolves.toBe(true);
