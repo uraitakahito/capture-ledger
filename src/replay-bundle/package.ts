@@ -25,8 +25,8 @@
  *
  * ## 断る形
  *
- * 入る WACZ を全部見てよいか (`authorize`) を、`replay.json` とアーカイブの行を読んだ直後に訊く。それより前の失敗
- * (合本が無い・壊れている・0 本の版・このクロールのアーカイブの行に当たらない WACZ) と、見てよくない時は、無い物と
+ * 入る WACZ の全部に閲覧権限があるか (`authorize`) を、`replay.json` とアーカイブの行を読んだ直後に訊く。それより前の失敗
+ * (合本が無い・壊れている・0 本の版・このクロールのアーカイブの行に当たらない WACZ) と、閲覧権限がない時は、無い物と
  * 同じに断る —— 認可の前に、在るか・何本か・保管庫と食い違うかを言わない。本数が上限を超える版 (`maxMembers`。
  * 開くのが重い) と、保管庫と capture-ledger の記録の食い違いは、認可の後に言う。
  */
@@ -91,7 +91,7 @@ export interface BundlePackage {
 export type PlanResult =
   | { kind: "ok"; bundle: BundlePackage }
   /**
-   * クロール・版・合本が無い、0 本の版、見てよくない WACZ を含む版、または認可の前に分かった食い違い
+   * クロール・版・合本が無い、0 本の版、閲覧権限のない WACZ を含む版、または認可の前に分かった食い違い
    * (認可の前は、在るか・何本かを言わない)。`detail` は log に書くだけ。
    */
   | { kind: "not-found"; detail?: string }
@@ -131,8 +131,8 @@ const mapLimit = async <T, R>(
 export interface PlanOptions {
   maxMembers?: number;
   /**
-   * 入る WACZ のアーカイブの id を全部見てよいか。`replay.json` とアーカイブの行を読んだ直後・本数の上限と保管庫への
-   * HEAD の前に呼ぶ —— 見てよくない人には、上限を超える版も・食い違う版も、無い物と同じに見せる。命令 (認可を通らない)
+   * 入る WACZ のアーカイブの全部に閲覧権限があるか (渡すのは id)。`replay.json` とアーカイブの行を読んだ直後・本数の上限と保管庫への
+   * HEAD の前に呼ぶ —— 閲覧権限のない人には、上限を超える版も・食い違う版も、無い物と同じに見せる。命令 (認可を通らない)
    * は渡さない。
    */
   authorize?: (archiveIds: readonly string[]) => Promise<boolean>;
@@ -199,12 +199,12 @@ export const planBundlePackage = async (
   const archiveIds: string[] = [];
   for (const [i, resource] of resources.entries()) {
     const row = byKey.get(keys[i]!);
-    // このクロールのアーカイブの行が無い WACZ は、誰の物か分からない。見てよくない物と同じに、無い物として断る
+    // このクロールのアーカイブの行が無い WACZ は、誰の物か分からない。閲覧権限のない物と同じに、無い物として断る
     if (row === undefined)
       return { kind: "not-found", detail: `no archive of this crawl holds ${resource.name}` };
     archiveIds.push(row.id);
   }
-  // 中身を読み・数を言う前に、入る WACZ を全部見てよいか
+  // 中身を読み・数を言う前に、入る WACZ の全部に閲覧権限があるか
   if (options.authorize !== undefined && !(await options.authorize(archiveIds))) {
     return { kind: "not-found" };
   }

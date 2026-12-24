@@ -11,7 +11,7 @@
  *
  * - 取り込みの欄 (`capture`) を返す。待ちの内訳 (`settle`)・記録の数 (`waczStats`)・止まった段 (`errorDetails`) など、
  *   時間軸を組むのに要る物だけを選び、下位の object は書かれたまま通す
- * - WACZ の在り処 (`archive`) を返す。**鍵は、その WACZ を見てよいときだけ** (`can_view`)。見てよくなければ id だけ
+ * - WACZ の在り処 (`archive`) を返す。**鍵は、その WACZ の閲覧権限 (`can_view`) があるときだけ**。なければ id だけ
  * - `log` を持たない `.result.json` (BrowserHive v24.0.0 より前) を、読めない理由にしない —— `log: null` で、
  *   取り込みの欄は返す。ログのエンドポイントの理由 `no-log` は、ここには無い
  *
@@ -186,7 +186,7 @@ export const registerTraceRoutes = (app: FastifyInstance, deps: TraceRouteDeps):
 
       // flow が測った投入と完了 (`crawl_pages`)。ほかの GET には出していない
       const page = { ...pageOf(row), submittedAt: row.submittedAt, finishedAt: row.finishedAt };
-      // WACZ の鍵は、その WACZ を見てよいときだけ。見てよくなければ id だけ (ページの行が既に id を返している)
+      // WACZ の鍵は、その WACZ の閲覧権限があるときだけ。なければ id だけ (ページの行が既に id を返している)
       const archive =
         row.archiveId === null
           ? null

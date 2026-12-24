@@ -1,5 +1,5 @@
 /**
- * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 16 個。
+ * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 17 個。
  *
  * ## なぜ要るのか
  *
@@ -100,6 +100,11 @@
  *   走った migration の注記も直して、見る（下の RAN_MIGRATION の「書き換えない」の例外）—— 「頁」は識別子でも当時の
  *   名でもなく、046・047 の注記は docs に出る。SQL は変わらない。browserhive の契約の写し
  *   （src/rpc/generated/）は見ない —— 写しの字は browserhive が決める（browserhive の lint:terms が見る）
+ * - **`can_view` の無い物は「閲覧権限のない archive」、在る物は「閲覧権限のある archive」と書く。** 2026-12 に、
+ *   「見てよくない」「見てはいけない」「見てよい」から替えた（docs・契約の説明・コメント・試験の名前。WACZ・アーカイブ・
+ *   取り込みも同じ）。「見てよくない」は、中身が良くない物とも読めた。`can_view` でない物（失敗の時点の絵・Windmill の
+ *   run・robots.txt の例外の組織）と「誰に見せてよいか」は別の話なので、形の並びだけを見る（OLD_VIEWABLE。
+ *   capture-workbench も見張っている）
  *
  * ## 見ないもの
  *
@@ -186,6 +191,13 @@ const OLD_SESSION_NAME_FILES: ReadonlySet<string> = new Set([
   "src/db/migrations/050-rename-crawl-requested-session-name.ts",
 ]);
 const OLD_SESSION_NAME_TESTS: ReadonlySet<string> = new Set(["test/routes-crawls.test.ts"]);
+
+/**
+ * 閲覧権限（`can_view`）の有無の古い呼び方（2026-12 まで）。足すときは、`can_view` でない「見てよい」（失敗の時点の絵を
+ * 見てよいか・Windmill の run を見てよい人・見てよい組織）と、「誰に見せてよいか」に当たらないことを確かめる。
+ */
+const OLD_VIEWABLE =
+  /見てよくな|見てはいけな|見てよい ?(?:archive|アーカイブ|WACZ|取り込み|行|当たり|名乗り|もの|物)|(?:archive|アーカイブ|WACZ|取り込み) ?を(?:全部|\*\*全部\*\*)? ?見てよ/u;
 
 interface Rule {
   find: (line: string, file: string) => boolean;
@@ -297,6 +309,12 @@ const RULES: Rule[] = [
   {
     find: (line) => line.includes("頁"),
     say: "「頁」が残っています。page は「ページ」と書きます（取り込んだページ・ページの JS・ページの行）（CAPTURE-155）。",
+  },
+  {
+    find: (line) => OLD_VIEWABLE.test(line),
+    say:
+      "「見てよくない」「見てよい」が残っています。`can_view` の無い物は「閲覧権限のない archive」、在る物は" +
+      "「閲覧権限のある archive」と書きます（WACZ・アーカイブ・取り込みも同じ）。",
   },
 ];
 

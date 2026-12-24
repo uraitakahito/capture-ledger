@@ -12,9 +12,9 @@
  * ついて `batchCheck` する。`routes.ts` が `ListObjects` を選ばなかった理由
  * (既定 1,000 件の上限) はここにもそのまま当てはまる。
  *
- * **代償: ページングが無い。** 50 件求めて 30 件返ることがある。`total` は返した (見てよい) 当たりの
- * 数で、索引が数えた生の件数は返さない —— 生の件数は、見てはいけないアーカイブの当たりの数を
- * 漏らす (CAPTURE-53 で直した。以前は生の件数を返していた)。見てよいものだけを索引の側で数えるには、
+ * **代償: ページングが無い。** 50 件求めて 30 件返ることがある。`total` は返した (閲覧権限のある) 当たりの
+ * 数で、索引が数えた生の件数は返さない —— 生の件数は、閲覧権限のないアーカイブの当たりの数を
+ * 漏らす (CAPTURE-53 で直した。以前は生の件数を返していた)。閲覧権限のあるものだけを索引の側で数えるには、
  * 数える前に認可を掛けるしかなく、それは上の「索引に権限を持たせる」に戻る。
  *
  * ## OpenSearch が答えなければ 503
@@ -37,7 +37,7 @@
  *
  * **`crawlId` を使えるのは `maySubmit` が通る者だけ** (通らなければ 0 件)。回の中身 (どのアーカイブがどの回の
  * 物か) は、今は `maySubmit` の route (`GET /api/crawls/:id/pages`) でしか読めない。誰にでも絞りを許すと、
- * 見てよいアーカイブについて「この回の物か」を、回を読めない者が引けるようになる。`archiveId` の絞りに門は
+ * 閲覧権限のあるアーカイブについて「この回の物か」を、回を読めない者が引けるようになる。`archiveId` の絞りに門は
  * 無い —— 当たりはどのみち `can_view` を通るので、新しく見える物が無い。
  *
  * ## 索引のエンドポイントが受け取るのはクロール id だけ
@@ -239,7 +239,7 @@ export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps
   /**
    * 引く。
    *
-   * 返るのは**見てよいものだけ**で、`total` はその数 (最大 50)。索引が数えた生の件数は返さない
+   * 返るのは**閲覧権限のあるものだけ**で、`total` はその数 (最大 50)。索引が数えた生の件数は返さない
    * (上の docstring)。
    *
    * 1 件はアーカイブの 1 時点 (`stage`)。同じアーカイブの検索前と検索後が両方当たれば
@@ -310,7 +310,7 @@ export const registerSearchRoutes = (app: FastifyInstance, deps: SearchRouteDeps
       const visible = hits
         .filter((hit) => allowed.has(hit._source.archiveId))
         .map((hit) => ({ ...hit._source, highlight: hit.highlight?.text }));
-      // 見てよい当たりの数。索引の生の件数 (`hits.total`) は、認可で落ちた分を数えてしまう。
+      // 閲覧権限のある当たりの数。索引の生の件数 (`hits.total`) は、認可で落ちた分を数えてしまう。
       return reply.code(200).send({ hits: visible, total: visible.length });
     },
   );

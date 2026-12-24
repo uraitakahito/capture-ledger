@@ -30,8 +30,8 @@
  * `GET /api/crawls/:id/replay-bundle/wacz` は、合本 1 版を 1 つの WACZ (`multi-wacz-package`) に包んで流す
  * (`replay-bundle/package.ts`)。人に渡す file で、今の再生は置き換えない。
  *
- * - **見てよい人:** `can_submit` に加えて、入る WACZ を**全部** `can_view` で訊く (`mayViewAllArchives`)。1 本でも
- *   見てよくなければ 404 で、何が足りないか・鍵・数を言わない。
+ * - **使える人:** `can_submit` に加えて、入る WACZ の**全部**に `can_view` を訊く (`mayViewAllArchives`)。1 本でも
+ *   閲覧権限がなければ 404 で、何が足りないか・鍵・数を言わない。
  * - **枠:** 撮る仕事と同じ process なので、同時に流すのは全体で `downloadSlots` 本・1 人 1 本 (超えたら 503)。受け手が
  *   読まずに止まれば (`stallMs`)・保管庫が止まれば (`storeStallMs`)・束の大きさに比べて長く掛かれば (`streamAllowanceMs`)、
  *   接続を切って枠を空ける。HEAD は頭だけを返し、流さない。
@@ -172,7 +172,7 @@ export const registerReplayBundleRoutes = (
           request.query.rev,
           {
             ...(deps.maxMembers === undefined ? {} : { maxMembers: deps.maxMembers }),
-            // 本数・大きさ・保管庫との食い違いを言う前に、入る WACZ を全部見てよいか
+            // 本数・大きさ・保管庫との食い違いを言う前に、入る WACZ の全部に閲覧権限があるか
             authorize: (archiveIds) => mayViewAllArchives(fga, identity, archiveIds),
           },
         );

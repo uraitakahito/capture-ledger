@@ -2,7 +2,7 @@
  * アーカイブの一覧の絞りと続き (`GET /api/archives`) と、アーカイブ 1 本 (`GET /api/archives/:id`) (CAPTURE-25)。
  *
  * DB は本物の Kysely が組んだ SQL を記録する代役 (`recording-db.ts`)。SQL が Postgres で本当に通るか・索引を使うかは、
- * CI の `archives-smoke`。OpenFGA は、頼めるか (`can_submit`) と見てよいか (`can_view`) を別々に答える偽物。
+ * CI の `archives-smoke`。OpenFGA は、頼めるか (`can_submit`) と閲覧権限があるか (`can_view`) を別々に答える偽物。
  */
 import type { OpenFgaClient } from "@openfga/sdk";
 import Fastify, { type FastifyError } from "fastify";
@@ -36,7 +36,7 @@ const rows = (count: number) => Array.from({ length: count }, (_, i) => row(i + 
 interface Options {
   /** 頼めるか (`can_submit`)。既定は頼める */
   submit?: boolean;
-  /** 見てよい archive の id。省けば全部 */
+  /** 閲覧権限のある archive の id。省けば全部 */
   view?: readonly string[];
   results?: readonly (readonly object[])[];
   signedIn?: boolean;
@@ -146,7 +146,7 @@ describe("アーカイブの一覧の絞り（頼める人）", () => {
     expect(queries[0]?.sql).toContain(`where "archives"."captured_at" < $1 ${ORDER}2`);
   });
 
-  it("続きが在れば next は 50 行目の時刻と id で、51 行目は返さず、見てよいかも訊かない", async () => {
+  it("続きが在れば next は 50 行目の時刻と id で、51 行目は返さず、閲覧権限も訊かない", async () => {
     const { res, asked } = await get("/api/archives", { results: [rows(ARCHIVES_PAGE_SIZE + 1)] });
     const body = res.json<Answer>();
     expect(body.archives).toHaveLength(ARCHIVES_PAGE_SIZE);
@@ -162,7 +162,7 @@ describe("アーカイブの一覧の絞り（頼める人）", () => {
     expect(res.json<Answer>().next).toBeNull();
   });
 
-  it("見てよい行が 0 本でも、続きが在れば next を返す（そこで止まらない）", async () => {
+  it("閲覧権限のある行が 0 本でも、続きが在れば next を返す（そこで止まらない）", async () => {
     const { res } = await get("/api/archives?url=site", {
       view: [],
       results: [rows(ARCHIVES_PAGE_SIZE + 1)],
@@ -174,8 +174,8 @@ describe("アーカイブの一覧の絞り（頼める人）", () => {
   });
 
   // 門 (a) で受け入れた漏れ (CAPTURE-25 の proposal-3・plan のレビュー): 続きの印は SQL の 50 行目から作るので、
-  // その行が見てよくないアーカイブでも、時刻と id は頼める人に出る。出た id では、どの route も 404 しか返さない
-  it("続きの印には、見てよくない 50 行目の時刻と id も出る（頼める人に受け入れた漏れ）", async () => {
+  // その行が閲覧権限のないアーカイブでも、時刻と id は頼める人に出る。出た id では、どの route も 404 しか返さない
+  it("続きの印には、閲覧権限のない 50 行目の時刻と id も出る（頼める人に受け入れた漏れ）", async () => {
     const { res } = await get("/api/archives", {
       view: [id(1)],
       results: [rows(ARCHIVES_PAGE_SIZE + 1)],
@@ -186,7 +186,7 @@ describe("アーカイブの一覧の絞り（頼める人）", () => {
     });
   });
 
-  it("見てよくない行は archives に出ず、続きの印が無ければ id も時刻も答えに出ない", async () => {
+  it("閲覧権限のない行は archives に出ず、続きの印が無ければ id も時刻も答えに出ない", async () => {
     const { res } = await get("/api/archives?url=site", {
       view: [id(1), id(3)],
       results: [rows(3)],
@@ -205,7 +205,7 @@ describe("アーカイブの一覧の絞り（頼めない人）", () => {
     ["until", `until=${at(9).toISOString()}`],
     ["complete", "complete=no"],
     ["beforeId", `before=${at(9).toISOString()}&beforeId=${id(9)}`],
-  ])("%s を渡すと、DB を読まずに空で、見てよいかも訊かない", async (_name, query) => {
+  ])("%s を渡すと、DB を読まずに空で、閲覧権限も訊かない", async (_name, query) => {
     const { res, queries, asked } = await get(`/api/archives?${query}`, {
       submit: false,
       results: [rows(ARCHIVES_PAGE_SIZE + 1)],
@@ -265,7 +265,7 @@ describe("アーカイブの一覧の引数の形", () => {
 });
 
 describe("アーカイブ 1 本", () => {
-  it("見てよければ、一覧の行と同じ形を archive に入れて返す", async () => {
+  it("閲覧権限があれば、一覧の行と同じ形を archive に入れて返す", async () => {
     const { res, queries } = await get(`/api/archives/${id(7)}`, { results: [[row(7)]] });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
@@ -283,7 +283,7 @@ describe("アーカイブ 1 本", () => {
     expect(queries[0]?.sql).toContain('where "archives"."id" = $1');
   });
 
-  it("見てよくない・行が無いは、どちらも同じ 404 で、見てよくなければ DB を読まない", async () => {
+  it("閲覧権限がない・行が無いは、どちらも同じ 404 で、閲覧権限がなければ DB を読まない", async () => {
     const denied = await get(`/api/archives/${id(7)}`, { view: [], results: [[row(7)]] });
     const missing = await get(`/api/archives/${id(7)}`, { results: [[]] });
     expect(denied.res.statusCode).toBe(404);

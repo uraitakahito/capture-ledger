@@ -6,8 +6,8 @@
  *   (`unchanged`・CAPTURE-236)
  *
  * **名乗りは `can_submit` で通し、中身は `can_view` で絞る。** 予定の一覧 (`GET /api/schedules`) と同じく、クロールを
- * 頼める名乗りだけが回を見る。差分と要約はページの文字から作った物なので、前と今の両方の WACZ を見てよいページだけを
- * 返す。一覧の 1 行の要約は、その回の WACZ を全部見てよいときだけ出す (`restricted`)。
+ * 頼める名乗りだけが回を見る。差分と要約はページの文字から作った物なので、前と今の両方の WACZ に閲覧権限のあるページだけを
+ * 返す。一覧の 1 行の要約は、その回の WACZ の全部に閲覧権限があるときだけ出す (`restricted`)。
  *
  * **要約は証拠ではない。** 答えに `evidence: false` と model・prompt の版・費用を必ず付ける。正は 2 本の WACZ と差分。
  */
@@ -44,7 +44,7 @@ const runAnswer = (row: ChangeRunRow, restricted: boolean) => ({
   state: row.state,
   pagesCompared: row.pagesCompared,
   pagesChanged: row.pagesChanged,
-  // 見てよくない WACZ を含む回は、ページの文字から作った物を出さない
+  // 閲覧権限のない WACZ を含む回は、ページの文字から作った物を出さない
   significance: restricted ? null : row.significance,
   headline: restricted ? null : row.headline,
   error: row.error,
@@ -144,7 +144,7 @@ export const registerChangeRoutes = (app: FastifyInstance, deps: ChangeRouteDeps
                 usd: Number(detail.summary.usd),
               },
         pages,
-        // pages と同じく、前と今の両方を見てよい組だけ。見てよい名乗りなら pages と足して pagesCompared
+        // pages と同じく、前と今の両方に閲覧権限のある組だけ。全部に閲覧権限のある名乗りなら pages と足して pagesCompared
         unchanged: detail.unchanged
           .filter((page) => visible(page.after.archiveId) && visible(page.before.archiveId))
           .map((page) => ({

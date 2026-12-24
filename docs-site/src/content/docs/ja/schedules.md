@@ -121,7 +121,7 @@ OpenFGA に訊けなかった時は、回を止めずに `none` で始めます�
 拾うのは締まって 48 時間以内の回だけです（`035` より前の回は digest が無いので、`pnpm run changes:backfill` で埋めるまで拾いません。埋めても、拾うのは 48 時間の内の回だけです）。予定の答え（`GET /api/schedules`）の `recentRuns[].change` に、状態・比べた数・
 違った数・重さ・1 行の写しが載ります。中身は `GET /api/changes?before=`（回のまとめの一覧）と
 `GET /api/crawls/:id/changes`（ページごとの差分・要約・前と今の WACZ）で読み、どちらも `can_submit` で通し、
-前と今の WACZ を `can_view` で見てよいページだけを返します。
+前と今の両方の WACZ に閲覧権限（`can_view`）のあるページだけを返します。
 
 `recentRuns[]` の回の `error` は、クロールの `error` です。1 枚も撮れずに終わった回には `errorKey` と `errorParams` が付き、
 capture-ledger は、その文を頼みの言語で返します（`Accept-Language`。付けなければ英語）。予定を返すどの答え（読む・作る・
@@ -132,8 +132,8 @@ capture-ledger は、その文を頼みの言語で返します（`Accept-Langua
 1 本の答えの `pages` は差分の在るページで、`unchanged` は比べた組のうち差分の無いページ（URL・前と今の WACZ）です。
 文字の digest が同じ組のほか、digest は違うが空行と字下げだけが違った組も `unchanged` に入ります（周回は差分を残さない）。
 比べた数 `pagesCompared` は、伏せずに両方の回に在り、どちらも文字の digest が在る組の数です（片方の回にしか無い
-ページは数えない）。`pagesCompared` は見てよくない WACZ を含む組も数えるので、`pages` と `unchanged` を足した数と
-等しくなるのは、回の WACZ を全部見てよい名乗り（`restricted: false`）のときだけです。
+ページは数えない）。`pagesCompared` は閲覧権限のない WACZ を含む組も数えるので、`pages` と `unchanged` を足した数と
+等しくなるのは、回の WACZ の全部に閲覧権限のある名乗り（`restricted: false`）のときだけです。
 
 ### 好きな 2 本を比べる
 

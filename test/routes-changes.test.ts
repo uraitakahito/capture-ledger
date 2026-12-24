@@ -139,7 +139,7 @@ describe("前回からの変化を読むエンドポイント", () => {
     expect((await app.inject({ url: `/api/crawls/${CRAWL}/changes` })).statusCode).toBe(404);
   });
 
-  it("一覧は回のまとめを返し、見てよくない WACZ を含む回は要約を伏せる", async () => {
+  it("一覧は回のまとめを返し、閲覧権限のない WACZ を含む回は要約を伏せる", async () => {
     expect((await app.inject({ url: "/api/changes" })).json()).toMatchObject({
       runs: [
         {
@@ -183,7 +183,7 @@ describe("前回からの変化を読むエンドポイント", () => {
     });
   });
 
-  it("前か今の WACZ を見てよくないページは返さない", async () => {
+  it("前か今の WACZ の閲覧権限がないページは返さない", async () => {
     viewable.delete("b-prev");
     const body = (await app.inject({ url: `/api/crawls/${CRAWL}/changes` })).json<{
       pages: { url: string }[];
@@ -212,7 +212,7 @@ describe("前回からの変化を読むエンドポイント", () => {
     }
   });
 
-  it("比べて同じだったページを unchanged で返し、見てよい名乗りでは pages と足して pagesCompared", async () => {
+  it("比べて同じだったページを unchanged で返し、全部に閲覧権限のある名乗りでは pages と足して pagesCompared", async () => {
     const body = (await app.inject({ url: `/api/crawls/${CRAWL}/changes` })).json<{
       pagesCompared: number;
       pages: unknown[];
@@ -229,7 +229,7 @@ describe("前回からの変化を読むエンドポイント", () => {
     expect(body.pages.length + body.unchanged.length).toBe(body.pagesCompared);
   });
 
-  it("前か今の WACZ を見てよくない同じだったページは返さない", async () => {
+  it("比べて同じだったページも、前か今の WACZ の閲覧権限がなければ返さない", async () => {
     for (const id of ["c-prev", "c-now"]) {
       viewable = new Set(["a-now", "a-prev", "b-now", "b-prev", "c-now", "c-prev"]);
       viewable.delete(id);

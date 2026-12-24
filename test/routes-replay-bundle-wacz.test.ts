@@ -89,7 +89,7 @@ afterEach(async () => {
 const build = async (
   fx: Fixture,
   opts: {
-    /** 見てよくない archive の id。 */
+    /** 閲覧権限のない archive の id。 */
     hidden?: string[];
     /** archives の行を返さない id。 */
     noRow?: string[];
@@ -331,7 +331,7 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     expect(sha(one.body)).toBe(sha(two.body));
   });
 
-  it("見てよくない WACZ が 1 本でも在れば 404 で、名も鍵も数も言わない", async () => {
+  it("閲覧権限のない WACZ が 1 本でも在れば 404 で、名も鍵も数も言わない", async () => {
     const fx = fixture(3);
     const res = await receive(url(await build(fx, { hidden: [fx.members[1]?.id ?? ""] })));
     expect(res.status).toBe(404);
@@ -417,7 +417,7 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     expect(seen).toEqual({ acquired: 1, inUse: 0 });
   });
 
-  it("見てよくない人には、上限を超える版も・保管庫と食い違う版も 404 で、本数も言わない", async () => {
+  it("閲覧権限のない人には、上限を超える版も・保管庫と食い違う版も 404 で、本数も言わない", async () => {
     const fx = fixture(3);
     const hidden = [fx.members[0]?.id ?? ""];
     const tooMany = await receive(url(await build(fx, { hidden, maxMembers: 2 })));
