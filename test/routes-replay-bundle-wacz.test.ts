@@ -189,6 +189,33 @@ const build = async (
   return { base: address, app, slots, batchChecks, reads };
 };
 
+/** 取った・解いたを数える枠 (見回りの間に流しが終わっても、取ったことを見逃さない)。 */
+const countedSlots = (max = 2): DownloadSlots & { acquired: () => number } => {
+  const inner = createDownloadSlots(max);
+  let acquired = 0;
+  return {
+    acquire: (subject) => {
+      const release = inner.acquire(subject);
+      if (release !== undefined) acquired += 1;
+      return release;
+    },
+    inUse: () => inner.inUse(),
+    acquired: () => acquired,
+  };
+};
+
+/** 枠が取られ、解かれるまで待つ (`limitMs` を過ぎたら、その時の数を返す)。 */
+const releasedWithin = async (
+  slots: ReturnType<typeof countedSlots>,
+  limitMs: number,
+): Promise<{ acquired: number; inUse: number }> => {
+  const deadline = Date.now() + limitMs;
+  while (Date.now() < deadline && !(slots.acquired() > 0 && slots.inUse() === 0)) {
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  return { acquired: slots.acquired(), inUse: slots.inUse() };
+};
+
 const url = (b: Built, query = ""): string =>
   `${b.base}/api/crawls/${CRAWL}/replay-bundle/wacz${query}`;
 
@@ -373,21 +400,14 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
 
   it("受け手が読まずに止まれば、接続を切って枠を空ける", async () => {
     const fx = fixture(1, { size: 32 * 1024 * 1024 });
-    const b = await build(fx, { stallMs: 200 });
+    const slots = countedSlots();
+    const b = await build(fx, { stallMs: 200, slots });
     // 止まった受け手は読まないので、自分の側では切れたことに気づかない。枠が空いたかを capture-ledger の側で見る
     const req = http.get(url(b), (res) => res.pause());
     req.on("error", () => undefined);
-    let held = false;
-    let used = -1;
-    for (let i = 0; i < 200; i++) {
-      await new Promise((r) => setTimeout(r, 10));
-      used = b.slots.inUse();
-      if (used > 0) held = true;
-      if (held && used === 0) break;
-    }
+    const seen = await releasedWithin(slots, 5000);
     req.destroy();
-    expect(held).toBe(true);
-    expect(used).toBe(0);
+    expect(seen).toEqual({ acquired: 1, inUse: 0 });
   });
 
   it("見てよくない人には、上限を超える版も・保管庫と食い違う版も 404 で、本数も言わない", async () => {
@@ -437,41 +457,32 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
   });
 
   it("受け手が先に切れれば、止まりの時計を待たずに枠を空ける", async () => {
-    const fx = fixture(1, { size: 32 * 1024 * 1024 });
-    const b = await build(fx, { stallMs: 60_000 });
+    // 受け手が切れる前に流し終わらないよう、溜まりより十分大きい WACZ にする
+    const fx = fixture(1, { size: 64 * 1024 * 1024 });
+    const slots = countedSlots();
+    const b = await build(fx, { stallMs: 60_000, slots });
     const req = http.get(url(b), (res) => {
       res.once("data", () => req.destroy());
     });
     req.on("error", () => undefined);
-    let held = false;
-    let used = -1;
-    for (let i = 0; i < 200; i++) {
-      await new Promise((r) => setTimeout(r, 10));
-      used = b.slots.inUse();
-      if (used > 0) held = true;
-      if (held && used === 0) break;
-    }
-    expect(held).toBe(true);
-    expect(used).toBe(0);
+    // 止まりの時計 (60 秒) よりずっと早く空く
+    expect(await releasedWithin(slots, 5000)).toEqual({ acquired: 1, inUse: 0 });
   });
 });
 
 describe("計画の間に切れた受け手", () => {
   it("HEAD を打つ間に受け手が切れても、止まりの時計を待たずに枠を空ける", async () => {
     const fx = fixture(1, { size: 4 * 1024 * 1024 });
-    const b = await build(fx, { stallMs: 60_000, headDelayMs: 300 });
+    const slots = countedSlots();
+    const b = await build(fx, { stallMs: 60_000, headDelayMs: 500, slots });
     const req = http.get(url(b));
     req.on("error", () => undefined);
-    await new Promise((r) => setTimeout(r, 50));
-    expect(b.slots.inUse()).toBe(1);
+    // 枠を取って、HEAD を待っている間に切る
+    for (let i = 0; i < 200 && slots.acquired() === 0; i++)
+      await new Promise((r) => setTimeout(r, 5));
+    expect(slots.acquired()).toBe(1);
     req.destroy();
-    let used = -1;
-    for (let i = 0; i < 150; i++) {
-      await new Promise((r) => setTimeout(r, 10));
-      used = b.slots.inUse();
-      if (i > 40 && used === 0) break;
-    }
-    expect(used).toBe(0);
+    expect(await releasedWithin(slots, 5000)).toEqual({ acquired: 1, inUse: 0 });
   });
 });
 
