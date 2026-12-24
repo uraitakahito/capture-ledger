@@ -17,12 +17,12 @@ export interface paths {
          * @description 取り込んで、**結果を返す**。受理では返らない。
          *
          *     断りは 2 通りで、どちらも**何も始めていない**: 走行中なら `Busy` (429)、形と値域が外れれば
-         *     `ValidationException` (400)。model の制約 (`@range` など) で外れた欄は `fieldList` に並ぶが、
-         *     欄をまたぐ関係 (signing には wacz が要る、など) の違反は `message` だけで伝える。
+         *     `ValidationException` (400)。model の制約 (`@range` など) に外れたフィールドは `fieldList` に並ぶが、
+         *     複数のフィールドの組み合わせの違反 (signing には wacz が要る、など) は `message` だけで伝える。
          *
-         *     **契約に無い欄も断る。** 綴りの誤り (たとえば snake_case の旧い綴り) を黙って捨てると、頼んだ
-         *     上限や方針が効かないまま撮ってしまうため。`fieldList` に path が並び、近い欄名があれば
-         *     `message` が提案する。形を持たない欄 (capture script の `options`) の中は見ない。
+         *     **契約に無いフィールドも断る。** 綴りの誤り (たとえば snake_case の旧い綴り) を黙って捨てると、頼んだ
+         *     上限や方針が効かないまま撮ってしまうため。`fieldList` に path が並び、近いフィールド名があれば
+         *     `message` が提案する。形を持たないフィールド (capture script の `options`) の中は見ない。
          *     browser に繋がらないのは断りではない —— 取り込みは始まらず、`connection` の failed の結果で返る (`.result.json` も書く)。
          *
          *     呼ぶ側が途中で切ったら、取り込みはページごと壊されて cancelled の結果になる。
@@ -128,9 +128,9 @@ export interface components {
          * @description 成果物の置き場所。`status` が `success` のときだけ埋まり、それ以外は空 (`{}`)。
          *     値は書き込み先が答えたものをそのまま入れる —— 自前の bucket なら `s3://<bucket>/<key>`、
          *     `artifactSink` を持つリクエストなら受け取り先が返した値 (BrowserHive は解析も整形もしない)。
-         *     求めなかった形式の欄は無い。
+         *     求めなかった形式のフィールドは無い。
          *     主文書が方針に当たって伏せた取り込みでは、`status` は `success` のまま、
-         *     ページから作る形式 (`webp`・`html`・`links`・`mhtml`) の欄が無い —— 在るのは `wacz` だけ。
+         *     ページから作る形式 (`webp`・`html`・`links`・`mhtml`) のフィールドが無い —— 在るのは `wacz` だけ。
          *     最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い (`{}`)。
          *     ファイル名は `{taskId}_{correlationId}[_{labels}]` に拡張子
          *     (correlationId が無くても枠は残るので `<taskId>_.webp` になる)。
@@ -167,7 +167,7 @@ export interface components {
             httpStatusCode?: number;
             /**
              * @description `type` が `http` のとき、その status の文言。server が返さなければ (HTTP/2 など) 標準の
-             *     対応表から補い、表にも無ければ欄ごと無い。
+             *     対応表から補い、表にも無ければフィールド自体が無い。
              */
             httpStatusText?: string;
             /** @description `type` が `timeout` のとき、使い切った予算 (ms)。browser 側の時間切れで値を読めなければ無い。 */
@@ -187,7 +187,7 @@ export interface components {
             rendererStatus?: string;
         };
         /**
-         * @description 取得する形式。どの欄も書く。少なくとも 1 つは true でなければならない (server が検証する)。
+         * @description 取得する形式。どのフィールドも書く。少なくとも 1 つは true でなければならない (server が検証する)。
          *
          *     WACZ 以外の形式は、すべての DPR のパスを終えた後に **1 回だけ**、最後のパスが残した状態から
          *     webp → html → links → mhtml の順に取る。
@@ -272,7 +272,7 @@ export interface components {
              *     元の値の JSON を切った文字になる。
              */
             data?: unknown;
-            /** @description 1 行の上限で `msg` か `data` を切った (受け皿が送る前に縮めたときも)。切っていなければ欄ごと無い。 */
+            /** @description 1 行の上限で `msg` か `data` を切った (受け皿が送る前に縮めたときも)。切っていなければフィールド自体が無い。 */
             truncated?: boolean;
         };
         /**
@@ -384,7 +384,7 @@ export interface components {
             preload?: components["schemas"]["CaptureScript"][];
             /**
              * @description この取り込みに渡す変数。受け皿の `__bh.vars` で読める (preload には渡らない)。
-             *     **値は archive の `settings.variables` にそのまま残る** —— どの値で撮ったかを後から言うための欄。
+             *     **値は archive の `settings.variables` にそのまま残る** —— どの値で撮ったかを後から言うためのフィールド。
              *     残したくない値は `secrets` に。省略と空はどちらも「無い」で、archive には空の object が残る。
              */
             variables?: components["schemas"]["Values"];
@@ -470,8 +470,8 @@ export interface components {
             completeness?: components["schemas"]["WaczCompleteness"];
             /**
              * @description 署名が必須だった取り込み (リクエストの `signing: true`、または server の `--signing-policy required`)
-             *     が成功したときだけ入る。求めていなければ欄ごと無い —— `signed: false` とは別の答え。必須で
-             *     得られなければ取り込みは `signing` の failed になり、この欄は付かない。
+             *     が成功したときだけ入る。求めていなければフィールド自体が無い —— `signed: false` とは別の答え。必須で
+             *     得られなければ取り込みは `signing` の failed になり、このフィールドは付かない。
              *     最初の読み込みの文書を `deny` が止めた `success` にも無い (署名する WACZ を作っていない)。
              */
             signature?: components["schemas"]["WaczSignature"];
@@ -486,7 +486,7 @@ export interface components {
             /**
              * @description ページから作るもの (WebP・HTML・links・MHTML と、BrowserHive WACZ の文字・題・ツリー) を、
              *     どの文書から作ったか。`status` が `success` のときだけ入る。
-             *     `withheld` があれば、`artifacts` にはページから作る形式の欄が無い (在るのは `wacz` だけ)。
+             *     `withheld` があれば、`artifacts` にはページから作る形式のフィールドが無い (在るのは `wacz` だけ)。
              *     最初の読み込みの文書を `deny` が止めたなら、`wacz` も無い。
              */
             document?: components["schemas"]["DocumentRecord"];
@@ -502,7 +502,7 @@ export interface components {
              *     BrowserHive の出来事の行を、届いた順に持つ。成功でも、時間切れ・失敗・cancel でも入る。
              *     無いのは、取り込みに入る前に browser に繋がらなかったときだけ。
              *     行は WACZ を組む直前 (WACZ を作らない取り込みでは、結果を組むとき) に閉じる。閉じた後の出来事
-             *     (保管庫に置く・置いた後の止め損ねの検査) の行は入らない。後から足した欄で、必須にしていない
+             *     (保管庫に置く・置いた後の止め損ねの検査) の行は入らない。後から足したフィールドで、必須にしていない
              *     (足す前の版が書いた `.result.json` には無い)。
              */
             log?: components["schemas"]["CaptureLog"];
@@ -510,7 +510,7 @@ export interface components {
              * @description 取り込みの trace。取り込みの間の要求を、1 つの交信につき 1 行で持つ (始まり・応答・終わり・結末)。
              *     在るのは WACZ を求めた取り込みだけ (行は、通信を記録する所が作る)。成功でも、時間切れ・失敗・cancel でも入る。
              *     行は記録を止めた後 (時間切れ・失敗・cancel では、結果を組むとき) に閉じる。閉じた後に届いた出来事は入らない。
-             *     後から足した欄で、必須にしていない (足す前の版が書いた `.result.json` には無い)。
+             *     後から足したフィールドで、必須にしていない (足す前の版が書いた `.result.json` には無い)。
              */
             trace?: components["schemas"]["CaptureTrace"];
             /**
@@ -519,7 +519,7 @@ export interface components {
              *     `browserhive:capture.screenshots` と同じ物。項目は `after-load` と、capture scripts を送った取り込みでは
              *     その後に `after-capture-scripts`。絵を残した時点は BrowserHive WARC のレコードを名指し、残さなかった時点は理由 (`skipped`) を言う。
              *     絵を撮らない server (`--stage-screenshots` が切。既定) では、どの項目も `skipped: "disabled"`。
-             *     後から足した欄で、必須にしていない (足す前の版が書いた `.result.json` には無い)。
+             *     後から足したフィールドで、必須にしていない (足す前の版が書いた `.result.json` には無い)。
              */
             screenshots?: components["schemas"]["StageScreenshot"][];
             /**
@@ -530,14 +530,14 @@ export interface components {
              *     残っているときだけ。全体の時間切れ・cancel・renderer の crash・方針の失敗では撮らない。シークレットを渡した
              *     取り込み・content-type の方針を持つ取り込み・方針が文書や画像やメディアの要求に当たった取り込み・方針が
              *     伏せる文書でも撮らない。`artifacts` には載らない (あちらは `success` のときだけ埋まる)。WACZ の外の
-             *     ファイルで、署名の下に無い。後から足した欄で、必須にしていない。
+             *     ファイルで、署名の下に無い。後から足したフィールドで、必須にしていない。
              */
             failureScreenshot?: string;
             /**
              * @description ページの JS が受け取った乱数の記録 (`recordRandom`) の要約。`status` が `success` で WACZ を作ったときだけ入り、
              *     その BrowserHive WACZ の `datapackage.json` の `browserhive:capture.random` と同じ物。乱数を記録した取り込みは
              *     `recorded: true` と行の数、記録しなかった取り込みは `recorded: false` と理由 (`skipped`)。
-             *     後から足した欄で、必須にしていない (足す前の版が書いた `.result.json` には無い)。
+             *     後から足したフィールドで、必須にしていない (足す前の版が書いた `.result.json` には無い)。
              */
             random?: components["schemas"]["CaptureRandom"];
         };
@@ -654,7 +654,7 @@ export interface components {
             dpr?: number;
             /** @description 要求の URL。シークレットの値を替え、2,048 字で切った後の字。`data:` の URL は、種類までと長さだけ。 */
             url: string;
-            /** @description `url` を上限で切った、または `data:` の URL を種類と長さにした。していなければ欄ごと無い。 */
+            /** @description `url` を上限で切った、または `data:` の URL を種類と長さにした。していなければフィールド自体が無い。 */
             urlCut?: boolean;
             method: string;
             /** @description Chromium の resourceType (`Document`・`Image`・`Fetch` など)。 */
@@ -705,7 +705,7 @@ export interface components {
             status: number;
             /** @description Chromium の `protocol` (`http/1.1`・`h2` など)。 */
             protocol?: string;
-            /** @description browser の cache から答えた。そうでなければ欄ごと無い。 */
+            /** @description browser の cache から答えた。そうでなければフィールド自体が無い。 */
             fromCache?: boolean;
         };
         /** @description 長さの内訳 (ms)。Chromium の `ResourceTiming` の差で、該当の無い区間は 0。 */
@@ -720,7 +720,7 @@ export interface components {
             receiveMs: number;
         };
         /**
-         * @description 署名の検査 1 つぶんの結果。
+         * @description 署名の検査 1 つ分の結果。
          *
          *     - `ok`: その検査が走って合格した。
          *     - `failed`: その検査が走って不合格だった。1 つでも出れば署名は得られなかった扱いになり、
@@ -762,7 +762,7 @@ export interface components {
             spec: components["schemas"]["DismissSpec"];
         };
         /**
-         * @description 選択子の一覧に無いオーバーレイを消す第 2 パスの閾値。省略した欄は BrowserHive の既定
+         * @description 選択子の一覧に無いオーバーレイを消す第 2 パスの閾値。省略したフィールドは BrowserHive の既定
          *     (server の設定ではなくコードの定数) で埋まる。3 つの条件をすべて満たす要素を消す ——
          *     `position` が fixed か sticky・`z-index` が `minZIndex` 以上・ビューポートの
          *     `minViewportCoverageRatio` 以上を覆う。header / footer / nav / main / aside とその内側は消さない。
@@ -779,7 +779,7 @@ export interface components {
             minZIndex?: number;
         };
         /**
-         * @description banner / modal の除去を 1 回の capture だけ調整する。省略した欄は既定で埋まる。
+         * @description banner / modal の除去を 1 回の capture だけ調整する。省略したフィールドは既定で埋まる。
          *     除去は DPR のパスごとに走り、archive に残るのは最後のパスの報告。
          */
         DismissSpec: {
@@ -894,8 +894,8 @@ export interface components {
             defaultContentTypePolicies?: components["schemas"]["ContentTypePolicy"][];
         };
         /**
-         * @description 読み込み後の待ち (settle) の、取り込みごとの上書き。省いた欄はサーバ既定 (--load-wait-*)。
-         *     上限の 60,000 は navigation の予算 (30 秒) の倍。欄をまたぐ関係 (min ≤ max、quiet ≤ max) は
+         * @description 読み込み後の待ち (settle) の、取り込みごとの上書き。省いたフィールドはサーバ既定 (--load-wait-*)。
+         *     上限の 60,000 は navigation の予算 (30 秒) の倍。複数のフィールドの関係 (min ≤ max、quiet ≤ max) は
          *     model では言えないので、server が受け取ってから見る。
          */
         LoadWait: {
@@ -985,7 +985,7 @@ export interface components {
             maxPendingRequests: number;
             /**
              * @description WARC 1 本の上限。組を書く前に、いまの本がこれ以上なら次の本 (archive/data-NNN.browserhive.warc.gz) を開く。本文の上限ではない。
-             *     後から足した欄なので最後に置き、`@default(1000000000)` (既定の 1 GB) で Smithy の互換の規則に沿わせてある。
+             *     後から足したフィールドなので最後に置き、`@default(1000000000)` (既定の 1 GB) で Smithy の互換の規則に沿わせてある。
              * @default 1000000000
              */
             maxWarcBytes: number;
@@ -1143,7 +1143,7 @@ export interface components {
             /**
              * @description 本文は届いたのに、BrowserHive がバイト列として得られなかった URL。文字から組み直した本文で
              *     埋めないので、archive は本文を持たない。取り込みの失敗で、リクエストの設定をどう変えても戻らない。
-             *     コードポイント順に整列済み、常に在る。後から足した欄なので最後に置く (並びを変えると smithy diff が危険と言う)。
+             *     コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く (並びを変えると smithy diff が危険と言う)。
              */
             uninterceptedUrls?: string[];
             /**
@@ -1156,7 +1156,7 @@ export interface components {
         /**
          * @description wacz-auth の署名の結末。署名が必須だった取り込みが WACZ を作って成功したときだけ入る ——
          *     だから現れるときは常に `signed: true`。必須で得られなければ取り込みは `signing` の failed に
-         *     なってこの欄は付かず、理由は `errorDetails.message` (`a signature was required and could not
+         *     なってこのフィールドは付かず、理由は `errorDetails.message` (`a signature was required and could not
          *     be obtained: …`) に出る。
          */
         WaczSignature: {
@@ -1186,7 +1186,8 @@ export interface components {
             /**
              * @description 署名が、BrowserHive 自身が計算した `datapackage.json` のハッシュを覆っているか —— 署名
              *     サービスの応答がこだました値ではなく。設定を要さず常に走り、サービスが別のバイトに署名して
-             *     いる事態を捕まえるのはここ。
+             *     いる事態を捕まえるのはここ。応答の `hash` の欄がそのハッシュと違う応答も、署名は `ok` のまま
+             *     取り込みを失敗させる (digest に書かれるのは欄で、第三者は欄で確かめるため)。
              */
             signature: components["schemas"]["CheckOutcome"];
             /**
@@ -1241,9 +1242,9 @@ export interface components {
             totalDenied: number;
             /**
              * @description URL の方針 (`no-body`) に当たり、本文を取らずに記録した応答。content-type の方針にも
-             *     当たったものはこちらに数える —— 先に決まるのが URL の方針だから。後から足した欄なので
+             *     当たったものはこちらに数える —— 先に決まるのが URL の方針だから。後から足したフィールドなので
              *     最後に置き、`@default(0)` で Smithy の互換の規則に沿わせてある。JSON Schema の側では
-             *     `required` のままで、この欄を持たない古い server の manifest は検証に通らない。
+             *     `required` のままで、このフィールドを持たない古い server の manifest は検証に通らない。
              * @default 0
              */
             totalSkippedUrlPolicy: number;
@@ -1251,14 +1252,14 @@ export interface components {
              * @description 本文は届いたのに、バイト列として得られなかったので、本文を持たずに記録した応答 (要求の関所が
              *     応答の段で読めなかった・読み取りが失敗した)。BrowserHive WARC には `truncated: not-intercepted` の metadata が
              *     1 つずつ残り、URL は `completeness.uninterceptedUrls` に載る。上限を上げても戻らない。
-             *     後から足した欄なので最後に置き、`@default(0)` で Smithy の互換の規則に沿わせてある。
+             *     後から足したフィールドなので最後に置き、`@default(0)` で Smithy の互換の規則に沿わせてある。
              * @default 0
              */
             totalNotIntercepted: number;
             /**
              * @description 隠す値を含む文字でない本文を落として記録した応答。BrowserHive WARC には `truncated: secret` の metadata が
              *     1 つずつ残る。値を隠すと決めた結果なので、`completeness` のどの一覧にも載らない。
-             *     後から足した欄なので最後に置き、`@default(0)` で Smithy の互換の規則に沿わせてある。
+             *     後から足したフィールドなので最後に置き、`@default(0)` で Smithy の互換の規則に沿わせてある。
              * @default 0
              */
             totalSkippedSecret: number;
