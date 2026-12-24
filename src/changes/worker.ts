@@ -4,7 +4,8 @@
  * 1. 比べる (Claude なし): 締まった予定の回を拾い、同じ予定・同じ撮り方の前の回とページの URL で組にする。文字の
  *    digest が同じページは何もしない。違うページだけ前と今の WACZ を保管庫から読み直し、`changeOf` で差分を作る
  * 2. 要約する (Claude を 1 回): 差分のある回を拾い、違ったページの差分をまとめて Claude に読ませ、派生の層に残す。
- *    組織の月の上限に届いていれば待つ (`budget_wait`)。Claude が答えなければ間を空けて 3 回まで、断られたら終える
+ *    組織の月の上限に届いていれば待つ (`budget_wait`)。Claude が答えなければ間を空けて 3 回まで、断られたら終える。
+ *    鍵か権限で断られたら (401・403)、待ってもやり直しても通らないので、1 回目で終える
  *
  * 比べるほうを先にする (安く、次の要約の材料になる)。鍵が無い配備では要約しない (回は「差分あり」で止まる)。
  * 状態の語は `036` に書いた。周回の例外で API を落とさない。
@@ -39,7 +40,7 @@ const log = createChildLogger({ module: "changes" });
 export const CHANGE_TICK_INTERVAL_MS = 30_000;
 /** 拾った回を持つ時間。保管庫を数本読むか、Claude を 1 回待つ (時間切れは 120 秒) より長く。 */
 export const LEASE_MS = 5 * 60_000;
-/** Claude が答えなかったときに、やり直すまでの間。3 回目で終える。 */
+/** Claude が答えなかったときに、やり直すまでの間。3 回目で終える (3 つ目の 30 分は使わない)。鍵・権限の誤りはやり直さない。 */
 export const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000] as const;
 /** 月の上限で待つ回を見直す間。 */
 export const BUDGET_RECHECK_MS = 60 * 60_000;
@@ -169,12 +170,13 @@ const summarizeRun = async (
     result = await summarizeChanges(claude, pages);
   } catch (err) {
     if (!(err instanceof ClaudeUnavailable)) throw err;
+    const ends = terminal || err.accessDenied;
     await deps.store.failAttempt(
       job.crawlId,
-      { error: err.message, terminal, nextAttemptAt: retryAt },
+      { error: err.message, terminal: ends, nextAttemptAt: retryAt },
       now,
     );
-    return { kind: terminal ? "failed" : "retry", crawlId: job.crawlId };
+    return { kind: ends ? "failed" : "retry", crawlId: job.crawlId };
   }
   if (result.kind !== "summarized") {
     // 払った試みは月の上限に数える。入力の digest に試みの番号を付け、成功の一意 (`034`) とぶつけない

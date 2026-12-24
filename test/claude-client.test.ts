@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { attemptsOf, CLAUDE_MODEL } from "../src/claude/client.js";
+import { ClaudeUnavailable } from "../src/claude/types.js";
 
 const SERVED = {
   input_tokens: 3000,
@@ -36,5 +37,20 @@ describe("試みごとの usage (attemptsOf)", () => {
       usage: { ...SERVED, iterations: [{ ...SERVED, model: null }] },
     });
     expect(attempts).toEqual([{ model: CLAUDE_MODEL, usage: { ...SERVED, model: null } }]);
+  });
+});
+
+describe("Claude に届かなかった誤り (ClaudeUnavailable)", () => {
+  it("鍵か権限の断り (401・403) だけを accessDenied と言う", () => {
+    expect(new ClaudeUnavailable("401", 401).accessDenied).toBe(true);
+    expect(new ClaudeUnavailable("403", 403).accessDenied).toBe(true);
+    for (const status of [400, 404, 429, 500, 529, undefined]) {
+      expect(new ClaudeUnavailable("x", status).accessDenied).toBe(false);
+    }
+  });
+
+  it("状態を持つ (届かなかった・時間切れは undefined)", () => {
+    expect(new ClaudeUnavailable("x", 401).status).toBe(401);
+    expect(new ClaudeUnavailable("x").status).toBeUndefined();
   });
 });

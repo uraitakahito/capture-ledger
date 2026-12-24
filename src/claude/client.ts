@@ -55,7 +55,10 @@ export const claudeOf = (client: Anthropic): Claude => ({
     } catch (err) {
       // API の誤り (4xx・5xx・届かない・時間切れ) だけを包む。それ以外は capture-ledger の誤りなので、そのまま投げる
       if (err instanceof Anthropic.APIError) {
-        throw new ClaudeUnavailable(`${String(err.status ?? "-")} ${err.message}`.slice(0, 300));
+        throw new ClaudeUnavailable(
+          `${String(err.status ?? "-")} ${err.message}`.slice(0, 300),
+          typeof err.status === "number" ? err.status : undefined,
+        );
       }
       throw err;
     }

@@ -48,4 +48,16 @@ export interface Claude {
 /** Claude の API に届かなかった・断られた以外の誤りで答えが無かった。クライアントが SDK の誤りを包む。 */
 export class ClaudeUnavailable extends Error {
   override name = "ClaudeUnavailable";
+  /** API が返した HTTP の状態。届かなかった・時間切れなら undefined。 */
+  readonly status: number | undefined;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+
+  /** 鍵か権限で断られた (401・403)。待っても、やり直しても通らない。 */
+  get accessDenied(): boolean {
+    return this.status === 401 || this.status === 403;
+  }
 }
