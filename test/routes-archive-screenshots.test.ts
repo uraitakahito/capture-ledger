@@ -306,7 +306,7 @@ describe("アーカイブの一覧の行は、読み込みの後の絵の手が�
         '"sh"."stage" as "shot_stage", "sh"."skipped" as "shot_skipped", "sh"."bytes" as "shot_bytes", ' +
         '"sh"."problem" as "shot_problem" from "archives" ' +
         'left join "archive_screenshots" as "sh" on "sh"."archive_id" = "archives"."id" and "sh"."stage" = \'after-load\' ' +
-        'order by "archives"."captured_at" desc limit $1',
+        'order by "archives"."captured_at" desc, "archives"."id" desc limit $1',
     );
   });
 
@@ -315,6 +315,6 @@ describe("アーカイブの一覧の行は、読み込みの後の絵の手が�
       view: false,
       results: [[{ ...base, id: ids[0], ...none, shotStage: "after-load", shotBytes: 47692 }]],
     });
-    expect(res.json()).toEqual({ archives: [] });
+    expect(res.json()).toEqual({ archives: [], next: null });
   });
 });

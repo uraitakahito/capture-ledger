@@ -1345,6 +1345,20 @@ list ListArchivesArchives {
     member: ListArchivesArchivesItem
 }
 
+structure ListArchivesNext {
+    @required
+    before: String
+
+    @required
+    beforeId: String
+}
+
+enum ListArchivesComplete {
+    YES = "yes"
+    NO = "no"
+    UNKNOWN = "unknown"
+}
+
 enum GetScreenshotStage {
     AFTER_LOAD = "after-load"
     AFTER_CAPTURE_SCRIPTS = "after-capture-scripts"

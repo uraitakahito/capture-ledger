@@ -13,9 +13,17 @@ import type { Kysely } from "kysely";
 import type { Database } from "../db/database.js";
 import type { IdentityResolver } from "./identity.js";
 import { DEFAULT_EXPIRES_IN_SECONDS, presignArchive } from "./presign.js";
-import { unauthorized } from "./authorization.js";
+import { maySubmit, unauthorized } from "./authorization.js";
 import { mayViewArchive, viewableArchiveIds } from "./archive-visibility.js";
-import { onListedScreenshot, SCREENSHOT_COLUMNS, screenshotOf } from "./stage-screenshot.js";
+import { screenshotOf } from "./stage-screenshot.js";
+import {
+  ARCHIVE_LIST_QUERYSTRING,
+  archiveListQuery,
+  archiveRowsQuery,
+  asksFiltered,
+  pageOf,
+  type ArchiveListQuery,
+} from "./archive-list.js";
 import { getObjectRange } from "../archive/s3.js";
 import { CAPTURE_SCRIPTS_STAGE } from "../archive/stage-name.js";
 import { pictureOf, ScreenshotRecordError } from "../archive/stage-screenshots.js";
@@ -32,9 +40,6 @@ export interface RouteDeps {
   resolveIdentity: IdentityResolver;
 }
 
-/** アーカイブ一覧 1 ページあたりの行数。 */
-const PAGE_SIZE = 50;
-
 /** 返せる時点 (BrowserHive WACZ Profile の `#screenshots`)。 */
 const SCREENSHOT_STAGES = ["after-load", CAPTURE_SCRIPTS_STAGE];
 
@@ -46,6 +51,28 @@ const SCREENSHOT_MEMBER_MAX_BYTES = PICTURE_MAX_BYTES + 64 * 1024;
  * この秒数だけはブラウザに残る。WACZ は書き換わらないので、同じ URL の絵は変わらない (`immutable`)。
  */
 const SCREENSHOT_CACHE_SECONDS = DEFAULT_EXPIRES_IN_SECONDS;
+
+/** 一覧と 1 本の GET の行の形。 */
+const listedArchiveOf = (
+  a: {
+    id: string;
+    taskId: string;
+    sourceUrl: string;
+    labels: string[];
+    waczComplete: boolean | null;
+    capturedAt: Date;
+    objectKey: string;
+  } & Parameters<typeof screenshotOf>[0],
+) => ({
+  id: a.id,
+  taskId: a.taskId,
+  sourceUrl: a.sourceUrl,
+  labels: a.labels,
+  waczComplete: a.waczComplete,
+  capturedAt: a.capturedAt,
+  objectKey: a.objectKey,
+  screenshot: screenshotOf(a),
+});
 
 export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
   const { db, fga, s3, resolveIdentity } = deps;
@@ -112,49 +139,25 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
    *
    * 一貫性は既定のまま —— ここではキャッシュで構わない。一覧に出ることは何も
    * 与えない: どれかを取りに行くには、上の強一貫な Check を通る必要がある。
+   *
+   * 絞り (`url`・`since`・`until`・`complete`) と続きの印 (`next`・`beforeId`) は、クロールを頼める人だけ
+   * (CAPTURE-25。訳は `archive-list.ts` の頭)。頼めない人が絞りを渡したら、DB を読まずに空で答える。
    */
-  app.get<{ Querystring: { before?: string } }>(
+  app.get<{ Querystring: ArchiveListQuery }>(
     "/api/archives",
-    {
-      // カーソルは「いま出した最後の行の capturedAt」。形式が違えば 400 ——
-      // new Date() は不正な文字列でも投げず Invalid Date を返すので、ここで
-      // 落とさないと SQL のパラメータになり、Postgres が拒んで 500 になる。
-      schema: {
-        querystring: {
-          type: "object",
-          properties: { before: { type: "string", format: "date-time" } },
-        },
-      },
-    },
+    { schema: { querystring: ARCHIVE_LIST_QUERYSTRING } },
     async (request, reply) => {
       const identity = await resolveIdentity(request);
       if (!identity) return unauthorized(reply);
 
-      const { before } = request.query;
-      let query = db
-        .selectFrom("archives")
-        // 読み込みの後の節目のスクリーンショット (`api/stage-screenshot.ts`)。主キーが (archive_id, stage) なので
-        // 行は増えず、limit はずれない
-        .leftJoin("archiveScreenshots as sh", onListedScreenshot("archives.id"))
-        // objectKey は picker が replayweb-player へ渡す鍵。bucket は返さない —— replayweb-player は
-        // 自分の S3_BUCKET_URL で既に持っていて、両方返すと「どちらが正か」が
-        // 2 つになる。
-        .select([
-          "archives.id",
-          "archives.taskId",
-          "archives.sourceUrl",
-          "archives.labels",
-          "archives.waczComplete",
-          "archives.capturedAt",
-          "archives.objectKey",
-          ...SCREENSHOT_COLUMNS,
-        ])
-        .orderBy("archives.capturedAt", "desc")
-        .limit(PAGE_SIZE);
-      if (before !== undefined) query = query.where("archives.capturedAt", "<", new Date(before));
-      const page = await query.execute();
+      const filtered = await maySubmit(fga, identity);
+      if (!filtered && asksFiltered(request.query)) {
+        return reply.code(200).send({ archives: [], next: null });
+      }
+      const found = await archiveListQuery(db, request.query, filtered).execute();
+      const { rows: page, next } = pageOf(found, filtered);
 
-      if (page.length === 0) return reply.code(200).send({ archives: [] });
+      if (page.length === 0) return reply.code(200).send({ archives: [], next });
 
       const allowed = await viewableArchiveIds(
         fga,
@@ -162,19 +165,40 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
         page.map((archive) => archive.id),
       );
       return reply.code(200).send({
-        archives: page
-          .filter((a) => allowed.has(a.id))
-          .map((a) => ({
-            id: a.id,
-            taskId: a.taskId,
-            sourceUrl: a.sourceUrl,
-            labels: a.labels,
-            waczComplete: a.waczComplete,
-            capturedAt: a.capturedAt,
-            objectKey: a.objectKey,
-            screenshot: screenshotOf(a),
-          })),
+        archives: page.filter((a) => allowed.has(a.id)).map(listedArchiveOf),
+        next,
       });
+    },
+  );
+
+  /**
+   * アーカイブ 1 本の欄 (一覧の 1 行と同じ形を `archive` に。CAPTURE-25)。一覧に無い古いアーカイブを、検証や中身の画面で URL から
+   * 開くため。見る許可は WACZ の鍵と同じ (`can_view`。強一貫)。見てよくない・行が無いは、どちらも 404 で区別させない
+   * (上の `POST /api/archives/:id/url` と同じ)。許可を先に訊き、通らなければ DB を読まない。
+   */
+  app.get<{ Params: { id: string } }>(
+    "/api/archives/:id",
+    {
+      schema: {
+        params: {
+          type: "object",
+          properties: { id: { type: "string", pattern: UUID } },
+          required: ["id"],
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = await resolveIdentity(request);
+      if (!identity) return unauthorized(reply);
+
+      const { id } = request.params;
+      if (!(await mayViewArchive(fga, identity, id))) {
+        log.info({ subject: identity.subject, archiveId: id }, "Denied");
+        return reply.code(404).send({ error: "not found" });
+      }
+      const row = await archiveRowsQuery(db).where("archives.id", "=", id).executeTakeFirst();
+      if (row === undefined) return reply.code(404).send({ error: "not found" });
+      return reply.code(200).send({ archive: listedArchiveOf(row) });
     },
   );
 
