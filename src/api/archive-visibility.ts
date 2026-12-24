@@ -113,3 +113,38 @@ export const viewableArchiveIds = async (
       .map((entry) => entry.request.object.replace(/^archive:/, "")),
   );
 };
+
+/**
+ * 渡した id を**全部**見てよいか (合本を 1 つの WACZ に包んで落とす。CAPTURE-33)。1 本でも見てよくなければ false。
+ *
+ * 中身のバイト列を渡す前の問いなので、`mayViewArchive` と同じく古い答えを許さない (`HigherConsistency`)。
+ * **空の配列は false** —— 訊く物が無いのに通すと、WACZ の無い版の `replay.json`・`pages.json` を、組織を見ずに渡しうる
+ * (呼ぶ側の `maySubmit` は、クロールの組織を見ない)。
+ */
+export const mayViewAllArchives = async (
+  fga: OpenFgaClient,
+  identity: Identity,
+  archiveIds: readonly string[],
+): Promise<boolean> => {
+  if (archiveIds.length === 0) return false;
+  const now = new Date().toISOString();
+  const tuple_keys = membershipTuples(identity);
+  const result = await fga.batchCheck(
+    {
+      checks: archiveIds.map((id) => ({
+        user: `user:${identity.subject}`,
+        relation: "can_view",
+        object: `archive:${id}`,
+        contextualTuples: { tuple_keys },
+        context: { current_time: now },
+      })),
+    },
+    { consistency: ConsistencyPreference.HigherConsistency },
+  );
+  const allowed = new Set(
+    result.result
+      .filter((entry) => entry.allowed === true)
+      .map((entry) => entry.request.object.replace(/^archive:/, "")),
+  );
+  return archiveIds.every((id) => allowed.has(id));
+};

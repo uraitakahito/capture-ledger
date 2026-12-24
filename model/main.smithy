@@ -37,6 +37,7 @@ service CaptureLedger {
         CompareArchives
         SummarizeChanges
         CreateReplayBundle
+        GetReplayBundleWacz
         ListExemptions
         CreateExemption
         RevokeExemption

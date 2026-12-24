@@ -36,6 +36,7 @@ import { scheduleSettings } from "../config/schedules.js";
 import { scheduleStoreOf } from "../schedules/store.js";
 import { scheduleClock, type ScheduleClock } from "../schedules/tick.js";
 import { registerReplayBundleRoutes } from "./replay-bundle.js";
+import { createDownloadSlots } from "./download-slots.js";
 import { signerFromEnv } from "../config/signer.js";
 import { createReplayBundleSigner } from "../replay-bundle/sign.js";
 import { writeReplayBundle } from "../replay-bundle/write.js";
@@ -343,6 +344,8 @@ const start = async (options: ServerOptions): Promise<void> => {
       bucket: storage.bucket,
       resolveIdentity,
       ...(signer && { signer }),
+      // 1 つの WACZ に包んで流すのは、全体で 2 本・1 人 1 本まで (撮る仕事と同じ process のため)
+      downloadSlots: createDownloadSlots(2),
     });
   }
 

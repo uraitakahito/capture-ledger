@@ -183,6 +183,33 @@ export const sha256OfObject = async (
   }
 };
 
+/**
+ * オブジェクトの本文を**流して**読む。無ければ `undefined`。
+ *
+ * 合本を 1 つの WACZ に包んで落とす (`replay-bundle/package.ts`。CAPTURE-33) のに使う —— クロールの WACZ を全部、
+ * 1 本ずつ受け手へ流すので、丸ごと持たない。長さと中身の照らしは呼ぶ側がする。
+ */
+export const getObjectStream = async (
+  s3: S3Client,
+  bucket: string,
+  key: string,
+  signal?: AbortSignal,
+): Promise<Readable | undefined> => {
+  try {
+    const result = await s3.send(
+      new GetObjectCommand({ Bucket: bucket, Key: key }),
+      signal === undefined ? {} : { abortSignal: signal },
+    );
+    const body = result.Body;
+    if (body === undefined) return undefined;
+    if (!(body instanceof Readable)) throw new Error(`the store answered ${key} without a stream`);
+    return body;
+  } catch (cause) {
+    if (isNotFound(cause)) return undefined;
+    throw cause;
+  }
+};
+
 const isNotFound = (cause: unknown): boolean => {
   if (typeof cause !== "object" || cause === null) return false;
   const err = cause as { name?: string; $metadata?: { httpStatusCode?: number } };
