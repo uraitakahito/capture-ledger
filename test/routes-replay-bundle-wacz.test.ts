@@ -100,6 +100,8 @@ const build = async (
     /** 保管庫が大きさを違えて答える鍵。 */
     wrongSize?: string[];
     storeStallMs?: number;
+    /** 保管庫の HEAD を、この ms 待たせる。 */
+    headDelayMs?: number;
     submit?: boolean;
     slots?: DownloadSlots;
     maxMembers?: number;
@@ -133,10 +135,10 @@ const build = async (
       if (bytes === undefined)
         return Promise.reject(Object.assign(new Error("no such key"), { name: "NoSuchKey" }));
       if (command.constructor.name === "HeadObjectCommand")
-        return Promise.resolve({
+        return new Promise((r) => setTimeout(r, opts.headDelayMs ?? 0)).then(() => ({
           ContentLength:
             (store.get(key)?.length ?? 0) + ((opts.wrongSize ?? []).includes(key) ? 1 : 0),
-        });
+        }));
       reads.push(key);
       if ((opts.hang ?? []).includes(key)) {
         const body = new Readable({ read: () => undefined });
@@ -450,6 +452,25 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
       if (held && used === 0) break;
     }
     expect(held).toBe(true);
+    expect(used).toBe(0);
+  });
+});
+
+describe("計画の間に切れた受け手", () => {
+  it("HEAD を打つ間に受け手が切れても、止まりの時計を待たずに枠を空ける", async () => {
+    const fx = fixture(1, { size: 4 * 1024 * 1024 });
+    const b = await build(fx, { stallMs: 60_000, headDelayMs: 300 });
+    const req = http.get(url(b));
+    req.on("error", () => undefined);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(b.slots.inUse()).toBe(1);
+    req.destroy();
+    let used = -1;
+    for (let i = 0; i < 150; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      used = b.slots.inUse();
+      if (i > 40 && used === 0) break;
+    }
     expect(used).toBe(0);
   });
 });

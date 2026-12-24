@@ -232,6 +232,8 @@ export const registerReplayBundleRoutes = (
           stop.abort(new Error("the receiver went away"));
         };
         raw.once("close", onClose);
+        // 計画の間 (HEAD を打つ間) に受け手が切れていれば、close はもう出た後で、来ない
+        if (raw.destroyed || request.raw.destroyed || raw.socket?.destroyed !== false) onClose();
         void (async () => {
           try {
             for await (const chunk of streamBundlePackage({ db, s3, bucket }, bundle, {
