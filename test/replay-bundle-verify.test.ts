@@ -223,7 +223,8 @@ describe("合本を確かめる（手元の写し）", () => {
     const lines = await check(dir);
     expect(failedChecks(lines)).toEqual(["digest", "signature"]);
 
-    // 対: r3 の digest は、それ自身の hash に対しては正しい署名 (wacz-signer verify 単体の検めなら通る)
+    // 対: r3 の digest は、それ自身の hash に対しては正しい署名 (`--data` を渡さない wacz-signer verify なら署名の段は
+    // 通る。v0.10.0 からは binding の段が skipped で not valid、`--data` に r5 の replay.json を渡せば failed)
     const r3Digest = JSON.parse(await readFile(join(r3, "replay-digest.json"), "utf8")) as {
       signedData: SignedData;
     };
