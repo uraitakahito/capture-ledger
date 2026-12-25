@@ -56,6 +56,24 @@
 # 一致していなければならない。
 name: capture-ledger
 
+# ── build のメモリ ────────────────────────────────────────────────────────
+# build: を持つ service は、みな `deploy: *build-deploy` を書く (chromium-2 と browserhive-2 は
+# anchor から受け継ぐ)。
+#
+# container-compose 1.3.1 は build のたびに、この memory を Apple Container の builder
+# (buildkit の container。`container build` と分け合う 1 つ) に渡し、書いていない service には
+# 2048MB を渡す。builder は、頼まれたメモリが今と違うと作り直される —— build の cache が消え、
+# ほかで走っている build が落ちる。だから手元の builder と同じ 4096MB を書く (2048MB では
+# capture-player の build が進まなくなった)。
+#
+# この欄は起動するコンテナの上限にもなる (mem_limit が在ればそちらが勝つ)。起動の時の
+# メモリを変えないよう、mem_limit の無い service には Apple Container の既定と同じ 1gb を
+# 添えてある。cpus は書かない (書かなければ build は CPU 2 つ、起動は既定のまま)。
+x-build-deploy: &build-deploy
+  resources:
+    limits:
+      memory: 4096MB
+
 services:
   postgres:
     image: docker.io/library/postgres:17-alpine
@@ -162,6 +180,7 @@ services:
       context: ./.upstream/browserhive/chromium-server-docker
       dockerfile: docker/Dockerfile
       target: production
+    deploy: *build-deploy
     mem_limit: 4gb
     ports:
       # CDP を host にも出す (loopback のみ)。headless の描画を chrome://inspect で
@@ -192,6 +211,8 @@ services:
         # `この build は自分の出どころを名乗れない` で exit 1)。
         GIT_TAG: "${BROWSERHIVE_TAG:-}"
         GIT_REV: "${BROWSERHIVE_REV:-dev}"
+    deploy: *build-deploy
+    mem_limit: 1gb
     ports:
       # HTTP (JSON)。v12 から。v3〜v11 は同じ port で gRPC を喋っていた。TLS の証明書を
       # 渡していないので平文 —— flow のエンドポイントの既定 (http://browserhive-N.capture-ledger:50051) と対。
@@ -273,6 +294,8 @@ services:
   wacz-signer:
     build:
       context: ./.upstream/browserhive/wacz-signer
+    deploy: *build-deploy
+    mem_limit: 1gb
     # --host 0.0.0.0 にするのは、wacz-signer の既定が 127.0.0.1 で他のコンテナから
     # 一切届かないため。
     command: [
@@ -312,6 +335,8 @@ services:
     build:
       context: ./.upstream/browserhive/timestamp-authority
       target: "deploy"
+    deploy: *build-deploy
+    mem_limit: 1gb
     # この image が設定しているのは ENTRYPOINT ではなく CMD なので、バイナリ名をここで書く。
     command: [
         "timestamp-server",
@@ -357,6 +382,8 @@ services:
         # browserhive と同じ理由。web-fixtures は `/__version` でこれを出す。
         GIT_TAG: "${WEB_FIXTURES_TAG:-}"
         GIT_REV: "${WEB_FIXTURES_REV:-dev}"
+    deploy: *build-deploy
+    mem_limit: 1gb
     profiles: ["web-fixtures", "capture-fixtures"]
     networks:
       default:
@@ -384,6 +411,8 @@ services:
         # browserhive と同じ理由。replayweb-player は `/__version` に書き出す。
         GIT_TAG: "${REPLAYWEB_PLAYER_TAG:-}"
         GIT_REV: "${REPLAYWEB_PLAYER_REV:-dev}"
+    deploy: *build-deploy
+    mem_limit: 1gb
     environment:
       # 上流は複合値で渡す。素のサービス名を値に書くと container-compose が
       # その IP に書き換えてしまい、読みが全部 403 になる (browserhive で実測)。
@@ -397,7 +426,8 @@ services:
   # ReplayWeb.page と wabac.js を改変した Web Capture のビューア (CAPTURE-102)。workbench の
   # 「Web Capture ↗」がここへ、replayweb-player と同じ形の ?source=/wacz/<key> で渡す。server は
   # replayweb-player と同じコードで、/wacz/ と /q/ の形も同じ。image はビューアを Node 24 で build する
-  # (Apple Container の builder の 2 GB で、最大 1.88 GiB・75 秒。2026-11-12 に実測)。
+  # (2026-11-12 に builder の 2 GB で最大 1.88 GiB・75 秒と測ったが、後に 2 GB では進まなくなった。
+  # builder に渡す大きさは、上の「build のメモリ」)。
   capture-player:
     build:
       context: ./.upstream/capture-player
@@ -405,6 +435,8 @@ services:
         # /__version・/SOURCE.txt・About に出る (About のソースのリンクはこのタグを指す。AGPL §13)
         GIT_TAG: "${CAPTURE_PLAYER_TAG:-}"
         GIT_REV: "${CAPTURE_PLAYER_REV:-dev}"
+    deploy: *build-deploy
+    mem_limit: 1gb
     environment:
       # replayweb-player と同じ理由で複合値
       - S3_BUCKET_URL=http://seaweedfs.crawler-storage:8333/browserhive
