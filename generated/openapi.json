@@ -5502,6 +5502,17 @@
             "description": "アーカイブに残る物。`source` はコードと名前、`digest` は別名と指紋だけ。",
             "type": "string"
           },
+          "category": {
+            "anyOf": [
+              {
+                "description": "分類の id（capture-scripts の catalog の `category`）。分類の無い物は null です。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -5533,6 +5544,7 @@
         },
         "required": [
           "archive",
+          "category",
           "enabled",
           "id",
           "params",

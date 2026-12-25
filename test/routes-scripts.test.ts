@@ -246,6 +246,28 @@ describe("GET /api/capture-scripts", () => {
     });
   });
 
+  it("分類を返す（054。無い物は null）", async () => {
+    const row = (id: string, category: string | null) => ({
+      id,
+      version: 1,
+      phase: "behavior",
+      sha256: "c9",
+      sites: [],
+      params: [],
+      archive: "source",
+      enabled: true,
+      position: 0,
+      category,
+    });
+    const { res } = await get(`${BASE}`, { rows: [[row("autoscroll", "load"), row("x", null)]] });
+
+    const scripts = res.json<{ scripts: { id: string; category: string | null }[] }>().scripts;
+    expect(scripts.map((s) => [s.id, s.category])).toEqual([
+      ["autoscroll", "load"],
+      ["x", null],
+    ]);
+  });
+
   it("既定に入らない capture scripts も enabled: false で返す（名指しすれば走るので）", async () => {
     const row = {
       id: "autofetch",
@@ -288,7 +310,7 @@ describe("GET /api/capture-scripts", () => {
 
     expect(res.json<{ scripts: unknown[] }>().scripts).toEqual(rows);
     expect(queries[0]?.sql).toBe(
-      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", "position" from "capture_scripts" ' +
+      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", "position", "category" from "capture_scripts" ' +
         'order by "id", "enabled" desc, "version" desc',
     );
   });

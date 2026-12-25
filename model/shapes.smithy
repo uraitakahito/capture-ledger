@@ -1641,6 +1641,11 @@ structure ListScriptsScriptsItem {
 
     @required
     enabled: Boolean
+
+    /// 分類の id（capture-scripts の catalog の `category`）。分類の無い物は null です。
+    @required
+    @nullable
+    category: String
 }
 
 list ListScriptsScripts {

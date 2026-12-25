@@ -136,9 +136,15 @@ Capture script は 1 本ずつ `sites`（対象サイト）を持てます。小
 scheme・`*` は書けません。対象サイトのある capture script は**サイト用の capture scripts**で、クロールの起点のどれかがそのホストに
 あるときだけ走ります。照らすのは起点のホスト名との完全一致で、ポートは見ません。`example.com` と
 `www.example.com` は別のホストです。対象サイトの無い capture script は、今までどおりどこでも走ります。対象サイトは版の一部で、
-`options` と同じく、変えたら版が足されます。`import` が読む `catalog.json` の形は `capture-scripts/6`
-（capture-scripts v0.13.0 で、[クロールごとの値](#クロールごとの値)のシークレットの宣言に、値を BrowserHive WARC に残すかの `archive` が
-入った）で、`import` はそれより前の形を断ります。形の悪いホスト名や宣言も、DB に触る前に断ります。
+`options` と同じく、変えたら版が足されます。`import` が読む `catalog.json` の形は `capture-scripts/7`
+（capture-scripts v0.15.0 で `category` が入った）と `capture-scripts/6`（capture-scripts v0.13.0 で、[クロールごとの値](#クロールごとの値)の
+シークレットの宣言に、値を BrowserHive WARC に残すかの `archive` が入った）で、`import` はそれより前の形を断ります。
+形の悪いホスト名や宣言も、DB に触る前に断ります。
+
+`category` は、capture-workbench の新しいクロールの画面が capture script を畳む組（分類）です。書ける id は capture-scripts が持ち、
+capture-ledger は形（英小文字で始まる英小文字・数字・`-`）だけを見ます。実行の順と同じく版ではなく id の性質で、`import` は
+毎回 id の全部の版に書きます。書いていない項目（と `/6` の catalog）は分類なしに戻り、手で足した版は最新版の分類を受け継ぎます。
+`/6` の catalog に `category` を書いた物は断ります。
 
 capture-scripts のサイト用の capture script の見本は `egov-law-search`（対象サイト `laws.e-gov.go.jp`・v0.4.0 から）です。
 [e-Gov 法令検索](https://laws.e-gov.go.jp/)のページの中で、必須の変数 `query` の語で法令名を引き、件数と法令名を報告します。
@@ -230,13 +236,13 @@ ts-compile-service が答え、flow が報告（`POST /api/crawls/:id/pages` の
 
 Capture scripts の source は、クロールを始められる人が HTTP で読めます。
 
-| エンドポイント                                   | 返すもの                                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/capture-scripts`                       | 各 id に 1 行（サイト用の capture scripts も、既定に入らない物も）: 既定で走る版（有効な版の中の最新）か、無ければ最新版を `enabled: false` で。`id`・`version`・`phase`・`sha256`・`sites`・`params`・`archive`・`enabled`。`scripts` を書かないクロールが走らせるのは、`enabled` の物のうち対象サイトの無い物と、起点のホストに合う物。行は既定の実行順（カタログの順で、カタログに無い物はその後ろに `id` 順） |
-| `GET /api/capture-scripts/:id/versions`          | 1 つの id の版の並び（新しい順）: `version`・`phase`・`sha256`・`sites`・`params`・`archive`・`enabled`・`bytes`・`createdAt`。source は返さない                                                                                                                                                                                                                                                                  |
-| `GET /api/capture-scripts/:id/versions/:version` | 1 版を丸ごと: 上に `id`・`source`・`options` を足した物。無効な版も返す（過去のクロールが走らせた物）                                                                                                                                                                                                                                                                                                             |
-| `GET /api/host-types`                            | `import` が写した、いちばん新しい受け皿の型: `version`・`sha256`・`createdAt`・`source`・`bytes`                                                                                                                                                                                                                                                                                                                  |
-| `POST /api/capture-scripts/check`                | 書きかけの TS の変数の宣言と誤り: `params`・`diagnostics`（[クロールごとの値](#クロールごとの値)）。ts-compile-service の宛先が無い配備には無い                                                                                                                                                                                                                                                                   |
+| エンドポイント                                   | 返すもの                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/capture-scripts`                       | 各 id に 1 行（サイト用の capture scripts も、既定に入らない物も）: 既定で走る版（有効な版の中の最新）か、無ければ最新版を `enabled: false` で。`id`・`version`・`phase`・`sha256`・`sites`・`params`・`archive`・`enabled`・`category`（無ければ null）。`scripts` を書かないクロールが走らせるのは、`enabled` の物のうち対象サイトの無い物と、起点のホストに合う物。行は既定の実行順（カタログの順で、カタログに無い物はその後ろに `id` 順） |
+| `GET /api/capture-scripts/:id/versions`          | 1 つの id の版の並び（新しい順）: `version`・`phase`・`sha256`・`sites`・`params`・`archive`・`enabled`・`bytes`・`createdAt`。source は返さない                                                                                                                                                                                                                                                                                               |
+| `GET /api/capture-scripts/:id/versions/:version` | 1 版を丸ごと: 上に `id`・`source`・`options` を足した物。無効な版も返す（過去のクロールが走らせた物）                                                                                                                                                                                                                                                                                                                                          |
+| `GET /api/host-types`                            | `import` が写した、いちばん新しい受け皿の型: `version`・`sha256`・`createdAt`・`source`・`bytes`                                                                                                                                                                                                                                                                                                                                               |
+| `POST /api/capture-scripts/check`                | 書きかけの TS の変数の宣言と誤り: `params`・`diagnostics`（[クロールごとの値](#クロールごとの値)）。ts-compile-service の宛先が無い配備には無い                                                                                                                                                                                                                                                                                                |
 
 どれもクロールのエンドポイントと同じ問い（呼び出し元の組織のどれかに `can_submit`）を訊きます。名乗りが
 無ければ 401 です。許可が無ければ、どれも何も無い時と同じ答えです: 名指しの無い一覧（`GET /api/capture-scripts`）は

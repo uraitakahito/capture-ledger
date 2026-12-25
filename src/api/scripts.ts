@@ -97,16 +97,20 @@ export const registerScriptsRoute = (app: FastifyInstance, deps: ScriptsRouteDep
     // 各 id に 1 行 (サイト用の capture scripts も、既定に入らない物も)。既定で走るのは enabled の物のうち、対象サイトの無い物と起点に合う物
     const scripts = await pickable(db);
     return reply.code(200).send({
-      scripts: scripts.map(({ id, version, phase, sha256, sites, params, archive, enabled }) => ({
-        id,
-        version,
-        phase,
-        sha256,
-        sites,
-        params,
-        archive,
-        enabled,
-      })),
+      scripts: scripts.map(
+        ({ id, version, phase, sha256, sites, params, archive, enabled, category }) => ({
+          id,
+          version,
+          phase,
+          sha256,
+          sites,
+          params,
+          archive,
+          enabled,
+          // 分類 (`054`。t-pj3r)。無ければ null (分類なし)。workbench が「ほかから選ぶ」をこれで畳む
+          category,
+        }),
+      ),
     });
   });
 

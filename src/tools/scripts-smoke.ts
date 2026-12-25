@@ -50,6 +50,8 @@ const withDecl = `${id}-params`;
 // catalog の並びが既定の実行順になることを見る 2 本。id と逆の順に書く (`029`)
 const orderZ = `${id}-order-z`;
 const orderA = `${id}-order-a`;
+// 分類 (`054`。t-pj3r) を /7 の catalog で取り込み、版を足し、/6 で取り込み直す 1 本
+const categorized = `${id}-cat`;
 // 中身を隠す版 (`051`) を足す 1 本と、それを走らせたことにするクロール (`052`・`053`)
 const hiding = `${id}-hide`;
 const hiddenCrawl = randomUUID();
@@ -501,9 +503,85 @@ try {
   run = cli(["import", oldProfile]);
   check(
     "import は /5 の catalog を断る (シークレットの archive を知らない形)",
-    run.status === 1 && run.stderr.includes("capture-scripts/6 ではない"),
+    run.status === 1 && run.stderr.includes("capture-scripts/7 ではない"),
     why(run),
   );
+
+  // 054: 分類は /7 の catalog から。id の全部の版に書き、新しい版は受け継ぎ、/6 で取り込み直すと null に戻る
+  const categoryDir = join(work, "category");
+  mkdirSync(join(categoryDir, "scripts"), { recursive: true });
+  writeFileSync(join(categoryDir, "scripts", "x.ts"), A);
+  const writeCategoryCatalog = (profile: string, category?: string) =>
+    writeFileSync(
+      join(categoryDir, "catalog.json"),
+      JSON.stringify({
+        profile,
+        scripts: [
+          {
+            id: categorized,
+            phase: "behavior",
+            file: "scripts/x.ts",
+            summary: "smoke",
+            ...(category === undefined ? {} : { category }),
+          },
+        ],
+      }),
+    );
+  const categories = async () =>
+    (
+      await pool.query<{ version: number; category: string | null }>(
+        "SELECT version, category FROM capture_scripts WHERE id = $1 ORDER BY version",
+        [categorized],
+      )
+    ).rows;
+  writeCategoryCatalog("capture-scripts/7", "load");
+  run = cli(["import", categoryDir]);
+  check(
+    "054: import は /7 の catalog の分類を書く",
+    run.status === 0 &&
+      run.stdout.includes("分類 load") &&
+      JSON.stringify(await categories()) === JSON.stringify([{ version: 1, category: "load" }]),
+    `${why(run)} ${JSON.stringify(await categories())}`,
+  );
+  run = cli(["add", categorized, "--file", write("cat-b.ts", B)]);
+  check(
+    "054: 手で足した新しい版は、最新版の分類を受け継ぐ",
+    run.status === 0 &&
+      JSON.stringify(await categories()) ===
+        JSON.stringify([
+          { version: 1, category: "load" },
+          { version: 2, category: "load" },
+        ]),
+    `${why(run)} ${JSON.stringify(await categories())}`,
+  );
+  writeCategoryCatalog("capture-scripts/6");
+  run = cli(["import", categoryDir]);
+  check(
+    "054: /6 の catalog で取り込み直すと、全部の版の分類が null に戻る (/6 も読む)",
+    run.status === 0 && (await categories()).every((row) => row.category === null),
+    `${why(run)} ${JSON.stringify(await categories())}`,
+  );
+  writeCategoryCatalog("capture-scripts/6", "load");
+  run = cli(["import", categoryDir]);
+  check(
+    "054: /6 の catalog に分類を書いた項目は断る (どちらの形かを取り違えない)",
+    run.status === 1 && run.stderr.includes("category は capture-scripts/7 から"),
+    why(run),
+  );
+  writeCategoryCatalog("capture-scripts/7", "Load");
+  run = cli(["import", categoryDir]);
+  check(
+    "054: 形の違う分類は断る",
+    run.status === 1 && run.stderr.includes("category が英小文字で始まる"),
+    why(run),
+  );
+  said = await pool
+    .query("UPDATE capture_scripts SET category = 'Bad Category' WHERE id = $1", [categorized])
+    .then(
+      () => "ok",
+      (err: { code?: unknown }) => String(err.code),
+    );
+  check("054: 分類の CHECK は形の違う物を断る", said === "23514", said);
 
   // 024: CHECK を DB に直に当てる。params は配列、crawls の variables と secrets は object
   said = await pool
@@ -732,7 +810,7 @@ try {
   check("rm で消せる", run.status === 0, why(run));
 } finally {
   await pool.query(
-    "DELETE FROM capture_scripts WHERE id IN ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+    "DELETE FROM capture_scripts WHERE id IN ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
     [
       id,
       imported,
@@ -746,6 +824,7 @@ try {
       orderZ,
       orderA,
       hiding,
+      categorized,
     ],
   );
   // クロールの行より先に消す (記録は `crawls` を指す)

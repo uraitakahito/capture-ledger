@@ -58,6 +58,7 @@ import {
   removeScripts,
   resolveScripts,
   setScriptEnabled,
+  setScriptCategories,
   setScriptPositions,
   sitesRefusal,
   type ScriptRow,
@@ -270,15 +271,23 @@ interface CatalogEntry {
   default: boolean;
   /** 読む値の宣言 (`024`)。書いていなければ空 (何も読まない) */
   params: ScriptParam[];
+  /** 分類 (`054`。`/7` から)。書いていなければ null (分類なし) */
+  category: string | null;
 }
 
 /**
- * 読む形。`/6` (capture-scripts v0.13.0) はシークレットの宣言に `archive` (値を BrowserHive WARC に残すか) を足した形で、それより前は
- * 断る —— 宣言 (`params`) を知らない catalog を読むと、宣言の無い capture scripts として取り込み、変数を渡すクロールが
- * 「知らない名前」で止まる。`archive` を知らない形を読んでも、取り込んだ物は隠す側に倒れるが、どちらの形かを
- * 黙って取り違えない。
+ * 読む形。`/7` (t-pj3r) は各項目に分類 (`category`) を足した形、`/6` (capture-scripts v0.13.0) はシークレットの宣言に
+ * `archive` (値を BrowserHive WARC に残すか) を足した形。**この 2 つを読み**、それより前は断る —— 宣言 (`params`) を
+ * 知らない catalog を読むと、宣言の無い capture scripts として取り込み、変数を渡すクロールが「知らない名前」で止まる。
+ * `archive` を知らない形を読んでも、取り込んだ物は隠す側に倒れるが、どちらの形かを黙って取り違えない。
+ *
+ * `/6` も読み続けるのは、分類は画面の畳み方だけで走る物を変えないから —— capture-ledger を先に上げても、`/6` の catalog の
+ * まま取り込める (分類は無し)。`/6` で `category` を書いた項目は断る (どちらの形かを取り違えない)。
  */
-const CATALOG_PROFILE = "capture-scripts/6";
+const CATALOG_PROFILES = ["capture-scripts/6", "capture-scripts/7"] as const;
+
+/** 分類の id の形。書ける id の集合は capture-scripts が持ち (その repo の tools/check.mjs)、ここは形だけを見る (`054` の CHECK と同じ) */
+const CATEGORY = /^[a-z][a-z0-9-]*$/;
 
 /** 読めた catalog か、読めなかった理由。**黙って一部だけ足さない。** */
 const readCatalog = async (dir: string): Promise<CatalogEntry[] | string> => {
@@ -296,8 +305,9 @@ const readCatalog = async (dir: string): Promise<CatalogEntry[] | string> => {
 
   const record = parsed as Record<string, unknown>;
   // profile を見るのは、別の形の catalog.json を黙って読まないため。
-  if (record["profile"] !== CATALOG_PROFILE) {
-    return `${path} の profile が ${CATALOG_PROFILE} ではない (${String(record["profile"])})`;
+  const profile = record["profile"];
+  if (!CATALOG_PROFILES.some((known) => known === profile)) {
+    return `${path} の profile が ${CATALOG_PROFILES.join(" か ")} ではない (${String(profile)})`;
   }
   const entries = record["scripts"];
   if (!Array.isArray(entries)) return `${path} に scripts の配列が無い`;
@@ -327,6 +337,15 @@ const readCatalog = async (dir: string): Promise<CatalogEntry[] | string> => {
     // 宣言は capture-scripts の check と同じ決まりで読む。1 つでも悪ければ何も足さない
     const params = readParams(entry["params"] ?? [], { summaryRequired: true });
     if ("refused" in params) return `${path}: ${id} の ${params.refused.text}`;
+    // 分類 (`/7` から)。書いていなければ分類なし。`/6` で書いた項目は、どちらの形かを取り違えないよう断る
+    const category = entry["category"] ?? null;
+    if (category !== null) {
+      if (profile !== "capture-scripts/7")
+        return `${path}: ${id} の category は capture-scripts/7 から (この catalog は ${String(profile)})`;
+      if (typeof category !== "string" || !CATEGORY.test(category)) {
+        return `${path}: ${id} の category が英小文字で始まる英小文字・数字・- ではない (${JSON.stringify(category)})`;
+      }
+    }
     out.push({
       id,
       phase,
@@ -335,6 +354,7 @@ const readCatalog = async (dir: string): Promise<CatalogEntry[] | string> => {
       sites,
       default: isDefault,
       params,
+      category,
     });
   }
   return out;
@@ -387,6 +407,7 @@ program
           `${result.reused ? "=" : "✓"} ${entry.id} v${String(result.version)}  ` +
             `${entry.phase.padEnd(8)}  sha256:${result.sha256.slice(0, 12)}…  ` +
             `${result.reused ? "中身が同じなので、版は増やしていない" : "足した"}` +
+            `${entry.category === null ? "" : `  分類 ${entry.category}`}` +
             `${sitesNote(entry.sites)}${paramsNote(entry.params)}${archiveNote(result.archive)}` +
             `${entry.default ? "" : "  既定に入らない (全版を無効にした)"}\n`,
         );
@@ -395,6 +416,11 @@ program
       await setScriptPositions(
         db,
         catalog.map((entry) => entry.id),
+      );
+      // 分類も毎回書く (順と同じ)。書いていない項目 (`/6` の catalog も) は分類なしに戻る
+      await setScriptCategories(
+        db,
+        catalog.map((entry) => ({ id: entry.id, category: entry.category })),
       );
       process.stdout.write(
         `${dir}: ${String(catalog.length)} 本を読み、${String(added)} 本が新しい版になった\n`,
