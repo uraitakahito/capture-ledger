@@ -287,6 +287,11 @@ interface FakeCrawl {
   /** 取れなかったページの数。`waczCount` と同じく、相関副問い合わせの答えの置き物。 */
   pagesFailed?: number;
   /**
+   * 走らせた登録済みの capture scripts の id (t-pj3r)。`waczCount` と同じく、`capture_scripts` から SQL で id だけを取る
+   * 副問い合わせの答えの置き物で、偽 DB は SQL を実行しない。取り方 (並び・`inline-` を除く・空の列) は CI の `src/tools/level-report-smoke.ts` が本物の Postgres で見る。
+   */
+  scriptIds?: string[];
+  /**
    * 合本の欄 (`027`)。**本物の行は必ず持つ** (列が nullable なだけで、行から欄が消えることは無い) —— 偽物の
    * 行を作る所 (下の insert と一覧の `row`) は null で埋める。
    */
@@ -2731,6 +2736,7 @@ describe("クロールの一覧", () => {
     ...NO_REPLAY_BUNDLE,
     ...NO_SCHEDULE,
     captureScripts: [],
+    scriptIds: [],
     variables: {},
     userAgent: null,
     recordRandom: false,
@@ -2776,6 +2782,21 @@ describe("クロールの一覧", () => {
     const res = await list(depsWith({ crawls: [NEW, OLD], allowed: false }));
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ crawls: [] });
+  });
+
+  // workbench が「前に同じホストで使った物」を勧めるのに読む (t-pj3r)
+  it("走らせた登録済みの capture scripts の id を、行ごとに返す", async () => {
+    const ran = row({
+      id: "44444444-4444-4444-8444-444444444444",
+      startedAt: new Date(4),
+      scriptIds: ["autoscroll", "autofetch"],
+    });
+    const res = await list(depsWith({ crawls: [OLD, ran], allowed: true }));
+    const crawls = res.json<{ crawls: { crawlId: string; scriptIds: string[] }[] }>().crawls;
+    expect(crawls.map((c) => [c.crawlId, c.scriptIds])).toEqual([
+      [ran.id, ["autoscroll", "autofetch"]],
+      [OLD.id, []],
+    ]);
   });
 
   // 一覧は 1 本と同じ欄で、誰が・どこから始めたかを返す (`044`)。workbench の「始めた人」が読む。

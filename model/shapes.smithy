@@ -435,6 +435,10 @@ structure ListCrawlsCrawlsItem {
     @required
     seeds: Strings
 
+    /// 走らせた登録済みの capture scripts の id。走った順で、このクロール専用の script は含みません。
+    @required
+    scriptIds: Strings
+
     @required
     requestedBy: String
 }

@@ -4604,6 +4604,13 @@
               }
             ]
           },
+          "scriptIds": {
+            "description": "走らせた登録済みの capture scripts の id。走った順で、このクロール専用の script は含みません。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "seeds": {
             "items": {
               "type": "string"
@@ -4655,6 +4662,7 @@
           "schedule",
           "scheduleMissed",
           "scheduledFor",
+          "scriptIds",
           "seeds",
           "startedAt",
           "state",

@@ -263,6 +263,12 @@ translates refusals; the ledger translates a crawl's failure.
 `waczCount` is how many WACZ that crawl produced. `archives.crawl_id` is empty on rows
 from before the column was added, so the count goes through `crawl_pages.task_id`.
 
+`scriptIds` lists the ids of the registered capture scripts the crawl ran, in the order they
+ran; a crawl's own script (an id starting with `inline-`) is left out. SQL picks the ids out of
+the crawl's resolved capture scripts, so only the ids reach the ledger process: that column holds
+every script's source (Postgres still expands it), and the list is fetched every 2 seconds while
+a crawl runs. The workbench uses it to suggest the capture scripts used before on the same host.
+
 A caller who may not read an archive gets **404, not 403**. A 403 would confirm
 that the id names a real archive — the enumeration leak OWASP API1:2023
 (Broken Object Level Authorization) warns about. "You may not see it" and "it

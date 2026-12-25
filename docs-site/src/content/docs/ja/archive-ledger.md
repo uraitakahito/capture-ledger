@@ -242,6 +242,12 @@ URL から開くため）。要る権限は WACZ の鍵と同じ `can_view`（�
 `waczCount` は、そのクロールから出た WACZ の数です。`archives.crawl_id` は、列を足すより前の行で
 空なので、`crawl_pages` の `task_id` を挟んで数えています。
 
+`scriptIds` は、そのクロールが走らせた登録済みの capture scripts の id で、走った順です。このクロール専用の
+script（id が `inline-` で始まる物）は含みません。クロールの解決済みの capture scripts から SQL で id だけを取り出し、
+capture-ledger には id だけを運びます。その列はどの script の source も丸ごと持ち（Postgres は列を展開します）、一覧は
+走っているクロールがあると 2 秒ごとに引かれるためです。
+workbench が、同じホストで前に使った capture scripts を勧めるのに使います。
+
 読んではいけない相手には **403 ではなく 404** を返します。403 は
 「その ID のアーカイブは実在する」ことを confirm してしまい、これは
 OWASP API1:2023 (Broken Object Level Authorization) が警告する列挙の
