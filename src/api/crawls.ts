@@ -198,6 +198,18 @@ const dispatchOf = sql<DispatchSummary | null>`(
   from crawl_levels l where l.crawl_id = crawls.id order by l.depth desc limit 1
 )`;
 
+/**
+ * 走らせた登録済みの capture scripts の id を、走った順に (`018`・`049` の `capture_scripts`。解決済みの並びが実行順)。
+ * このクロール専用の script (id が `inline-` で始まる) は除く。workbench が「前に同じホストで使った物」を勧めるのに使う (t-pj3r)。
+ * **列は解決済みの source を丸ごと持つので、行を TS で読まず、SQL で id だけを取る** —— 一覧は走っているクロールがあると
+ * 2 秒ごとに引かれる (1 本の答えが source を載せないのと同じ考え)。列が空 (`[]`) なら `{}`。
+ */
+const scriptIdsOf = sql<string[]>`(
+  select coalesce(array_agg(e.item->>'id' order by e.ord), '{}')
+  from jsonb_array_elements(crawls.capture_scripts) with ordinality as e(item, ord)
+  where e.item->>'id' not like 'inline-%'
+)`;
+
 /** その回の予定の名前。消した予定の行も残っているので、消した後も名前を言える (`032`)。 */
 const scheduleName = sql<string | null>`(
   select s.name from crawl_schedules s where s.id = crawls.schedule_id
@@ -711,6 +723,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           "runRequestedBy",
           "runRequestedByName",
           dispatchOf.as("dispatch"),
+          scriptIdsOf.as("scriptIds"),
         ])
         .orderBy("startedAt", "desc")
         .limit(CRAWLS_PAGE);
@@ -727,6 +740,8 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           // (`max_depth`・`max_pages`) と全部辿ったクロール (`completed`) の区別が付かない。呼ぶ側が両方を受け取れるようにする。
           stopReason: crawl.stopReason,
           seeds: crawl.seeds,
+          // 走らせた登録済みの capture scripts の id (走った順。このクロール専用の script は除く)。上の `scriptIdsOf`
+          scriptIds: crawl.scriptIds,
           requestedBy: crawl.requestedBy,
           // 始めた時の名前・app client・申告の名前 (`044`)。分からなければ null。表示のための物
           ...requesterNamesOf(crawl),
