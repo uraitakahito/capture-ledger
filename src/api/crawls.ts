@@ -201,7 +201,8 @@ const dispatchOf = sql<DispatchSummary | null>`(
 /**
  * 走らせた登録済みの capture scripts の id を、走った順に (`018`・`049` の `capture_scripts`。解決済みの並びが実行順)。
  * このクロール専用の script (id が `inline-` で始まる) は除く。workbench が「前に同じホストで使った物」を勧めるのに使う (t-pj3r)。
- * **列は解決済みの source を丸ごと持つので、行を TS で読まず、SQL で id だけを取る** —— 一覧は走っているクロールがあると
+ * **列は解決済みの source を丸ごと持つので、行を TS で読まず、SQL で id だけを取る**（app に運ぶのは id だけ。Postgres は列を
+ * 展開する）—— 一覧は走っているクロールがあると
  * 2 秒ごとに引かれる (1 本の答えが source を載せないのと同じ考え)。列が空 (`[]`) なら `{}`。
  */
 const scriptIdsOf = sql<string[]>`(

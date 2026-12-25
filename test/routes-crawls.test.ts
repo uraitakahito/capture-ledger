@@ -288,7 +288,7 @@ interface FakeCrawl {
   pagesFailed?: number;
   /**
    * 走らせた登録済みの capture scripts の id (t-pj3r)。`waczCount` と同じく、`capture_scripts` から SQL で id だけを取る
-   * 副問い合わせの答えの置き物で、偽 DB は SQL を実行しない。取り方 (並び・`inline-` を除く・空の列) は実機に当てて確かめた。
+   * 副問い合わせの答えの置き物で、偽 DB は SQL を実行しない。取り方 (並び・`inline-` を除く・空の列) は CI の `src/tools/level-report-smoke.ts` が本物の Postgres で見る。
    */
   scriptIds?: string[];
   /**

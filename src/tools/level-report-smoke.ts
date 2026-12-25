@@ -10,6 +10,9 @@
  *      task_id も無い・帰属の行も無い (両方とも残らない)・段の期限は手放されている
  *   2. trigger を外し、同じ鍵で同じ報告をもう 1 度 → 200。ページは閉じ、帰属の行が在る
  *   3. もう 1 度 → 最初の答えが返り、帰属の行は増えない
+ *   4. クロールの一覧の `scriptIds` (t-pj3r)。同じクロールの行の `capture_scripts` を `inline-close`・`autoscroll`・`autofetch`
+ *      の順にして → `["autoscroll", "autofetch"]` (走った順のまま、このクロール専用の script を除く)。空の列 → `[]`。
+ *      一覧は `capture_scripts` から SQL で id だけを取る副問い合わせで、試験 (`test/routes-crawls.test.ts`) の偽 DB は流さない
  *
  * 1 つ目が通らない (ページだけ閉じて task_id が残る) なら、2 つの書き込みが別々に戻っている。
  *
@@ -187,6 +190,29 @@ try {
     `${String(again.statusCode)} ${again.body}`,
   );
   check("帰属の行は増えない", (await submissions()) === 1);
+
+  // ── 4. クロールの一覧の scriptIds ───────────────────────────────────────
+  const listed = async () =>
+    (await app.inject({ method: "GET", url: "/api/crawls" }))
+      .json<{ crawls: { crawlId: string; scriptIds: string[] }[] }>()
+      .crawls.find((crawl) => crawl.crawlId === crawlId)?.scriptIds;
+  const ran = [
+    { id: "inline-close", version: 1, source: "document.querySelector('.banner')?.remove();" },
+    { id: "autoscroll", version: 4, source: "/* autoscroll */" },
+    { id: "autofetch", version: 3, source: "/* autofetch */" },
+  ];
+  await sql`update crawls set capture_scripts = ${JSON.stringify(ran)}::jsonb where id = ${crawlId}`.execute(
+    db,
+  );
+  const ids = await listed();
+  check(
+    "一覧の scriptIds は走った順のまま、このクロール専用の script を除く",
+    JSON.stringify(ids) === JSON.stringify(["autoscroll", "autofetch"]),
+    JSON.stringify(ids),
+  );
+  await sql`update crawls set capture_scripts = '[]'::jsonb where id = ${crawlId}`.execute(db);
+  const none = await listed();
+  check("空の列の scriptIds は []", JSON.stringify(none) === "[]", JSON.stringify(none));
 } finally {
   await app.close();
   await sql`drop trigger if exists ${trigger} on capture_submissions`.execute(db);
