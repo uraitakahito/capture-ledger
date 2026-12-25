@@ -537,6 +537,11 @@ export interface CaptureScriptsTable {
    * カタログが正)。カタログに無い物は既定の 1000。
    */
   position: ColumnType<number, number | undefined, number>;
+  /**
+   * 分類 (`054`。t-pj3r)。`position` と同じく版ではなく id の性質で、全部の版に同じ値を持つ (カタログが正)。
+   * 無ければ null (分類なし)。CHECK は形だけを見る
+   */
+  category: ColumnType<string | null, string | null | undefined, string | null>;
   createdAt: ColumnType<Date, string | undefined, never>;
 }
 

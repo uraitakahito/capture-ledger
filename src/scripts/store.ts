@@ -395,7 +395,17 @@ export const addScript = async (
   return db.transaction().execute(async (trx) => {
     const latest = await trx
       .selectFrom("captureScripts")
-      .select(["version", "source", "sha256", "options", "sites", "params", "archive", "position"])
+      .select([
+        "version",
+        "source",
+        "sha256",
+        "options",
+        "sites",
+        "params",
+        "archive",
+        "position",
+        "category",
+      ])
       .where("id", "=", input.id)
       .orderBy("version", "desc")
       .limit(1)
@@ -440,6 +450,8 @@ export const addScript = async (
         archive,
         // 順は id の性質。手で足した新しい版が後ろへ飛ばないように、最新版の値を受け継ぐ
         position: latest?.position,
+        // 分類も id の性質 (`054`)。同じく最新版の値を受け継ぐ
+        category: latest?.category ?? null,
       })
       .returning(["version", "sha256"])
       .executeTakeFirstOrThrow();
@@ -607,6 +619,22 @@ export const setScriptPositions = async (
 };
 
 /**
+ * 分類を書く (`054`。t-pj3r)。`entries` の各 id の**全部の版**に、その値を (null なら分類なし)。分類は版ではなく id の性質なので、
+ * `distinct on` がどの版の行を選んでも同じ値になるようにする (`setScriptPositions` と同じ)。`import` が catalog の項目ごとに
+ * 毎回書くので、分類を書いていない項目 (`/6` の catalog も) は null に戻る。
+ */
+export const setScriptCategories = async (
+  db: Kysely<Database>,
+  entries: readonly { id: string; category: string | null }[],
+): Promise<void> => {
+  await db.transaction().execute(async (trx) => {
+    for (const { id, category } of entries) {
+      await trx.updateTable("captureScripts").set({ category }).where("id", "=", id).execute();
+    }
+  });
+};
+
+/**
  * 既定の実行順に並べる。`position` が小さい順で、同じなら id の順 (id は一意)。
  *
  * **SQL では並べない。** `distinct on ("id")` は `order by` の先頭が id でないと Postgres が断る。
@@ -676,6 +704,7 @@ export const pickable = async (
     archive: ScriptArchive;
     enabled: boolean;
     position: number;
+    category: string | null;
   }[]
 > =>
   inRunOrder(
@@ -691,6 +720,7 @@ export const pickable = async (
         "archive",
         "enabled",
         "position",
+        "category",
       ])
       .distinctOn("id")
       .orderBy("id")

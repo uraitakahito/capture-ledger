@@ -14,6 +14,7 @@ import {
   readParams,
   readScript,
   resolveScripts,
+  setScriptCategories,
   setScriptPositions,
   sitesRefusal,
 } from "../src/scripts/store.js";
@@ -322,6 +323,47 @@ describe("既定の実行順を書く（カタログの並び）", () => {
   });
 });
 
+describe("分類を書く（catalog の category。054）", () => {
+  it("各 id の全部の版に、その値を書く（null は分類なし・版を絞らない・1 つのトランザクション）", async () => {
+    const { db, queries } = recordingDb([]);
+
+    await setScriptCategories(db, [
+      { id: "autoscroll", category: "load" },
+      { id: "egov-law-search", category: null },
+    ]);
+
+    expect(queries.map((q) => q.sql.split(" ")[0])).toEqual([
+      "begin",
+      "update",
+      "update",
+      "commit",
+    ]);
+    expect(queries[1]?.sql).toBe('update "capture_scripts" set "category" = $1 where "id" = $2');
+    expect(queries[1]?.parameters).toEqual(["load", "autoscroll"]);
+    expect(queries[2]?.parameters).toEqual([null, "egov-law-search"]);
+  });
+
+  it("新しい版は最新版の分類を受け継ぐ（手で足した版が分類なしに落ちない）", async () => {
+    const latest = {
+      version: 1,
+      source: "old;",
+      sha256: "h",
+      options: {},
+      sites: [],
+      params: [],
+      position: 2,
+      category: "load",
+    };
+    const { db, queries } = recordingDb([[latest], [{ version: 2, sha256: "h" }]]);
+
+    await addScript(db, { id: "autofetch", phase: "behavior", source: "new;" });
+
+    const insert = queries.find((q) => q.sql.startsWith("insert"));
+    expect(insert?.sql).toContain('"category"');
+    expect(insert?.parameters).toContain("load");
+  });
+});
+
 describe("新しい版は順を受け継ぐ", () => {
   const latest = {
     version: 1,
@@ -359,7 +401,7 @@ describe("選べる capture scripts（GET /api/capture-scripts）", () => {
     await pickable(db);
 
     expect(queries[0]?.sql).toBe(
-      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", "position" from "capture_scripts" ' +
+      'select distinct on ("id") "id", "version", "phase", "sha256", "sites", "params", "archive", "enabled", "position", "category" from "capture_scripts" ' +
         'order by "id", "enabled" desc, "version" desc',
     );
   });
