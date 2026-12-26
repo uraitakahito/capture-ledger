@@ -1015,7 +1015,8 @@ exempted, per row and host name: `pages` were captured, `failed` were exempted a
 and a row's limits count both. Host names drop the port.
 From v0.136.0 both split by the line of robots.txt that disallowed the pages: `lines` gives each line's
 number, text, the `User-agent` lines heading its group (`groupLine` is the first) and the name matched
-(`token`), with the pages it took (their `pages` add up to the group's). A `line` of `-1` disallowed
+(`token`), with the pages it took (their `pages` add up to the group's `pages` in `robots`, and to `pages`
+plus `failed` in `robotsOverridden`). A `line` of `-1` disallowed
 without a line matching (a URL whose scheme differs from the robots.txt read); `null` is a page from
 before v0.136.0. `robotsFetches` says, per level and host, what reading robots.txt got (`outcome`
 `fetched`, `missing` for a 4xx, `server-error` for a 5xx, `unreachable`, or `not-read` when

@@ -49,7 +49,11 @@ const withRobots = (level: LevelOptions = {}): Responder => {
   const inner = levelResponder(level);
   return {
     answer: (sql, parameters) => {
-      if (sql.startsWith('insert into "crawl_robots')) return [];
+      if (
+        sql.startsWith('insert into "crawl_robots') ||
+        sql.startsWith('delete from "crawl_robots"')
+      )
+        return [];
       return inner.answer(sql, parameters);
     },
     ...(inner.seen && { seen: inner.seen }),
@@ -113,10 +117,7 @@ describe("段の報告の robots[] と robotsLine", () => {
     const lines = insertOf(db.queries, "crawl_robots_lines");
     expect(robots?.sql).toBe(
       'insert into "crawl_robots" ("crawl_id", "depth", "host", "origin", "outcome", "http_status", "fetched_at", ' +
-        '"user_agent", "token") values ($1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict ("crawl_id", "depth", "host") ' +
-        'do update set "origin" = "excluded"."origin", "outcome" = "excluded"."outcome", ' +
-        '"http_status" = "excluded"."http_status", "fetched_at" = "excluded"."fetched_at", ' +
-        '"user_agent" = "excluded"."user_agent", "token" = "excluded"."token"',
+        '"user_agent", "token") values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
     );
     expect(robots?.parameters).toEqual([
       CRAWL,
@@ -131,8 +132,7 @@ describe("段の報告の robots[] と robotsLine", () => {
     ]);
     expect(lines?.sql).toBe(
       'insert into "crawl_robots_lines" ("crawl_id", "depth", "host", "line", "rule", "group_line", "agents") ' +
-        'values ($1, $2, $3, $4, $5, $6, $7) on conflict ("crawl_id", "depth", "host", "line") do update set ' +
-        '"rule" = "excluded"."rule", "group_line" = "excluded"."group_line", "agents" = "excluded"."agents"',
+        "values ($1, $2, $3, $4, $5, $6, $7)",
     );
     expect(lines?.parameters).toEqual([
       CRAWL,
@@ -144,19 +144,27 @@ describe("段の報告の robots[] と robotsLine", () => {
       "User-agent: *",
     ]);
 
-    // ページを閉じるのと同じ取引の中 (最初の begin と、その後の最初の commit の間)。読みは行より先 (外部の鍵)
+    // 同じ段のやり直しは置き換える: 段の読みを消してから書く (行は cascade で消える)
+    const cleared = db.queries.find((query) => query.sql.startsWith('delete from "crawl_robots"'));
+    expect(cleared?.sql).toBe('delete from "crawl_robots" where "crawl_id" = $1 and "depth" = $2');
+    expect(cleared?.parameters).toEqual([CRAWL, 0]);
+
+    // ページを閉じるのと同じ取引の中 (最初の begin と、その後の最初の commit の間)。消す・読み・行の順 (外部の鍵)
     const all = sqls(db.queries);
     const begin = all.indexOf("begin");
     const commit = all.indexOf("commit", begin);
+    expect(all.indexOf(cleared!.sql)).toBeGreaterThan(begin);
+    expect(all.indexOf(cleared!.sql)).toBeLessThan(all.indexOf(robots!.sql));
     expect(all.indexOf(robots!.sql)).toBeGreaterThan(begin);
     expect(all.indexOf(robots!.sql)).toBeLessThan(all.indexOf(lines!.sql));
     expect(all.indexOf(lines!.sql)).toBeLessThan(commit);
 
-    // 見送ったページの行に番号を書き、欄の無いページでは列に触らない
+    // 見送ったページの行に番号を書き、欄の無いページは空に戻す (やり直しで判定が変わったページに前の番号を残さない)
     const closing = db.queries.filter((query) =>
       query.sql.startsWith('update "crawl_pages" set "state"'),
     );
-    expect(closing[0]?.sql).not.toContain("robots_line");
+    expect(closing[0]?.sql).toContain('"robots_line" = $7');
+    expect(closing[0]?.parameters[6]).toBeNull();
     expect(closing[1]?.sql).toContain('"robots_line" = $7');
     expect(closing[1]?.parameters[6]).toBe(3);
   });
@@ -174,13 +182,14 @@ describe("段の報告の robots[] と robotsLine", () => {
     expect(insertOf(db.queries, "crawl_robots_lines")).toBeDefined();
   });
 
-  it("欄の無い報告（古い flow）は、2 つの表を書かない", async () => {
+  it("欄の無い報告（古い flow）は、2 つの表にもページの番号にも触らない", async () => {
     const db = recordingDb([[crawlRow()], [{ id: "11" }]], withRobots());
     const app = await build(db);
     const res = await report(app, { results: [{ url: HUB, status: "captured" }] });
     await app.close();
     expect(res.statusCode).toBe(200);
     expect(db.queries.some((query) => query.sql.includes("crawl_robots"))).toBe(false);
+    expect(db.queries.some((query) => query.sql.includes("robots_line"))).toBe(false);
   });
 
   it("行の無い番号は 400 で、何も書かない", async () => {

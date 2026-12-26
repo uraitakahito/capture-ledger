@@ -27,4 +27,4 @@ description: クロールの flow が robots.txt を読んだ結果（段とホ�
 
 番号は robots-parser の物で、1 から数えた物理の行です（コメントと空の行も数えます）。ページの行の `-1` は、robots.txt が当たった行なしにページを断ったことを言います。flow が読んだ robots.txt と scheme の違う URL を、robots-parser はそう答えます（同じホストに http と https が混ざった時。直していません）。`robots_line` の空は、v0.136.0 より前のページか、robots.txt と関わらないページです。読み戻し方は[規則が何を決めたか](/capture-ledger/ja/archive-ledger/#規則が何を決めたか)と[ページと取り込みのログ](/capture-ledger/ja/archive-ledger/#ページと取り込みのログ)に書きました。
 
-同じ段を報告し直すと、`crawl_decisions` と同じく行を置き換えます。2 つの表とも、クロールと一緒に消えます。
+同じ段を報告し直すと、その段の行を消してから書き直します。2 本目の報告に無いホストや行は残りません。2 本目で番号を持たないページは、前の番号を失います。2 つの表とも、クロールと一緒に消えます。

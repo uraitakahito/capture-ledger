@@ -12,7 +12,9 @@
  *   3. もう 1 度 → 最初の答えが返り、帰属の行は増えない
  *   1〜3 の報告は robots.txt の読みと当たった行 (CAPTURE-475・`055`) も運ぶ。1 の 500 では `crawl_robots`・
  *      `crawl_robots_lines` も残らず (ページを閉じるのと同じ取引)、2 で書かれ、判断のエンドポイント (`decisions`) とページのエンドポイント (`pages`)
- *      が本物の SQL で読み戻す (ホスト名の port を外す・段とホストで引く)。最後にクロールを消すと、2 つの表も cascade で消える
+ *      が本物の SQL で読み戻す (ホスト名の port を外す・段とホストで引く)。例外の行で外したページ (撮れた 1・撮れなかった 1) の
+ *      束も当たった行で分け、行の `pages` の和が束の `pages + failed` と合う (例外の番号を字で比べて分ける)。最後にクロールを
+ *      消すと、2 つの表も cascade で消える
  *   4. クロールの一覧の `scriptIds` (t-pj3r)。同じクロールの行の `capture_scripts` を `inline-close`・`autoscroll`・`autofetch`
  *      の順にして → `["autoscroll", "autofetch"]` (走った順のまま、このクロール専用の script を除く)。空の列 → `[]`。
  *      一覧は `capture_scripts` から SQL で id だけを取る副問い合わせで、試験 (`test/routes-crawls.test.ts`) の偽 DB は流さない
@@ -51,6 +53,10 @@ const taskId = randomUUID();
 const seed = "https://site.test/hub";
 // robots.txt が断ったページ (`055`)。当たった行は 3 行目、組の頭は 1 行目
 const hidden = "https://site.test/hidden";
+// robots.txt が断ったが、例外の行で外したページ。撮れた 1 本と撮れなかった 1 本。当たった行は 4 行目
+const exemptCaptured = "https://site.test/exempt/a";
+const exemptFailed = "https://site.test/exempt/b";
+let exemptionId = "";
 const fetchedAt = "2026-12-26T10:00:00.000Z";
 // 識別子に使うので pid だけを足す (数字)
 const fn = sql.raw(`level_report_smoke_fail_${String(process.pid)}`);
@@ -93,6 +99,14 @@ const report = () =>
           manifestError: "level-report-smoke: no manifest",
         },
         { url: hidden, status: "skipped", skipReason: "robots", robotsLine: 3 },
+        { url: exemptCaptured, status: "captured", robotsExemptionId: exemptionId, robotsLine: 4 },
+        {
+          url: exemptFailed,
+          status: "failed",
+          skipReason: "timeout",
+          robotsExemptionId: exemptionId,
+          robotsLine: 4,
+        },
       ],
       robots: [
         {
@@ -103,7 +117,10 @@ const report = () =>
           fetchedAt,
           userAgent: "level-report-smoke",
           token: "*",
-          lines: [{ line: 3, rule: "Disallow: /hidden", groupLine: 1, agents: "User-agent: *" }],
+          lines: [
+            { line: 3, rule: "Disallow: /hidden", groupLine: 1, agents: "User-agent: *" },
+            { line: 4, rule: "Disallow: /exempt/", groupLine: 1, agents: "User-agent: *" },
+          ],
         },
       ],
     },
@@ -138,9 +155,17 @@ try {
       'running', now())`.execute(db);
   await sql`
     insert into crawl_pages (crawl_id, url, depth, host, state)
-    values (${crawlId}, ${seed}, 0, 'site.test', 'pending'), (${crawlId}, ${hidden}, 0, 'site.test', 'pending')`.execute(
-    db,
-  );
+    values (${crawlId}, ${seed}, 0, 'site.test', 'pending'), (${crawlId}, ${hidden}, 0, 'site.test', 'pending'),
+      (${crawlId}, ${exemptCaptured}, 0, 'site.test', 'pending'),
+      (${crawlId}, ${exemptFailed}, 0, 'site.test', 'pending')`.execute(db);
+  exemptionId =
+    (
+      await sql<{ id: string }>`
+        insert into robots_exemptions (org_id, host, path_pattern, scope, user_agent, reason, created_by, expires_at)
+        values (${org}, 'site.test', '/exempt/', 'links', 'BrowserHive/1.0 (+https://site.test/bot)',
+          'level-report-smoke', 'smoke', now() + interval '1 day')
+        returning id::text`.execute(db)
+    ).rows[0]?.id ?? "";
   await sql`
     insert into crawl_levels (crawl_id, depth, job_id, state, args)
     values (${crawlId}, 0, ${levelKey}, 'accepted', '{}')`.execute(db);
@@ -218,8 +243,8 @@ try {
   );
   const robotsAfterRetry = await robotsCounts();
   check(
-    "再試行で robots.txt の読みと当たった行が 1 行ずつ書かれる",
-    robotsAfterRetry?.reads === 1 && robotsAfterRetry.lines === 1,
+    "再試行で robots.txt の読みが 1 行、当たった行が 2 行書かれる",
+    robotsAfterRetry?.reads === 1 && robotsAfterRetry.lines === 2,
     JSON.stringify(robotsAfterRetry),
   );
 
@@ -246,6 +271,29 @@ try {
           samples: [hidden],
         }),
     JSON.stringify(decided.robots),
+  );
+  // 例外の束: 撮れた 1・撮れなかった 1 を、外した行 (4 行目) の 1 つにまとめる。行の pages の和は pages + failed
+  const overriddenOf = (
+    await app.inject({ method: "GET", url: `/api/crawls/${crawlId}/decisions` })
+  ).json<{
+    robotsOverridden: {
+      exemptionId: string;
+      pages: number;
+      failed: number;
+      lines: { line: number | null; pages: number }[];
+    }[];
+  }>().robotsOverridden;
+  const lifted = overriddenOf[0];
+  check(
+    "判断のエンドポイントが、例外の束を外した行で分け、行の pages の和が pages + failed と合う",
+    overriddenOf.length === 1 &&
+      lifted?.exemptionId === exemptionId &&
+      lifted.pages === 1 &&
+      lifted.failed === 1 &&
+      lifted.lines.length === 1 &&
+      lifted.lines[0]?.line === 4 &&
+      lifted.lines[0].pages === 2,
+    JSON.stringify(overriddenOf),
   );
   const read = decided.robotsFetches[0];
   check(
@@ -289,7 +337,7 @@ try {
   const robotsAgain = await robotsCounts();
   check(
     "robots.txt の読みと当たった行も増えない",
-    robotsAgain?.reads === 1 && robotsAgain.lines === 1,
+    robotsAgain?.reads === 1 && robotsAgain.lines === 2,
     JSON.stringify(robotsAgain),
   );
 
@@ -321,6 +369,8 @@ try {
   await sql`drop function if exists ${fn}()`.execute(db);
   await sql`delete from capture_submissions where org_id = ${org}`.execute(db);
   await sql`delete from crawls where org_id = ${org}`.execute(db);
+  // 例外の行はページが指している間は消せないので、クロールの後に消す
+  await sql`delete from robots_exemptions where org_id = ${org}`.execute(db);
   // クロールを消すと、robots.txt の 2 つの表も消える (`055` の cascade。無いと上の delete が外部の鍵の違反で落ちる)
   const robotsAfterDelete = await robotsCounts();
   check(

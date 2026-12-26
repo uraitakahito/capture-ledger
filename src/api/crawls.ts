@@ -2096,8 +2096,11 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                 ...(page.robotsExemptionId !== undefined && {
                   robotsExemptionId: page.robotsExemptionId,
                 }),
-                // 当たった行 (`055`)。欄の無いページでは列に触らない
-                ...(page.robotsLine !== undefined && { robotsLine: page.robotsLine }),
+                // 当たった行 (`055`)。robots を載せた報告 (新しい flow) では、欄の無いページを空に戻す —— 同じ段のやり直しで
+                // 判定が変わったページに、前の番号を残さない。robots を載せない報告 (古い flow) では列に触らない
+                ...((request.body.robots !== undefined || page.robotsLine !== undefined) && {
+                  robotsLine: page.robotsLine ?? null,
+                }),
               })
               .where("crawlId", "=", crawlId)
               .where("url", "=", page.url)
@@ -2132,35 +2135,26 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           }
 
           // ── 2c. robots.txt の読みと当たった行 (`055`) ─────────────────────────
-          // この取引は、期限が切れて取り直した報告と締めた段への報告でも頭から流れる。**同じ段のやり直しは置き換える**
-          // (`crawl_decisions` と同じ) —— 足すと主の鍵がぶつかって 500 になり、その段が報告できなくなる
+          // この取引は、期限が切れて取り直した報告と締めた段への報告でも頭から流れる。**同じ段のやり直しは置き換える** ——
+          // 段の読みを消してから書く (行は cascade で消える)。足すと主の鍵がぶつかって 500 になり、上書きだけだと、計画し直して
+          // ホストや当たった行が変わった時に前の行が残る。robots を載せない報告 (古い flow) では触らない
+          if (request.body.robots !== undefined) {
+            await trx
+              .deleteFrom("crawlRobots")
+              .where("crawlId", "=", crawlId)
+              .where("depth", "=", depth)
+              .execute();
+          }
           if (robotsRows.robots.length > 0) {
             await trx
               .insertInto("crawlRobots")
               .values(robotsRows.robots.map((row): Insertable<CrawlRobotsTable> => row))
-              .onConflict((oc) =>
-                oc.columns(["crawlId", "depth", "host"]).doUpdateSet((eb) => ({
-                  origin: eb.ref("excluded.origin"),
-                  outcome: eb.ref("excluded.outcome"),
-                  httpStatus: eb.ref("excluded.httpStatus"),
-                  fetchedAt: eb.ref("excluded.fetchedAt"),
-                  userAgent: eb.ref("excluded.userAgent"),
-                  token: eb.ref("excluded.token"),
-                })),
-              )
               .execute();
           }
           if (robotsRows.lines.length > 0) {
             await trx
               .insertInto("crawlRobotsLines")
               .values(robotsRows.lines.map((row): Insertable<CrawlRobotsLinesTable> => row))
-              .onConflict((oc) =>
-                oc.columns(["crawlId", "depth", "host", "line"]).doUpdateSet((eb) => ({
-                  rule: eb.ref("excluded.rule"),
-                  groupLine: eb.ref("excluded.groupLine"),
-                  agents: eb.ref("excluded.agents"),
-                })),
-              )
               .execute();
           }
         });

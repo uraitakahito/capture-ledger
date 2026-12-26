@@ -904,7 +904,7 @@ curl 'http://localhost:7070/api/decisions?domain=ads.example.com&days=90&action=
 robots.txt が断ったが例外の行で外したページを、行とホスト名で束ねた物。`pages` は撮れた数、`failed` は外して
 撮りに行き撮れなかった数で、行の枚数の上限は両方を数える。ホスト名はポートを外す。v0.136.0 から、どちらも
 ページを断った robots.txt の行でも分ける: `lines` が行ごとの番号・字・組の頭の `User-agent` の行（`groupLine` が
-その最初の行）・照らした名（`token`）と、その行のページの数を言う（`pages` の和は束の `pages` と同じ）。`line` の
+その最初の行）・照らした名（`token`）と、その行のページの数を言う（`pages` の和は、`robots` では束の `pages`、`robotsOverridden` では束の `pages` と `failed` の和と同じ）。`line` の
 `-1` は当たった行なしに断った（読んだ robots.txt と scheme の違う URL）、`null` は v0.136.0 より前のページ。
 `robotsFetches` は、段とホストごとに robots.txt を読んだ結果（`outcome` が `fetched`・4xx の `missing`・5xx の
 `server-error`・`unreachable`・`respect_robots` が偽の `not-read`）。ページを全部撮ったホストも入るので、robots.txt を

@@ -27,4 +27,4 @@ description: What a crawl's flow got when it read robots.txt, per level and host
 
 The number is robots-parser's: the physical line counted from 1, comments and empty lines included. `-1` on a page row means robots.txt disallowed the page without a line matching it — robots-parser answers so for a URL whose scheme differs from the robots.txt the flow read (http and https mixed on one host; not fixed). An empty `robots_line` is a page from before v0.136.0, or one robots.txt had nothing to do with. How they are read back is in [What the rules decided](/capture-ledger/archive-ledger/#what-the-rules-decided) and [Pages and their capture logs](/capture-ledger/archive-ledger/#pages-and-their-capture-logs).
 
-Reporting the same level again replaces its rows, as `crawl_decisions` does. Both tables are deleted with their crawl.
+Reporting the same level again replaces the level's rows: they are deleted and written again, so a host or line the second report no longer has does not stay. A page the second report gives no line loses the one it had. Both tables are deleted with their crawl.
