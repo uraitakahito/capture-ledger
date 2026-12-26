@@ -83,6 +83,10 @@ if (report.status !== "success" || report.artifacts?.wacz === undefined) {
   （Chrome は動画の要求を取り消す）・接続の切れ・記録を止めた時にまだ受けていた物
   （`completeness.interruptedUrls`。BrowserHive v35.3.0 から）。**v35.3.0 より前、こうした取り込みは
   `true` と報告していました**
+- 同時に進む要求が上限（`--wacz-max-pending-requests`）を超えたので、BrowserHive が終わる前に追うのを
+  やめた要求。archive はその交信の何も持ちません（`completeness.evictedUrls`。BrowserHive v35.4.0 から）。
+  応答が届いていなくても載るので、実は本文を持たずに終わった要求を名指すこともあります。
+  **v35.4.0 より前、こうした取り込みは `true` と報告していました**
 
 容量の上限は BrowserHive v1.11.0 で加わりました。**それ以前、上限に当たった取り込みは
 `true` と報告していました。** この field より前の取り込みや、記録しなかった

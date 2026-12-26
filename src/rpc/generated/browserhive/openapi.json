@@ -139,6 +139,7 @@
                                                     "truncatedUrls": [],
                                                     "uninterceptedUrls": [],
                                                     "interruptedUrls": [],
+                                                    "evictedUrls": [],
                                                     "crashedTargets": [],
                                                     "complete": true
                                                 },
@@ -281,6 +282,7 @@
                                                     "truncatedUrls": [],
                                                     "uninterceptedUrls": [],
                                                     "interruptedUrls": [],
+                                                    "evictedUrls": [],
                                                     "crashedTargets": [],
                                                     "complete": true
                                                 },
@@ -1971,7 +1973,7 @@
                     },
                     "complete": {
                         "type": "boolean",
-                        "description": "5 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`crashedTargets`) がどれも空なら true。"
+                        "description": "6 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`evictedUrls`・`crashedTargets`) がどれも空なら true。"
                     },
                     "uninterceptedUrls": {
                         "type": "array",
@@ -1992,7 +1994,14 @@
                         "items": {
                             "type": "string"
                         },
-                        "description": "応答の見出しがページに届いたのに、本文を受け終える前に要求が終わった URL (ページかブラウザの取り消し・接続の切れ・\n記録を止めた時にまだ受けていた・本文を取りに行っている間に記録を止めた)。archive は本文を持たず、上限を上げても戻らない。\n本文を送らない応答 (HEAD への答え・1xx・204・205・3xx)・方針で省いた本文・同じ URL の本文を archive が全部持つ時\n(本文を持つ 200、または同じ長さと ETag の 206 の範囲が全体を覆う時) は載らない。終わりを観測できない要求 (別サイトの iframe の\n文書・dedicated worker の script) も載らない。コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。"
+                        "description": "応答の見出しがページに届いたのに、本文を受け終える前に要求が終わった URL (ページかブラウザの取り消し・接続の切れ・\n記録を止めた時にまだ受けていた・本文を取りに行っている間に記録を止めた)。archive は本文を持たず、上限を上げても戻らない。\n本文を送らない応答 (HEAD への答え・1xx・204・205・3xx)・方針で省いた本文・同じ URL の本文を archive が全部持つ時\n(本文を持つ 200、または同じ長さと ETag の 206 の範囲が全体を覆う時) は載らない。終わりを観測できない要求 (別サイトの iframe の\n文書・dedicated worker の script) も載らない。コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。\n進行中の要求の数の上限を超えて追い出した要求は、ここでなく `evictedUrls` に載る。"
+                    },
+                    "evictedUrls": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "進行中の要求の数の上限 (`maxPendingRequests`) を超えたので、BrowserHive が終わる前に追うのをやめた要求の URL。\narchive はその交信の何も持たない。上限を上げれば戻る。追い出した後の出来事は聞いていないので、応答の見出しが\n届いていなくても載る —— そのため、実は本文を持たずに終わった要求の URL も載りうる。HEAD の要求・本文を送らない応答\n(見出しが届いていた時)・方針で省いた本文・終わりを観測できない要求・同じ URL の本文を archive が全部持つ時は載らない。\nコードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。"
                     }
                 },
                 "required": [
@@ -2082,7 +2091,7 @@
                     },
                     "totalIncomplete": {
                         "type": "number",
-                        "description": "記録を止めた時点でまだ終わっていなかった要求 (長く開いたままの接続など) と、\nbrowser が読み終えたのに、本文を取りに行っている最中で、待つ上限までに戻らなかった応答。\nどちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。\n`reason` は `stop-while-pending` か `stop-while-fetching-body`)。方針で差し止めた要求 (`no-archive`) は数えない。\n応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。"
+                        "description": "記録を止めた時点でまだ終わっていなかった要求 (長く開いたままの接続など) と、\nbrowser が読み終えたのに、本文を取りに行っている最中で、待つ上限までに戻らなかった応答。\nどちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。\n`reason` は `stop-while-pending` か `stop-while-fetching-body`)。方針で差し止めた要求 (`no-archive`) は数えない。\n応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。\n進行中の要求の数の上限 (`maxPendingRequests`) を超えたので追い出した要求も数える (`reason` は `evicted`。\n`completeness.evictedUrls` に載る。載る条件はそちら)。"
                     },
                     "totalBodyBytes": {
                         "type": "number",

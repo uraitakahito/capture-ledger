@@ -85,6 +85,11 @@ archive is missing at least one body, or a part of the page died during the capt
   by the page or the browser (Chrome cancels video requests), the connection broke, or still
   arriving when recording stopped (`completeness.interruptedUrls`, from BrowserHive v35.3.0).
   **Before v35.3.0, such a capture reported `true`**
+- a request BrowserHive stopped tracking before it ended, because more requests were in flight
+  than its cap (`--wacz-max-pending-requests`), so the archive holds nothing of its exchange
+  (`completeness.evictedUrls`, from BrowserHive v35.4.0). It is listed even when no response had
+  arrived, so it can name a request that in fact ended with no body. **Before v35.4.0, such a
+  capture reported `true`**
 
 The size cap arrived in BrowserHive v1.11.0. **Before that, a capture that hit the
 cap reported `true`.** It is `NULL` for captures from before the field existed,
