@@ -57,7 +57,18 @@ organization can read the archive but nobody can delete it.
 
 ## Delivery
 
-`pnpm run fga:drain`, or the API process's timer, drains it.
+There are two ways out.
+
+- **Draining:** `pnpm run fga:drain`, or the API process's timer (every five seconds), delivers the
+  pending rows in batches (below).
+- **The level report delivers at once:** a crawl's level report delivers the rows it queued, **by id**,
+  before it closes the crawl (CAPTURE-334 — waiting for the timer made the signed URL 404 right after the
+  close). This one **waits** for locks (`FOR UPDATE` without `SKIP LOCKED`). If the timer holds the same
+  row, it waits for that transaction to end, then does nothing if the row was delivered and delivers it
+  itself if it was put back. It waits at most 2 seconds for a lock (`lock_timeout`) and 3 seconds in all,
+  and does not retry writes. Rows past that are left to the timer.
+
+The drain looks like this:
 
 ```sql
 SELECT … FROM fga_outbox WHERE processed_at IS NULL

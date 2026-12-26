@@ -2171,6 +2171,9 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           //
           // **読むのは報告が運んだ鍵。** 書けなかった取り込みには鍵が無く、admitLevel は
           // それを飛ばす。
+          //
+          // **締める (下の 6) 前に、入れた物の権限を OpenFGA へ届ける** (CAPTURE-334)。admitLevel は届け終わるか
+          // 3 秒の締め切りまで待って返る。届く前に締めると、締まった直後の WACZ の署名付き URL が 404 になる。
           const admitted = await admitLevel(
             submitted.map((r) => ({
               taskId: r.taskId,
@@ -2179,6 +2182,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
             })),
             {
               db,
+              fga,
               s3: deps.s3,
               bucket: deps.bucket,
               crawlId,

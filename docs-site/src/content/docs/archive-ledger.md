@@ -30,6 +30,12 @@ So the tuple write is _recorded_ as an outbox row **inside the same transaction
 as the archive**. Either both land or neither does. A worker delivers it
 afterwards and retries until OpenFGA accepts it.
 
+**A crawl's level report delivers the rows it queued itself, before it closes the crawl** (CAPTURE-334).
+Left to the API's timer alone (every five seconds), `POST /api/archives/:id/url` answered 404 for the few
+seconds between the close and the delivery. The report waits at most three seconds; when OpenFGA does not
+answer or is slow, it leaves those rows to the timer and closes anyway (only then, or when the API went down before delivering, can the URL 404 for about
+five seconds after the close). Archives entered later by `reconcile` are delivered by the timer too.
+
 Delivery is at-least-once, and a tuple that is already there counts as
 delivered.
 
@@ -1684,9 +1690,10 @@ replaying the bundle (`replay.json`). Without `rev`, it packs the revision the c
   `crawl-<id>-r<rev>.multi.wacz` and its title says that it wraps N original WACZ files and is not signed itself.
   It carries no `browserhive:capture`, so it does not claim to be a BrowserHive WACZ.
 - **Who may download it:** someone who has `can_submit` and may `can_view` **every** WACZ in it. If even one is not
-  viewable the answer is 404, without saying what is missing. A revision with no WACZ is also 404. A WACZ that was just
-  admitted becomes viewable only once its OpenFGA tuples have been written (about 5 seconds), so a download may 404 in
-  that window. A narrow scope (the AI agent) gets 403 and runs the command below instead.
+  viewable the answer is 404, without saying what is missing. A revision with no WACZ is also 404. A WACZ entered by a
+  crawl's level report is viewable by the time the crawl closes (see "Why the outbox exists"). When OpenFGA did not
+  answer at once, the API went down before delivering, or the WACZ was entered later by `reconcile`, it becomes viewable only once its tuples have been
+  written (about 5 seconds), so a download may 404 in that window. A narrow scope (the AI agent) gets 403 and runs the command below instead.
 - **Limits:** at most 300 WACZ files in one file (413 above that). When the downloaded file is opened, the viewer
   opens every inner WACZ and reads its index up front, so the wait grows with the count and with how heavy the indexes
   are. With made-up WACZ files of 300 index lines each, 100 of them took about 7 seconds to show the first page and 300

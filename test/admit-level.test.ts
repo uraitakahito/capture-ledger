@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * 段の報告から capture-ledger へ載せる経路。
@@ -15,6 +15,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("../src/archive/s3.js", () => ({ getJsonObject: vi.fn() }));
 vi.mock("../src/archive/admit.js", () => ({ admitArchive: vi.fn() }));
+vi.mock("../src/fga/outbox-worker.js", () => ({ deliverOutboxRows: vi.fn() }));
 // `readManifest` だけを偽物にする。**本物だと `undefined` を渡された時点で投げる**ので、
 // 「飛ばした」と「投げて catch された」が同じ結果に見えてしまう (反証で素通りした)。
 vi.mock("../src/archive/manifest.js", async (importOriginal) => ({
@@ -25,7 +26,8 @@ vi.mock("../src/archive/manifest.js", async (importOriginal) => ({
 const { getJsonObject } = await import("../src/archive/s3.js");
 const { admitArchive } = await import("../src/archive/admit.js");
 const { readManifest } = await import("../src/archive/manifest.js");
-const { admitLevel } = await import("../src/crawl/admit-level.js");
+const { deliverOutboxRows } = await import("../src/fga/outbox-worker.js");
+const { admitLevel, DELIVER_DEADLINE_MS } = await import("../src/crawl/admit-level.js");
 
 /** 段の報告が運んできたページ。鍵は BrowserHive の答えを模した綴り。 */
 const page = (taskId: string, url: string) => ({
@@ -47,6 +49,7 @@ const manifest = (taskId: string) => ({
 
 const options = {
   db: {} as never,
+  fga: {} as never,
   s3: {} as never,
   bucket: "b",
   crawlId: "c1",
@@ -58,6 +61,8 @@ beforeEach(() => {
   vi.mocked(getJsonObject).mockReset();
   vi.mocked(admitArchive).mockReset();
   vi.mocked(readManifest).mockClear();
+  vi.mocked(deliverOutboxRows).mockReset();
+  vi.mocked(deliverOutboxRows).mockResolvedValue({ delivered: 0, failed: 0 });
 });
 
 describe("capture-ledger に載せる", () => {
@@ -261,5 +266,123 @@ describe("取り込みのログの数を返す", () => {
 
     expect(result.registered).toBe(1);
     expect(result.logCounts.size).toBe(0);
+  });
+});
+
+/**
+ * 入れた物の権限を、締める前に OpenFGA へ届ける (CAPTURE-334)。
+ *
+ * 呼ぶ側 (段の報告) は、`admitLevel` が返った後でクロールを締める。だから見るのは **待ってから返ること** —— 待たずに
+ * 投げると、締めと競って、締まった直後の署名付き URL が 404 になる窓が残る。届かない・遅い時は、投げずに進む
+ * (行はタイマーが届ける)。
+ */
+describe("入れた物の権限を、締める前に届ける", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("この段で積んだ outbox の行を、名指して届ける", async () => {
+    vi.mocked(getJsonObject).mockImplementation((_s3, _bucket, key: string) =>
+      Promise.resolve(manifest(key.split("_")[0] ?? "")),
+    );
+    vi.mocked(admitArchive)
+      .mockResolvedValueOnce({ archiveId: "a1", outboxId: "11" })
+      .mockResolvedValueOnce({ reason: "already-known" })
+      .mockResolvedValueOnce({ archiveId: "a3", outboxId: "13" });
+
+    await admitLevel(
+      [
+        page("t1", "https://site.test/a"),
+        page("t2", "https://site.test/b"),
+        page("t3", "https://site.test/c"),
+      ],
+      options,
+    );
+
+    expect(deliverOutboxRows).toHaveBeenCalledTimes(1);
+    const [db, fga, ids, until] = vi.mocked(deliverOutboxRows).mock.calls[0] ?? [];
+    expect(db).toBe(options.db);
+    expect(fga).toBe(options.fga);
+    // 既に在った取り込みは、最初の時に積んでいる。ここでは積んでいないので名指さない
+    expect(ids).toEqual(["11", "13"]);
+    expect(typeof until).toBe("number");
+  });
+
+  it("何も入らなかった段では、届ける手を呼ばない", async () => {
+    vi.mocked(getJsonObject).mockResolvedValue(manifest("t1"));
+    vi.mocked(admitArchive).mockResolvedValue({ reason: "already-known" });
+
+    await admitLevel([page("t1", "https://site.test/a")], options);
+
+    expect(deliverOutboxRows).not.toHaveBeenCalled();
+  });
+
+  it("届ける手が投げても、段は進む（数も URL も変わらない）", async () => {
+    vi.mocked(getJsonObject).mockResolvedValue(manifest("t1"));
+    vi.mocked(admitArchive).mockResolvedValue({ archiveId: "a1", outboxId: "11" });
+    vi.mocked(deliverOutboxRows).mockRejectedValue(
+      Object.assign(new Error("canceling statement due to lock timeout"), { code: "55P03" }),
+    );
+
+    const result = await admitLevel([page("t1", "https://site.test/a")], options);
+
+    expect(result.registered).toBe(1);
+    expect(result.admittedUrls).toEqual(["https://site.test/a"]);
+  });
+
+  it("届け終わるのを待ってから返る", async () => {
+    vi.mocked(getJsonObject).mockResolvedValue(manifest("t1"));
+    vi.mocked(admitArchive).mockResolvedValue({ archiveId: "a1", outboxId: "11" });
+    let finish: (() => void) | undefined;
+    vi.mocked(deliverOutboxRows).mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => {
+          resolve({ delivered: 1, failed: 0 });
+        };
+      }),
+    );
+
+    let returned = false;
+    const admitting = admitLevel([page("t1", "https://site.test/a")], options).then((result) => {
+      returned = true;
+      return result;
+    });
+    // 届ける手が呼ばれるところまで進める
+    await vi.waitFor(() => {
+      expect(deliverOutboxRows).toHaveBeenCalled();
+    });
+    await new Promise((settle) => setImmediate(settle));
+    expect(returned).toBe(false);
+
+    finish?.();
+    await admitting;
+    expect(returned).toBe(true);
+  });
+
+  it("締め切りを過ぎたら待たずに返り、その後の誤りも受ける", async () => {
+    vi.useFakeTimers();
+    vi.mocked(getJsonObject).mockResolvedValue(manifest("t1"));
+    vi.mocked(admitArchive).mockResolvedValue({ archiveId: "a1", outboxId: "11" });
+    let fail: ((err: Error) => void) | undefined;
+    vi.mocked(deliverOutboxRows).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      }),
+    );
+
+    let returned = false;
+    const admitting = admitLevel([page("t1", "https://site.test/a")], options).then((result) => {
+      returned = true;
+      return result;
+    });
+    await vi.advanceTimersByTimeAsync(DELIVER_DEADLINE_MS - 1);
+    expect(returned).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const result = await admitting;
+    expect(result.registered).toBe(1);
+
+    // 締め切りに負けた後の誤り。受け手が無いと unhandled rejection になり、vitest がこの file を落とす
+    fail?.(new Error("FGA Error: timeout of 10000ms exceeded"));
+    await vi.advanceTimersByTimeAsync(0);
   });
 });
