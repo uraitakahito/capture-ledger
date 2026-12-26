@@ -207,7 +207,7 @@ An API under the dev headers that listens on `0.0.0.0` shows a red notice at the
 - **The crawl is still running.** A page enters the ledger once the level it belonged to has been
   reported — see [While it is still running](/capture-ledger/quickstart/#while-it-is-still-running).
   The level report delivers the authorization data for the pages it entered to OpenFGA before it
-  returns. When OpenFGA did not answer at once, or a page entered later through `reconcile`, it waits
+  returns. When OpenFGA did not answer at once, the API went down before delivering, or a page entered later through `reconcile`, it waits
   for the API, which delivers every five seconds, so it takes at most about five seconds to become
   visible. Wait a moment and press 読み込む again.
 
