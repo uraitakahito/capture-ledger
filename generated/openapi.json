@@ -6377,6 +6377,7 @@
         "properties": {
           "bodyBytes": {
             "description": "取った本文の、切る前のバイトの大きさ。fetched の時だけ。",
+            "maximum": 2147483647,
             "minimum": 0,
             "type": "number"
           },
@@ -6437,9 +6438,10 @@
       "ReportLevelRobotsLinesItem": {
         "properties": {
           "agents": {
-            "description": "組の User-agent の行の字。2 行以上は改行で継ぐ。",
+            "description": "組の User-agent の行の字。2 行以上は改行で継ぐ。NUL (U+0000) は持てない。",
             "maxLength": 1024,
             "minLength": 1,
+            "pattern": "^[^\\u0000]*$",
             "type": "string"
           },
           "groupLine": {
@@ -6452,8 +6454,10 @@
             "type": "number"
           },
           "rule": {
+            "description": "その行の字。NUL (U+0000) は持てない。",
             "maxLength": 1024,
             "minLength": 1,
+            "pattern": "^[^\\u0000]*$",
             "type": "string"
           }
         },

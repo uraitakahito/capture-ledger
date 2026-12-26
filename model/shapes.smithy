@@ -1286,8 +1286,10 @@ structure ReportLevelRobotsLinesItem {
     @range(min: 1)
     line: Long
 
+    @documentation("その行の字。NUL (U+0000) は持てない。")
     @required
     @length(min: 1, max: 1024)
+    @pattern("^[^\\u0000]*$")
     rule: String
 
     @documentation("組の頭の User-agent の行の番号。line より前。")
@@ -1295,9 +1297,10 @@ structure ReportLevelRobotsLinesItem {
     @range(min: 1)
     groupLine: Long
 
-    @documentation("組の User-agent の行の字。2 行以上は改行で継ぐ。")
+    @documentation("組の User-agent の行の字。2 行以上は改行で継ぐ。NUL (U+0000) は持てない。")
     @required
     @length(min: 1, max: 1024)
+    @pattern("^[^\\u0000]*$")
     agents: String
 }
 
@@ -1340,7 +1343,7 @@ structure ReportLevelRobotsItem {
     bodySha256: String
 
     @documentation("取った本文の、切る前のバイトの大きさ。fetched の時だけ。")
-    @range(min: 0)
+    @range(min: 0, max: 2147483647)
     bodyBytes: Long
 
     @documentation("500 KiB で切ったか。fetched の時だけ。")

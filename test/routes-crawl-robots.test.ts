@@ -225,6 +225,17 @@ describe("段の報告の robots[] と robotsLine", () => {
       },
       { results: [], robots: [{ ...FETCHED, outcome: "forbidden" }] },
       { results: [], robots: [{ ...FETCHED, body: "User-agent: *" }] },
+      // NUL は Postgres の text に書けない (500 にせず 400)
+      {
+        results: [],
+        robots: [{ ...FETCHED, lines: [{ ...FETCHED.lines[0], rule: "Disallow: /a\u0000b" }] }],
+      },
+      {
+        results: [],
+        robots: [{ ...FETCHED, lines: [{ ...FETCHED.lines[0], agents: "User-agent: \u0000" }] }],
+      },
+      // 列は integer
+      { results: [], robots: [{ ...FETCHED, bodyBytes: 2147483648 }] },
     ];
     for (const body of bodies) {
       const db = recordingDb([[crawlRow()]], withRobots());
@@ -364,6 +375,15 @@ describe("撮った時の robots.txt の本文（段 2・056）", () => {
       [404, (app) => put(app, BODY), [[]]],
       // sha256 の形が違えば schema の 400 (大文字も断る)
       [400, (app) => put(app, BODY, SHA.toUpperCase()), []],
+      // NUL は Postgres の text に書けない (500 にせず 400。capture-scheduler は本文なしで報告する)
+      [
+        400,
+        (app) => {
+          const nul = "User-agent: *\u0000\n";
+          return put(app, nul, createHash("sha256").update(Buffer.from(nul, "utf8")).digest("hex"));
+        },
+        [[{ id: CRAWL }]],
+      ],
     ];
     for (const [status, send, rows] of cases) {
       const db = recordingDb(rows);

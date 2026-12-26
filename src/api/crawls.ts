@@ -154,6 +154,9 @@ const PAGES_MAX = 500;
  */
 export const PAGE_ID = "^[0-9]{1,18}$";
 
+/** NUL (U+0000) を含まない字。Postgres の text は 0x00 を持てない。 */
+const NO_NUL = "^[^\\u0000]*$";
+
 /** robots.txt の本文の sha256 (本文の字を UTF-8 にしたバイトの。小文字の 16 進・`056`)。 */
 const SHA256 = "^[0-9a-f]{64}$";
 /** 置ける robots.txt の本文の上限 (UTF-8 のバイト。capture-scheduler が切る 500 KiB と同じ・`056` の CHECK と同じ)。 */
@@ -1598,6 +1601,10 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       if (typeof body !== "string") {
         return reply.code(415).send({ error: "robots.txt must be sent as text/plain" });
       }
+      // Postgres の text は NUL (0x00) を持てない。書く時の 500 にせず、400 で断る (capture-scheduler は 400 なら本文なしで報告する)
+      if (body.includes("\u0000")) {
+        return reply.code(400).send({ error: "robots.txt has a NUL character" });
+      }
       const bytes = Buffer.from(body, "utf8");
       if (bytes.length > ROBOTS_TXT_MAX_BYTES) {
         return reply
@@ -1946,15 +1953,17 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                       required: ["line", "rule", "groupLine", "agents"],
                       properties: {
                         line: { type: "integer", minimum: 1 },
-                        rule: { type: "string", minLength: 1, maxLength: 1024 },
+                        // NUL は断る (Postgres の text は 0x00 を持てず、書く時に 500 になる)
+                        rule: { type: "string", minLength: 1, maxLength: 1024, pattern: NO_NUL },
                         groupLine: { type: "integer", minimum: 1 },
-                        agents: { type: "string", minLength: 1, maxLength: 1024 },
+                        agents: { type: "string", minLength: 1, maxLength: 1024, pattern: NO_NUL },
                       },
                     },
                   },
                   // 撮った時の本文 (`056`)。先に PUT …/robots-txt/:sha256 で置いた本文を指す
                   bodySha256: { type: "string", pattern: SHA256 },
-                  bodyBytes: { type: "integer", minimum: 0 },
+                  // 列は integer (`056`)。超える値は書く時に 500 になるので、ここで断る
+                  bodyBytes: { type: "integer", minimum: 0, maximum: 2147483647 },
                   truncated: { type: "boolean" },
                 },
               },
