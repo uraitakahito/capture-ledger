@@ -630,6 +630,12 @@ export interface CrawlPagesTable {
    * `robotsExemptionId` から写す。行の枚数の上限は、この列で数える (`exemptions/dispatch.ts`)。
    */
   robotsExemptionId: ColumnType<string | null, string | null | undefined, string | null>;
+  /**
+   * robots.txt で見送ったページ・例外の行で外したページの、当たった行の番号 (`055`)。-1 は「断られたが当たった行が無い」
+   * (robots.txt と scheme の違う URL)。行の字と組は `crawl_robots_lines` に段とホストごとに在る。空はこの版より前の記録か、
+   * robots.txt と関わらないページ。
+   */
+  robotsLine: ColumnType<number | null, number | null | undefined, number | null>;
 }
 
 /** 取り込みのログの数 (`crawl_pages.log_counts`・`025`)。`log.counts` の 4 つに `log.dropped` を足した物。 */
@@ -662,6 +668,42 @@ export interface CrawlDecisionsTable {
   links: number;
   /** 例の URL。見つけた順に `SAMPLES` 本まで (`crawl/decisions.ts`)。 */
   samples: string[];
+}
+
+/** robots.txt を読んだ結果 (`055`)。4xx は「無かった」(RFC 9309 では制限なし)、5xx は「読めなかった」。 */
+export type CrawlRobotsOutcome =
+  "fetched" | "missing" | "server-error" | "unreachable" | "not-read";
+
+/** 段とホストごとに、robots.txt を読んだ結果 (`055`)。主キーは `(crawlId, depth, host)`。 */
+export interface CrawlRobotsTable {
+  crawlId: string;
+  depth: number;
+  /** `crawl_pages.host` と同じ形 (port 付き)。 */
+  host: string;
+  /** 読んだ robots.txt の scheme と host。 */
+  origin: string;
+  outcome: CrawlRobotsOutcome;
+  /** fetched・missing・server-error の時だけ。 */
+  httpStatus: ColumnType<number | null, number | null | undefined, number | null>;
+  /** 読まなかった (not-read) 時は空。 */
+  fetchedAt: ColumnType<Date | null, string | null | undefined, string | null>;
+  userAgent: string;
+  /** 照らした名 (`BrowserHive` か `*`)。 */
+  token: string;
+}
+
+/** 段とホストごとの、当たった行の字と組 (`055`)。主キーは `(crawlId, depth, host, line)`。 */
+export interface CrawlRobotsLinesTable {
+  crawlId: string;
+  depth: number;
+  host: string;
+  line: number;
+  /** その行の字。 */
+  rule: string;
+  /** 組の頭の `User-agent` の行の番号。 */
+  groupLine: number;
+  /** 組の `User-agent` の行の字 (2 行以上は改行で継ぐ)。 */
+  agents: string;
 }
 
 /** リンク 1 本がどうなったか (`039`)。決めるのは `crawl/link-outcomes.ts`。 */
@@ -807,6 +849,8 @@ export interface Database {
   crawls: CrawlsTable;
   crawlPages: CrawlPagesTable;
   crawlDecisions: CrawlDecisionsTable;
+  crawlRobots: CrawlRobotsTable;
+  crawlRobotsLines: CrawlRobotsLinesTable;
   captureScripts: CaptureScriptsTable;
   hostTypes: HostTypesTable;
   derivations: DerivationsTable;

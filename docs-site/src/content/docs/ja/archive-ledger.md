@@ -882,9 +882,15 @@ curl http://localhost:7070/api/crawls/9072b625-…/decisions
 #     "decisions": [{ "depth": 1, "rule": 1, "action": "skip", "hostname": "ads.example.com",
 #                     "links": 12, "samples": ["https://ads.example.com/…", …] }, …],
 #     "robots": [{ "hostname": "www.example.com", "pages": 1, "limited": 0,
-#                  "samples": ["https://www.example.com/private"] }],
+#                  "samples": ["https://www.example.com/private"],
+#                  "lines": [{ "line": 3, "rule": "Disallow: /private", "groupLine": 1,
+#                              "agents": "User-agent: *", "token": "*", "pages": 1,
+#                              "samples": ["https://www.example.com/private"] }] }],
 #     "robotsOverridden": [{ "exemptionId": "7", "hostname": "www.example.com", "pages": 2, "failed": 0,
-#                            "samples": ["https://www.example.com/status/1", …] }] }
+#                            "samples": ["https://www.example.com/status/1", …], "lines": [ … ] }],
+#     "robotsFetches": [{ "depth": 0, "hostname": "www.example.com", "origin": "https://www.example.com",
+#                         "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-12-26T10:00:00.000Z",
+#                         "userAgent": "Mozilla/5.0 …", "token": "*" }] }
 
 curl 'http://localhost:7070/api/decisions?domain=ads.example.com&days=90&action=skip'
 # → { "decisions": [{ "crawlId": "…", "startedAt": "…", "seeds": [ … ], "rule": 1, "action": "skip",
@@ -896,7 +902,13 @@ curl 'http://localhost:7070/api/decisions?domain=ads.example.com&days=90&action=
 ページで、「なぜ撮らなかったか」を 1 か所で読める。`limited` は、そのうち[例外の行](#robotstxt-の例外)の型に
 当たったが残りの枚数が尽きて見送った数（ページの理由は `robots-exemption-limit`）。`robotsOverridden` は、
 robots.txt が断ったが例外の行で外したページを、行とホスト名で束ねた物。`pages` は撮れた数、`failed` は外して
-撮りに行き撮れなかった数で、行の枚数の上限は両方を数える。ホスト名はポートを外す。ドメインで引くエンドポイントは、
+撮りに行き撮れなかった数で、行の枚数の上限は両方を数える。ホスト名はポートを外す。v0.136.0 から、どちらも
+ページを断った robots.txt の行でも分ける: `lines` が行ごとの番号・字・組の頭の `User-agent` の行（`groupLine` が
+その最初の行）・照らした名（`token`）と、その行のページの数を言う（`pages` の和は、`robots` では束の `pages`、`robotsOverridden` では束の `pages` と `failed` の和と同じ）。`line` の
+`-1` は当たった行なしに断った（読んだ robots.txt と scheme の違う URL）、`null` は v0.136.0 より前のページ。
+`robotsFetches` は、段とホストごとに robots.txt を読んだ結果（`outcome` が `fetched`・4xx の `missing`・5xx の
+`server-error`・`unreachable`・`respect_robots` が偽の `not-read`）。ページを全部撮ったホストも入るので、robots.txt を
+読めずに撮ったホストが見える（[`crawl_robots`](/capture-ledger/ja/databases/crawl-robots/)）。ドメインで引くエンドポイントは、
 そのホストとその下をラベルの境目で照らし、新しいクロールから並べる。`days` の既定は 90、
 `action` の既定は `skip` で、500 行で切ったときは `truncated` が言う。Windmill は run の中身を
 最長 30 日で消すが、この行はクロールの行がある限り残る。
@@ -947,7 +959,7 @@ curl 'http://localhost:7070/api/crawls/9072b625-…/pages?limit=100'
 #                 "taskId": "6f1c…", "archiveId": "a1b2…",
 #                 "capturedAt": "2026-11-04T05:12:09.812Z", "bundledRev": 1,
 #                 "logCounts": { "debug": 0, "info": 12, "warn": 1, "error": 0, "dropped": 0 },
-#                 "robotsExemptionId": null,
+#                 "robotsExemptionId": null, "robotsMatch": null,
 #                 "screenshot": { "stage": "after-load", "bytes": 47692 } }, …],
 #     "next": "1300" }
 
@@ -966,6 +978,9 @@ curl http://localhost:7070/api/crawls/9072b625-…/pages/1234/log
 `robotsExemptionId` は、robots.txt が断っていて[例外の行](#robotstxt-の例外)で外したページの、行の番号（字）です。
 外して撮りに行き、撮れなかったページにも入ります。外していないページは `null` です。行の型に当たったが残りの
 枚数が尽きたページは、`state` が `skipped`、`reason` が `robots-exemption-limit` で、番号は持ちません。
+`robotsMatch`（v0.136.0 から）は、見送ったか外したページを断った robots.txt の行です。`line`・`rule`（その行の字）・
+`groupLine` と `agents`（組の頭の `User-agent` の行）・`token`（照らした名）。`line` が `-1` なら字と組は空で、ほかの
+ページと v0.136.0 より前のページは `null` です（[`crawl_robots`](/capture-ledger/ja/databases/crawl-robots/)）。
 
 **capture-ledger は行を持ちません。** 行は取り込みのログ ——
 ページで走った capture scripts が書いた物（`__bh.log`・`__bh.report`・投げた例外）、取り込みのページ自身の

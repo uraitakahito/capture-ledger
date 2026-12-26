@@ -991,9 +991,15 @@ curl http://localhost:7070/api/crawls/9072b625-…/decisions
 #     "decisions": [{ "depth": 1, "rule": 1, "action": "skip", "hostname": "ads.example.com",
 #                     "links": 12, "samples": ["https://ads.example.com/…", …] }, …],
 #     "robots": [{ "hostname": "www.example.com", "pages": 1, "limited": 0,
-#                  "samples": ["https://www.example.com/private"] }],
+#                  "samples": ["https://www.example.com/private"],
+#                  "lines": [{ "line": 3, "rule": "Disallow: /private", "groupLine": 1,
+#                              "agents": "User-agent: *", "token": "*", "pages": 1,
+#                              "samples": ["https://www.example.com/private"] }] }],
 #     "robotsOverridden": [{ "exemptionId": "7", "hostname": "www.example.com", "pages": 2, "failed": 0,
-#                            "samples": ["https://www.example.com/status/1", …] }] }
+#                            "samples": ["https://www.example.com/status/1", …], "lines": [ … ] }],
+#     "robotsFetches": [{ "depth": 0, "hostname": "www.example.com", "origin": "https://www.example.com",
+#                         "outcome": "fetched", "httpStatus": 200, "fetchedAt": "2026-12-26T10:00:00.000Z",
+#                         "userAgent": "Mozilla/5.0 …", "token": "*" }] }
 
 curl 'http://localhost:7070/api/decisions?domain=ads.example.com&days=90&action=skip'
 # → { "decisions": [{ "crawlId": "…", "startedAt": "…", "seeds": [ … ], "rule": 1, "action": "skip",
@@ -1007,6 +1013,15 @@ taking, so "why was this not captured" has one place to look. `limited` is how m
 `robots-exemption-limit`). `robotsOverridden` lists the pages robots.txt disallowed and an exemption row
 exempted, per row and host name: `pages` were captured, `failed` were exempted and then failed to capture,
 and a row's limits count both. Host names drop the port.
+From v0.136.0 both split by the line of robots.txt that disallowed the pages: `lines` gives each line's
+number, text, the `User-agent` lines heading its group (`groupLine` is the first) and the name matched
+(`token`), with the pages it took (their `pages` add up to the group's `pages` in `robots`, and to `pages`
+plus `failed` in `robotsOverridden`). A `line` of `-1` disallowed
+without a line matching (a URL whose scheme differs from the robots.txt read); `null` is a page from
+before v0.136.0. `robotsFetches` says, per level and host, what reading robots.txt got (`outcome`
+`fetched`, `missing` for a 4xx, `server-error` for a 5xx, `unreachable`, or `not-read` when
+`respect_robots` is false) — including hosts whose pages were all captured, so a host captured because
+its robots.txt could not be read shows ([`crawl_robots`](/capture-ledger/databases/crawl-robots/)).
 The domain query covers the host and its subdomains at a label boundary, newest crawl
 first; `days` defaults to 90 and `action` to `skip`, and `truncated` says when the answer
 was cut at 500 rows. Windmill keeps a run's details for 30 days at most; these rows last as
@@ -1061,7 +1076,7 @@ curl 'http://localhost:7070/api/crawls/9072b625-…/pages?limit=100'
 #                 "taskId": "6f1c…", "archiveId": "a1b2…",
 #                 "capturedAt": "2026-11-04T05:12:09.812Z", "bundledRev": 1,
 #                 "logCounts": { "debug": 0, "info": 12, "warn": 1, "error": 0, "dropped": 0 },
-#                 "robotsExemptionId": null,
+#                 "robotsExemptionId": null, "robotsMatch": null,
 #                 "screenshot": { "stage": "after-load", "bytes": 47692 } }, …],
 #     "next": "1300" }
 
@@ -1082,6 +1097,10 @@ only the status, the content type and the body. `id` is the `bigserial` as a str
 exempted a page robots.txt disallowed. A page that was exempted and then failed to capture has it too; a
 page that was not exempted has `null`. A page that matched a row with nothing left has `state` `skipped`
 and `reason` `robots-exemption-limit`, and no number.
+`robotsMatch` (from v0.136.0) is the line of robots.txt that disallowed a skipped or exempted page:
+`line`, `rule` (its text), `groupLine` and `agents` (the `User-agent` lines heading its group) and `token`
+(the name matched). A `line` of `-1` has no text or group; other pages, and pages from before v0.136.0,
+have `null` ([`crawl_robots`](/capture-ledger/databases/crawl-robots/)).
 
 **capture-ledger does not keep the lines.** They are the capture's log — what the page's
 capture scripts wrote (`__bh.log`, `__bh.report`, the exceptions they threw), the captured page's own

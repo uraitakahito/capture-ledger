@@ -103,6 +103,7 @@ export default defineConfig({
                 { label: "crawl_requests", slug: "databases/crawl-requests" },
                 { label: "crawl_levels", slug: "databases/crawl-levels" },
                 { label: "crawl_links", slug: "databases/crawl-links" },
+                { label: "crawl_robots", slug: "databases/crawl-robots" },
                 { label: "robots_exemptions", slug: "databases/robots-exemptions" },
                 { label: "hidden_script_sources", slug: "databases/hidden-script-sources" },
                 { label: "fga_outbox", slug: "databases/fga-outbox" },

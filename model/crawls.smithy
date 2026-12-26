@@ -470,6 +470,10 @@ operation GetCrawlDecisions {
 
         @required
         robotsOverridden: GetCrawlDecisionsRobotsOverridden
+
+        @documentation("段とホストごとに robots.txt を読んだ結果。この版より前のクロールは空。")
+        @required
+        robotsFetches: GetCrawlDecisionsRobotsFetches
     }
 
     errors: [
@@ -687,6 +691,9 @@ operation ReportLevel {
 
         @required
         results: ReportLevelResults
+
+        @documentation("段とホストごとに robots.txt を読んだ結果と、当たった行。書かなくてよい。")
+        robots: ReportLevelRobots
 
         @required
         @httpHeader("Idempotency-Key")

@@ -36,6 +36,8 @@ import type {
   CaptureSubmissionsTable,
   CrawlPageState,
   CrawlRule,
+  CrawlRobotsLinesTable,
+  CrawlRobotsTable,
   CrawlRuleAction,
   CrawlSecret,
   CrawlsTable,
@@ -120,6 +122,7 @@ import {
   type PageLink,
 } from "../crawl/rules.js";
 import { aggregateDecisions, SAMPLES } from "../crawl/decisions.js";
+import { robotsRowsOf, type RobotsReport } from "../crawl/robots-report.js";
 import { planNextLevel } from "../crawl/budget.js";
 import { cutOf, linkRows } from "../crawl/link-outcomes.js";
 import { pageParents, replaceLinks } from "../crawl/links-store.js";
@@ -304,6 +307,20 @@ export interface CrawlRouteDeps {
   writeReplayBundle: ReplayBundleWriter;
 }
 
+/**
+ * `GET /api/crawls/:id/decisions` の robots の束の、当たった行 1 つ (`055`)。`line` の空はこの版より前の記録、-1 は
+ * 「断られたが当たった行が無い」で、どちらも `rule`・`groupLine`・`agents` が空。
+ */
+interface RobotsLineTally {
+  line: number | null;
+  rule: string | null;
+  groupLine: number | null;
+  agents: string | null;
+  token: string | null;
+  pages: number;
+  samples: string[];
+}
+
 /** 段の報告 1 件。flow が 1 ページ処理するたびに 1 つ積む。 */
 interface PageReport {
   url: string;
@@ -322,6 +339,11 @@ interface PageReport {
    */
   robotsExemptionId?: string;
   /**
+   * robots.txt で見送ったページと、例外の行で外したページの、当たった行の番号 (`055`)。-1 は「断られたが当たった行が無い」。
+   * 行の字と組は段の `robots[]` の `lines` に在り、正の数ならそこに同じ行が要る (`crawl/robots-report.ts`)。
+   */
+  robotsLine?: number;
+  /**
    * `.result.json` を書けた場所 (`s3://bucket/key`)。BrowserHive (または受け取り先) の答えのまま。
    * **capture-ledger はこれを組み直さない。**
    */
@@ -333,6 +355,8 @@ interface PageReport {
 interface LevelBody {
   depth: number;
   results: PageReport[];
+  /** 段とホストごとに robots.txt を読んだ結果と、当たった行 (`055`)。古い flow は送らない。 */
+  robots?: RobotsReport[];
   /** 走った JS の sha256 と、何で・何に向けて変換したか。**必ず載せる** (`crawl/compiled.ts`)。 */
   compiled: CompiledReport;
 }
@@ -374,6 +398,20 @@ export const pageRows = (db: Kysely<Database>, crawlId: string) =>
     .selectFrom("crawlPages as p")
     .leftJoin("archives as a", (join) => join.onRef("p.taskId", "=", "a.taskId"))
     .leftJoin("archiveScreenshots as sh", onListedScreenshot("a.id"))
+    // 当たった行の字と組と照らした名 (`055`)。段とホストで 1 行なので、ページの行は増えない
+    .leftJoin("crawlRobotsLines as rl", (join) =>
+      join
+        .onRef("rl.crawlId", "=", "p.crawlId")
+        .onRef("rl.depth", "=", "p.depth")
+        .onRef("rl.host", "=", "p.host")
+        .onRef("rl.line", "=", "p.robotsLine"),
+    )
+    .leftJoin("crawlRobots as rr", (join) =>
+      join
+        .onRef("rr.crawlId", "=", "p.crawlId")
+        .onRef("rr.depth", "=", "p.depth")
+        .onRef("rr.host", "=", "p.host"),
+    )
     .select([
       "p.id",
       "p.url",
@@ -383,6 +421,11 @@ export const pageRows = (db: Kysely<Database>, crawlId: string) =>
       "p.taskId",
       "p.logCounts",
       "p.robotsExemptionId",
+      "p.robotsLine",
+      "rl.rule as robotsRule",
+      "rl.groupLine as robotsGroupLine",
+      "rl.agents as robotsAgents",
+      "rr.token as robotsToken",
       "a.id as archiveId",
       "a.capturedAt",
       "a.replayBundleRev as bundledRev",
@@ -402,6 +445,11 @@ interface PageRow {
   taskId: string | null;
   logCounts: LogCounts | null;
   robotsExemptionId: string | null;
+  robotsLine: number | null;
+  robotsRule: string | null;
+  robotsGroupLine: number | null;
+  robotsAgents: string | null;
+  robotsToken: string | null;
   archiveId: string | null;
   capturedAt: Date | null;
   bundledRev: number | null;
@@ -415,7 +463,9 @@ interface PageRow {
  * ページ 1 つの答えの形。`state` は行のまま (読み手は字として出すだけ)、`reason` は `skip_reason` ——
  * 取らなかった理由も、取れなかった理由も入る。`logCounts` の null は「この行の取り込みの `.result.json` から
  * 数を読んでいない」(`025`)。`robotsExemptionId` は、robots.txt が断っていて例外の行で外したページの、行の番号
- * (`047`。外していないページは null)。
+ * (`047`。外していないページは null)。`robotsMatch` は、robots.txt で見送ったか外したページの当たった行 (`055`。番号・字・
+ * 組の頭の行と字・照らした名)。番号 -1 は「断られたが当たった行が無い」で字と組が空。この版より前の記録と、robots.txt と
+ * 関わらないページは null。
  *
  * `capturedAt` と `bundledRev` は WACZ の物 (無ければ null)。`bundledRev` はその WACZ が最初に入った合本の版で、
  * `bundledRev ≤ replayBundle.rev` なら、そのページは capture-ledger が指す合本の中で開ける (workbench が replay の
@@ -434,6 +484,16 @@ export const pageOf = (row: PageRow) => ({
   bundledRev: row.bundledRev,
   logCounts: row.logCounts,
   robotsExemptionId: row.robotsExemptionId,
+  robotsMatch:
+    row.robotsLine === null
+      ? null
+      : {
+          line: row.robotsLine,
+          rule: row.robotsRule,
+          groupLine: row.robotsGroupLine,
+          agents: row.robotsAgents,
+          token: row.robotsToken,
+        },
   screenshot: screenshotOf(row),
 });
 
@@ -1408,12 +1468,70 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
          group by robots_exemption_id, 2
          order by robots_exemption_id, 2`.execute(db);
 
+      // 当たった行 (`055`)。上の 2 つの束を、さらに当たった行で分ける。行の字と組は段とホストの `crawl_robots_lines` から、
+      // 照らした名は `crawl_robots` から引く。番号の空 (この版より前の記録) と -1 (当たった行が無い) も 1 つの行として数える ——
+      // 束の `pages` と行の `pages` の和が合うように。同じ番号でも段で字が違えば (相手が段の間に書き替えた) 別の行
+      const lines = await sql<RobotsLineTally & { hostname: string; exemptionId: string | null }>`
+        select regexp_replace(p.host, ':[0-9]+$', '') as hostname,
+               p.robots_exemption_id::text as "exemptionId",
+               p.robots_line as line,
+               l.rule,
+               l.group_line as "groupLine",
+               l.agents,
+               r.token,
+               count(*)::int as pages,
+               (array_agg(p.url order by p.id))[1:${sql.lit(SAMPLES)}] as samples
+          from crawl_pages p
+          left join crawl_robots_lines l
+            on l.crawl_id = p.crawl_id and l.depth = p.depth and l.host = p.host and l.line = p.robots_line
+          left join crawl_robots r
+            on r.crawl_id = p.crawl_id and r.depth = p.depth and r.host = p.host
+         where p.crawl_id = ${crawl.id}
+           and ((p.state = 'skipped' and p.skip_reason in ('robots', 'robots-exemption-limit'))
+                or p.robots_exemption_id is not null)
+         group by 1, 2, 3, 4, 5, 6, 7
+         order by 1, 2, 3 nulls last, 4`.execute(db);
+      const linesOf = (hostname: string, exemptionId: string | null): RobotsLineTally[] =>
+        lines.rows
+          .filter((row) => row.hostname === hostname && row.exemptionId === exemptionId)
+          .map((row): RobotsLineTally => ({
+            line: row.line,
+            rule: row.rule,
+            groupLine: row.groupLine,
+            agents: row.agents,
+            token: row.token,
+            pages: row.pages,
+            samples: row.samples,
+          }));
+
+      // 段とホストごとに robots.txt を読んだ結果 (`055`)。見送りの無いホストも在る —— 読めずに全部撮ったホストは、ここにしか出ない
+      const robotsFetches = await db
+        .selectFrom("crawlRobots")
+        .select([
+          "depth",
+          sql<string>`regexp_replace(host, ':[0-9]+$', '')`.as("hostname"),
+          "origin",
+          "outcome",
+          "httpStatus",
+          "fetchedAt",
+          "userAgent",
+          "token",
+        ])
+        .where("crawlId", "=", crawl.id)
+        .orderBy("depth")
+        .orderBy("host")
+        .execute();
+
       return reply.code(200).send({
         crawlId: crawl.id,
         rules: crawl.rules,
         decisions,
-        robots: robots.rows,
-        robotsOverridden: robotsOverridden.rows,
+        robots: robots.rows.map((row) => ({ ...row, lines: linesOf(row.hostname, null) })),
+        robotsOverridden: robotsOverridden.rows.map((row) => ({
+          ...row,
+          lines: linesOf(row.hostname, row.exemptionId),
+        })),
+        robotsFetches,
       });
     },
   );
@@ -1678,6 +1796,41 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           required: ["depth", "results", "compiled"],
           properties: {
             depth: { type: "integer", minimum: 0 },
+            // 段とホストごとの robots.txt の読み (`055`)。書かなくてよい —— 古い flow は送らない
+            robots: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                required: ["host", "origin", "outcome", "userAgent", "token"],
+                properties: {
+                  host: { type: "string", minLength: 1 },
+                  origin: { type: "string", minLength: 1 },
+                  outcome: {
+                    type: "string",
+                    enum: ["fetched", "missing", "server-error", "unreachable", "not-read"],
+                  },
+                  httpStatus: { type: "integer", minimum: 100, maximum: 599 },
+                  fetchedAt: { type: "string", format: "date-time" },
+                  userAgent: { type: "string" },
+                  token: { type: "string", minLength: 1 },
+                  lines: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      required: ["line", "rule", "groupLine", "agents"],
+                      properties: {
+                        line: { type: "integer", minimum: 1 },
+                        rule: { type: "string", minLength: 1, maxLength: 1024 },
+                        groupLine: { type: "integer", minimum: 1 },
+                        agents: { type: "string", minLength: 1, maxLength: 1024 },
+                      },
+                    },
+                  },
+                },
+              },
+            },
             // 走った JS の hash と、何で・何に向けて変換したか。省略可にしない —— 載せ忘れた flow が
             // 黙って通ると、capture-ledger は「どの JS が走ったか」を二度と言えない (`capture_formats` と同じ理由)。
             compiled: {
@@ -1720,6 +1873,8 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                   linksLocation: { type: "string" },
                   // 例外の行の番号 (bigint の連番。18 桁まで —— `POST /api/robots-exemptions/:id/revoke` と同じ形)
                   robotsExemptionId: { type: "string", pattern: "^[1-9][0-9]{0,17}$" },
+                  // 当たった行の番号 (1 から)。-1 は「断られたが当たった行が無い」。0 は無い
+                  robotsLine: { type: "integer", minimum: -1, not: { const: 0 } },
                   manifestLocation: { type: "string", minLength: 1 },
                   manifestError: { type: "string", minLength: 1 },
                 },
@@ -1863,6 +2018,14 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           }
         }
 
+        // ── robots.txt の読みと当たった行 (`055`) ──────────────────────────
+        // 食い違う報告は 400 で断り、何も書かない (上の例外の行の番号と同じ扱い。`crawl/robots-report.ts`)
+        const robotsRows = robotsRowsOf(crawlId, depth, request.body.robots ?? [], results);
+        if ("error" in robotsRows) {
+          log.warn({ crawlId, depth, ...robotsRows.detail }, robotsRows.error);
+          return reply.code(400).send({ error: robotsRows.error, ...robotsRows.detail });
+        }
+
         // ── 0. 走った JS の hash を、固定した capture scripts に写す ────────────
         // capture-ledger の `sha256` は TS の物で、archive に残るのは JS。その間を継ぐ JS の hash は
         // 報告にしか無い。揃っていなければ断る (400/409) —— **capture-ledger と flow の片方だけを新しく
@@ -1933,6 +2096,11 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                 ...(page.robotsExemptionId !== undefined && {
                   robotsExemptionId: page.robotsExemptionId,
                 }),
+                // 当たった行 (`055`)。robots を載せた報告 (新しい flow) では、欄の無いページを空に戻す —— 同じ段のやり直しで
+                // 判定が変わったページに、前の番号を残さない。robots を載せない報告 (古い flow) では列に触らない
+                ...((request.body.robots !== undefined || page.robotsLine !== undefined) && {
+                  robotsLine: page.robotsLine ?? null,
+                }),
               })
               .where("crawlId", "=", crawlId)
               .where("url", "=", page.url)
@@ -1963,6 +2131,30 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                 })),
               )
               .onConflict((oc) => oc.column("taskId").doNothing())
+              .execute();
+          }
+
+          // ── 2c. robots.txt の読みと当たった行 (`055`) ─────────────────────────
+          // この取引は、期限が切れて取り直した報告と締めた段への報告でも頭から流れる。**同じ段のやり直しは置き換える** ——
+          // 段の読みを消してから書く (行は cascade で消える)。足すと主の鍵がぶつかって 500 になり、上書きだけだと、計画し直して
+          // ホストや当たった行が変わった時に前の行が残る。robots を載せない報告 (古い flow) では触らない
+          if (request.body.robots !== undefined) {
+            await trx
+              .deleteFrom("crawlRobots")
+              .where("crawlId", "=", crawlId)
+              .where("depth", "=", depth)
+              .execute();
+          }
+          if (robotsRows.robots.length > 0) {
+            await trx
+              .insertInto("crawlRobots")
+              .values(robotsRows.robots.map((row): Insertable<CrawlRobotsTable> => row))
+              .execute();
+          }
+          if (robotsRows.lines.length > 0) {
+            await trx
+              .insertInto("crawlRobotsLines")
+              .values(robotsRows.lines.map((row): Insertable<CrawlRobotsLinesTable> => row))
               .execute();
           }
         });
