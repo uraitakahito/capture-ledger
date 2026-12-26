@@ -477,6 +477,27 @@ describe("取り込み 1 回の経緯を読む", () => {
     );
   });
 
+  it("completeness の unrecordedUrls（BrowserHive v35.5.0 から）を、書かれたまま返す", async () => {
+    const completeness = {
+      complete: false,
+      bodylessUrls: [],
+      truncatedUrls: [],
+      uninterceptedUrls: [],
+      interruptedUrls: [],
+      evictedUrls: [],
+      unrecordedUrls: ["https://site.test/shared-worker.js"],
+      crashedTargets: [],
+    };
+    const { res } = await get(url, {
+      results: [[row()]],
+      store: { [KEY]: { ...success, completeness } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<{ capture: { completeness: unknown } }>().capture.completeness).toEqual(
+      completeness,
+    );
+  });
+
   it("completeness の evictedUrls（BrowserHive v35.4.0 から）を、書かれたまま返す", async () => {
     const completeness = {
       complete: false,
