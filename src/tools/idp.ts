@@ -188,6 +188,22 @@ export const syncClient = async <C extends AppClient>(
   return { ...UserPoolClient, ClientSecret: UserPoolClient.ClientSecret ?? client.ClientSecret };
 };
 
+/**
+ * 利用者に置くパスワード。**前のパスワード（引き渡しファイルの物）があれば、それを使い続ける** —— 利用者を
+ * いま作り直したとき（`idp` のコンテナを作り直してプールが消えた後）も同じ（CAPTURE-604）。人はブラウザに
+ * パスワードを覚えさせてサインインするので、プールの作り直しのたびに替わると、毎回 `.dev/idp.env` を調べ直すことに
+ * なっていた。無いときだけ `make` で決める（Floci には読み出す API が無いので、知らなければ決め直す）。
+ * dev の Floci だけの話で、本番の Cognito の利用者は AWS の側で作る。
+ */
+export const passwordToSet = (known: string | undefined, make: () => string): string =>
+  known ?? make();
+
+/**
+ * capture-workbench（7080）のセッションの file。`dev:up` が `WORKBENCH_SESSION_FILE` で渡し、workbench が書く
+ * （CAPTURE-604）。cookie の値と token が入るので、引き渡しファイルと同じく開かない。
+ */
+export const WORKBENCH_SESSIONS = ".dev/workbench-sessions.env";
+
 /** `名前=値` の行のファイルを読む。無ければ空。 */
 export const readEnvFile = (path: string): Record<string, string> => {
   if (!existsSync(path)) return {};

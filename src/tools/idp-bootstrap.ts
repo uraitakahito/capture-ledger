@@ -28,6 +28,7 @@
  *
  * Floci はメモリに持つ（compose の既定）。`stack:up` で作り直されるとプールが消え、`iss` が
  * 替わる。`dev:up` はこの段を毎回打つので揃う。`stack:up` だけを打ったら `dev:up --from idp`。
+ * 利用者のパスワードは、引き渡しファイルに在れば作り直しても替えない（`passwordToSet`。CAPTURE-604）。
  */
 import { randomBytes } from "node:crypto";
 import { userInfo } from "node:os";
@@ -47,6 +48,7 @@ import {
   TOKEN_PATH,
   WORKBENCH_CLIENT,
   cognito,
+  passwordToSet,
   readHandoff,
   syncClient,
   writeHandoff,
@@ -151,23 +153,20 @@ const ensureGroup = async (pool: string, group: string) => {
 };
 
 /**
- * 利用者を用意し、`sub` を返す。パスワードは、利用者が既に居て引き渡しファイルに在ればそれを使い続け、
- * 利用者をいま作ったとき（`idp` を作り直した後など）とファイルに無いときは決め直す
- * （Floci には読み出す API が無いので、知らなければ決め直す）。
+ * 利用者を用意し、`sub` を返す。パスワードは、引き渡しファイルに在ればそれを使い続ける —— 利用者をいま作り直した
+ * とき（`idp` を作り直した後など）も同じ。ファイルに無いときだけ決める（`passwordToSet`。CAPTURE-604）。
  */
 const ensureUser = async (pool: string, name: string, known: string | undefined) => {
-  let created = false;
   try {
     await cognito("AdminCreateUser", {
       UserPoolId: pool,
       Username: name,
       MessageAction: "SUPPRESS",
     });
-    created = true;
   } catch (err) {
     if (!(err instanceof CognitoError) || err.type !== "UsernameExistsException") throw err;
   }
-  const password = created || known === undefined ? newPassword() : known;
+  const password = passwordToSet(known, newPassword);
   await cognito("AdminSetUserPassword", {
     UserPoolId: pool,
     Username: name,
