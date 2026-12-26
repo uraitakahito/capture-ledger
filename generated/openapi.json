@@ -408,6 +408,16 @@
         ],
         "type": "object"
       },
+      "CrawlRobotsOutcome": {
+        "enum": [
+          "fetched",
+          "missing",
+          "server-error",
+          "unreachable",
+          "not-read"
+        ],
+        "type": "string"
+      },
       "CreateExemptionAppliesTo": {
         "enum": [
           "all",
@@ -1579,6 +1589,13 @@
             },
             "type": "array"
           },
+          "robotsFetches": {
+            "description": "段とホストごとに robots.txt を読んだ結果。この版より前のクロールは空。",
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlDecisionsRobotsFetchesItem"
+            },
+            "type": "array"
+          },
           "robotsOverridden": {
             "items": {
               "$ref": "#/components/schemas/GetCrawlDecisionsRobotsOverriddenItem"
@@ -1596,8 +1613,65 @@
           "crawlId",
           "decisions",
           "robots",
+          "robotsFetches",
           "robotsOverridden",
           "rules"
+        ],
+        "type": "object"
+      },
+      "GetCrawlDecisionsRobotsFetchesItem": {
+        "description": "段とホストごとに robots.txt を読んだ結果。missing は 4xx (RFC 9309 では制限なし)、server-error は 5xx、unreachable は届かない (時間切れ・接続の失敗)、not-read は respect_robots が偽で読まなかった。",
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "fetchedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hostname": {
+            "type": "string"
+          },
+          "httpStatus": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origin": {
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/CrawlRobotsOutcome"
+          },
+          "token": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "depth",
+          "fetchedAt",
+          "hostname",
+          "httpStatus",
+          "origin",
+          "outcome",
+          "token",
+          "userAgent"
         ],
         "type": "object"
       },
@@ -1609,6 +1683,13 @@
           "limited": {
             "format": "double",
             "type": "number"
+          },
+          "lines": {
+            "description": "当たった行ごとの数。pages の和は束の pages と同じ。",
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlDecisionsRobotsLinesItem"
+            },
+            "type": "array"
           },
           "pages": {
             "format": "double",
@@ -1624,8 +1705,86 @@
         "required": [
           "hostname",
           "limited",
+          "lines",
           "pages",
           "samples"
+        ],
+        "type": "object"
+      },
+      "GetCrawlDecisionsRobotsLinesItem": {
+        "description": "robots.txt の当たった行 1 つと、その行で見送ったか外したページの数。line の null はこの版より前の記録、-1 は当たった行が無い。どちらも rule・groupLine・agents は null。",
+        "properties": {
+          "agents": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupLine": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pages": {
+            "format": "double",
+            "type": "number"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "agents",
+          "groupLine",
+          "line",
+          "pages",
+          "rule",
+          "samples",
+          "token"
         ],
         "type": "object"
       },
@@ -1640,6 +1799,13 @@
           },
           "hostname": {
             "type": "string"
+          },
+          "lines": {
+            "description": "外した行ごとの数。pages と failed の和は、行の pages の和と同じ。",
+            "items": {
+              "$ref": "#/components/schemas/GetCrawlDecisionsRobotsLinesItem"
+            },
+            "type": "array"
           },
           "pages": {
             "format": "double",
@@ -1656,6 +1822,7 @@
           "exemptionId",
           "failed",
           "hostname",
+          "lines",
           "pages",
           "samples"
         ],
@@ -3479,6 +3646,17 @@
               }
             ]
           },
+          "robotsMatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RobotsMatch",
+                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "screenshot": {
             "anyOf": [
               {
@@ -3526,6 +3704,7 @@
           "logCounts",
           "reason",
           "robotsExemptionId",
+          "robotsMatch",
           "screenshot",
           "state",
           "submittedAt",
@@ -5136,6 +5315,17 @@
               }
             ]
           },
+          "robotsMatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RobotsMatch",
+                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "screenshot": {
             "anyOf": [
               {
@@ -5172,6 +5362,7 @@
           "logCounts",
           "reason",
           "robotsExemptionId",
+          "robotsMatch",
           "screenshot",
           "state",
           "taskId",
@@ -6008,6 +6199,13 @@
               "$ref": "#/components/schemas/ReportLevelResultsItem"
             },
             "type": "array"
+          },
+          "robots": {
+            "description": "段とホストごとに robots.txt を読んだ結果と、当たった行。書かなくてよい。",
+            "items": {
+              "$ref": "#/components/schemas/ReportLevelRobotsItem"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -6066,6 +6264,11 @@
             "pattern": "^[1-9][0-9]{0,17}$",
             "type": "string"
           },
+          "robotsLine": {
+            "description": "robots.txt で見送ったか外したページの、当たった行の番号。-1 は断られたが当たった行が無い。0 は無い。正の数なら、段の robots のそのホストの lines に同じ行が要る。",
+            "minimum": -1,
+            "type": "number"
+          },
           "skipReason": {
             "type": "string"
           },
@@ -6098,6 +6301,85 @@
           "skipped"
         ],
         "type": "string"
+      },
+      "ReportLevelRobotsItem": {
+        "description": "段とホストごとに robots.txt を読んだ結果と、当たった行。httpStatus は fetched・missing・server-error の時だけ、fetchedAt は not-read の時だけ書かない。",
+        "properties": {
+          "fetchedAt": {
+            "description": "RFC 3339 形式の日時。",
+            "type": "string"
+          },
+          "host": {
+            "description": "ページの URL の host と同じ形 (port 付き)。",
+            "minLength": 1,
+            "type": "string"
+          },
+          "httpStatus": {
+            "maximum": 599,
+            "minimum": 100,
+            "type": "number"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLevelRobotsLinesItem"
+            },
+            "type": "array"
+          },
+          "origin": {
+            "description": "読んだ robots.txt の scheme と host。",
+            "minLength": 1,
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/CrawlRobotsOutcome"
+          },
+          "token": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "origin",
+          "outcome",
+          "token",
+          "userAgent"
+        ],
+        "type": "object"
+      },
+      "ReportLevelRobotsLinesItem": {
+        "properties": {
+          "agents": {
+            "description": "組の User-agent の行の字。2 行以上は改行で継ぐ。",
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "groupLine": {
+            "description": "組の頭の User-agent の行の番号。line より前。",
+            "minimum": 1,
+            "type": "number"
+          },
+          "line": {
+            "minimum": 1,
+            "type": "number"
+          },
+          "rule": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "agents",
+          "groupLine",
+          "line",
+          "rule"
+        ],
+        "type": "object"
       },
       "ResumeScheduleResponseContent": {
         "properties": {
@@ -6346,6 +6628,69 @@
           "scope",
           "state",
           "userAgent"
+        ],
+        "type": "object"
+      },
+      "RobotsMatch": {
+        "description": "robots.txt の当たった行。line が -1 なら、断られたが当たった行が無い (robots.txt と scheme の違う URL) ので、rule・groupLine・agents は null。",
+        "properties": {
+          "agents": {
+            "anyOf": [
+              {
+                "description": "組の User-agent の行の字。2 行以上は改行で継ぐ。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupLine": {
+            "anyOf": [
+              {
+                "description": "組の頭の User-agent の行の番号。",
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line": {
+            "description": "当たった行の番号 (1 から数えた物理の行)。-1 は当たった行が無い。",
+            "format": "double",
+            "type": "number"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "description": "その行の字。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "token": {
+            "anyOf": [
+              {
+                "description": "照らした名 (BrowserHive か *)。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "agents",
+          "groupLine",
+          "line",
+          "rule",
+          "token"
         ],
         "type": "object"
       },

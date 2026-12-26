@@ -572,9 +572,69 @@ describe("クロール 1 本の判断を読む", () => {
     },
   ];
 
+  // 当たった行の束 (`055`)。見送りの束 (例外の番号が空) と、外した束 (番号 7) に分けて返る。番号の空はこの版より前の記録
+  const hostname = "web-fixtures.capture-ledger";
+  const hiddenLine = {
+    line: 3,
+    rule: "Disallow: /links/hidden",
+    groupLine: 1,
+    agents: "User-agent: *",
+    token: "*",
+  };
+  const exemptLine = { ...hiddenLine, line: 4, rule: "Disallow: /exempt/" };
+  const lineRows = [
+    { hostname, exemptionId: null, ...hiddenLine, pages: 1, samples: [`${FIXTURES}/links/hidden`] },
+    {
+      hostname,
+      exemptionId: null,
+      ...exemptLine,
+      pages: 2,
+      samples: [`${FIXTURES}/exempt/a`, `${FIXTURES}/exempt/b`],
+    },
+    {
+      hostname,
+      exemptionId: "7",
+      ...exemptLine,
+      pages: 2,
+      samples: [`${FIXTURES}/exempt/`, `${FIXTURES}/exempt/c`],
+    },
+    {
+      hostname,
+      exemptionId: "7",
+      line: null,
+      rule: null,
+      groupLine: null,
+      agents: null,
+      token: null,
+      pages: 1,
+      samples: [`${FIXTURES}/exempt/d`],
+    },
+  ];
+  const robotsFetches = [
+    {
+      depth: 0,
+      hostname,
+      origin: FIXTURES,
+      outcome: "fetched",
+      httpStatus: 200,
+      fetchedAt: "2026-12-26T10:00:00.000Z",
+      userAgent: "Mozilla/5.0 HeadlessChrome",
+      token: "*",
+    },
+  ];
+  const withoutKeys = (row: (typeof lineRows)[number]) => ({
+    line: row.line,
+    rule: row.rule,
+    groupLine: row.groupLine,
+    agents: row.agents,
+    token: row.token,
+    pages: row.pages,
+    samples: row.samples,
+  });
+
   it("固定した規則と、段 × 規則 × ホスト名の数と、robots.txt で取らなかったページを返す", async () => {
     const { app, queries } = await build({
-      results: [[{ id: CRAWL, rules }], decided, robots, robotsOverridden],
+      results: [[{ id: CRAWL, rules }], decided, robots, robotsOverridden, lineRows, robotsFetches],
     });
     const res = await app.inject({
       method: "GET",
@@ -587,8 +647,12 @@ describe("クロール 1 本の判断を読む", () => {
       crawlId: CRAWL,
       rules,
       decisions: decided,
-      robots,
-      robotsOverridden,
+      robots: robots.map((row) => ({ ...row, lines: lineRows.slice(0, 2).map(withoutKeys) })),
+      robotsOverridden: robotsOverridden.map((row) => ({
+        ...row,
+        lines: lineRows.slice(2).map(withoutKeys),
+      })),
+      robotsFetches,
     });
 
     expect(queries[1]?.sql).toBe(
@@ -615,6 +679,24 @@ describe("クロール 1 本の判断を読む", () => {
     expect(overriddenSql).toContain("group by robots_exemption_id, 2");
     expect(overriddenSql).toContain("[1:10]");
     expect(queries[3]?.parameters).toEqual([CRAWL]);
+
+    // 当たった行 (`055`)。見送りと外したページを、ホスト名・例外の番号・行の番号で束ね、字と組は段とホストの行から引く
+    const linesSql = queries[4]?.sql ?? "";
+    expect(linesSql).toContain("left join crawl_robots_lines l");
+    expect(linesSql).toContain(
+      "l.crawl_id = p.crawl_id and l.depth = p.depth and l.host = p.host and l.line = p.robots_line",
+    );
+    expect(linesSql).toContain("left join crawl_robots r");
+    expect(linesSql).toContain("or p.robots_exemption_id is not null");
+    expect(linesSql).toContain("group by 1, 2, 3, 4, 5, 6, 7");
+    expect(queries[4]?.parameters).toEqual([CRAWL]);
+
+    // 段とホストごとに robots.txt を読んだ結果。ホスト名はポートを外す
+    expect(queries[5]?.sql).toBe(
+      'select "depth", regexp_replace(host, \':[0-9]+$\', \'\') as "hostname", "origin", "outcome", ' +
+        '"http_status", "fetched_at", "user_agent", "token" from "crawl_robots" where "crawl_id" = $1 ' +
+        'order by "depth", "host"',
+    );
   });
 
   it("無いクロールは 404", async () => {

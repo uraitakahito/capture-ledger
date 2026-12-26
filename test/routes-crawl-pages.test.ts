@@ -93,6 +93,11 @@ const row = (over: Record<string, unknown> = {}) => ({
   logCounts: { debug: 0, info: 12, warn: 1, error: 0, dropped: 0 },
   // robots.txt を例外で外したページだけが、行の番号を持つ (`047`)
   robotsExemptionId: null,
+  robotsLine: null,
+  robotsRule: null,
+  robotsGroupLine: null,
+  robotsAgents: null,
+  robotsToken: null,
   archiveId: ARCHIVE,
   capturedAt: new Date(CAPTURED_AT),
   bundledRev: 2,
@@ -205,6 +210,7 @@ describe("クロールのページを読む", () => {
           logCounts: { debug: 0, info: 12, warn: 1, error: 0, dropped: 0 },
           // robots.txt を例外で外していないページは null
           robotsExemptionId: null,
+          robotsMatch: null,
           // 読み込みの後の節目のスクリーンショット (`api/stage-screenshot.ts`)
           screenshot: { stage: "after-load", bytes: 47692 },
         },
@@ -220,6 +226,7 @@ describe("クロールのページを読む", () => {
           bundledRev: null,
           logCounts: null,
           robotsExemptionId: null,
+          robotsMatch: null,
           screenshot: null,
         },
         {
@@ -234,6 +241,7 @@ describe("クロールのページを読む", () => {
           bundledRev: null,
           logCounts: { debug: 0, info: 12, warn: 1, error: 0, dropped: 0 },
           robotsExemptionId: "7",
+          robotsMatch: null,
           screenshot: null,
         },
       ],
@@ -243,12 +251,18 @@ describe("クロールのページを読む", () => {
     expect(queries[0]?.sql).toBe('select "id" from "crawls" where "id" = $1');
     expect(queries[1]?.sql).toBe(
       'select distinct on ("p"."id") "p"."id", "p"."url", "p"."depth", "p"."state", "p"."skip_reason", ' +
-        '"p"."task_id", "p"."log_counts", "p"."robots_exemption_id", "a"."id" as "archive_id", "a"."captured_at", ' +
+        '"p"."task_id", "p"."log_counts", "p"."robots_exemption_id", "p"."robots_line", "rl"."rule" as "robots_rule", ' +
+        '"rl"."group_line" as "robots_group_line", "rl"."agents" as "robots_agents", "rr"."token" as "robots_token", ' +
+        '"a"."id" as "archive_id", "a"."captured_at", ' +
         '"a"."replay_bundle_rev" as "bundled_rev", "sh"."stage" as "shot_stage", "sh"."skipped" as "shot_skipped", ' +
         '"sh"."bytes" as "shot_bytes", "sh"."problem" as "shot_problem" from "crawl_pages" as "p" ' +
         'left join "archives" as "a" on "p"."task_id" = "a"."task_id" ' +
         // 絵は読み込みの後の 1 枚。時点は字で埋める (引数の番号をずらさない)
         'left join "archive_screenshots" as "sh" on "sh"."archive_id" = "a"."id" and "sh"."stage" = \'after-load\' ' +
+        'left join "crawl_robots_lines" as "rl" on "rl"."crawl_id" = "p"."crawl_id" and "rl"."depth" = "p"."depth" ' +
+        'and "rl"."host" = "p"."host" and "rl"."line" = "p"."robots_line" ' +
+        'left join "crawl_robots" as "rr" on "rr"."crawl_id" = "p"."crawl_id" and "rr"."depth" = "p"."depth" ' +
+        'and "rr"."host" = "p"."host" ' +
         'where "p"."crawl_id" = $1 order by "p"."id", "a"."created_at" limit $2',
     );
     // 既定の 100 本より 1 本多く引く (続きが在るかを言うため)
@@ -326,6 +340,7 @@ describe("1 ページの取り込みのログを読む", () => {
       bundledRev: 2,
       logCounts: { debug: 0, info: 12, warn: 1, error: 0, dropped: 0 },
       robotsExemptionId: null,
+      robotsMatch: null,
       screenshot: { stage: "after-load", bytes: 47692 },
       ...over,
     },
@@ -338,12 +353,18 @@ describe("1 ページの取り込みのログを読む", () => {
     expect(queries).toHaveLength(1);
     expect(queries[0]?.sql).toBe(
       'select distinct on ("p"."id") "p"."id", "p"."url", "p"."depth", "p"."state", "p"."skip_reason", ' +
-        '"p"."task_id", "p"."log_counts", "p"."robots_exemption_id", "a"."id" as "archive_id", "a"."captured_at", ' +
+        '"p"."task_id", "p"."log_counts", "p"."robots_exemption_id", "p"."robots_line", "rl"."rule" as "robots_rule", ' +
+        '"rl"."group_line" as "robots_group_line", "rl"."agents" as "robots_agents", "rr"."token" as "robots_token", ' +
+        '"a"."id" as "archive_id", "a"."captured_at", ' +
         '"a"."replay_bundle_rev" as "bundled_rev", "sh"."stage" as "shot_stage", "sh"."skipped" as "shot_skipped", ' +
         '"sh"."bytes" as "shot_bytes", "sh"."problem" as "shot_problem", "s"."manifest_key" ' +
         'from "crawl_pages" as "p" ' +
         'left join "archives" as "a" on "p"."task_id" = "a"."task_id" ' +
         'left join "archive_screenshots" as "sh" on "sh"."archive_id" = "a"."id" and "sh"."stage" = \'after-load\' ' +
+        'left join "crawl_robots_lines" as "rl" on "rl"."crawl_id" = "p"."crawl_id" and "rl"."depth" = "p"."depth" ' +
+        'and "rl"."host" = "p"."host" and "rl"."line" = "p"."robots_line" ' +
+        'left join "crawl_robots" as "rr" on "rr"."crawl_id" = "p"."crawl_id" and "rr"."depth" = "p"."depth" ' +
+        'and "rr"."host" = "p"."host" ' +
         'left join "capture_submissions" as "s" on "s"."task_id" = "p"."task_id" ' +
         'where "p"."crawl_id" = $1 and "p"."id" = $2 order by "p"."id", "a"."created_at"',
     );

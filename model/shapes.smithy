@@ -605,6 +605,33 @@ structure ListPagesPagesItemLogCounts {
     dropped: Double
 }
 
+@documentation("robots.txt の当たった行。line が -1 なら、断られたが当たった行が無い (robots.txt と scheme の違う URL) ので、rule・groupLine・agents は null。")
+structure RobotsMatch {
+    @documentation("当たった行の番号 (1 から数えた物理の行)。-1 は当たった行が無い。")
+    @required
+    line: Double
+
+    @documentation("その行の字。")
+    @required
+    @nullable
+    rule: String
+
+    @documentation("組の頭の User-agent の行の番号。")
+    @required
+    @nullable
+    groupLine: Double
+
+    @documentation("組の User-agent の行の字。2 行以上は改行で継ぐ。")
+    @required
+    @nullable
+    agents: String
+
+    @documentation("照らした名 (BrowserHive か *)。")
+    @required
+    @nullable
+    token: String
+}
+
 structure ListPagesPagesItemScreenshot {
     @required
     stage: String
@@ -656,6 +683,11 @@ structure ListPagesPagesItem {
     @required
     @nullable
     robotsExemptionId: String
+
+    @documentation("robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。")
+    @required
+    @nullable
+    robotsMatch: RobotsMatch
 
     @required
     @nullable
@@ -806,6 +838,84 @@ structure GetCrawlDecisionsRobotsItem {
 
     @required
     samples: Strings
+
+    @documentation("当たった行ごとの数。pages の和は束の pages と同じ。")
+    @required
+    lines: GetCrawlDecisionsRobotsLines
+}
+
+@documentation("robots.txt の当たった行 1 つと、その行で見送ったか外したページの数。line の null はこの版より前の記録、-1 は当たった行が無い。どちらも rule・groupLine・agents は null。")
+structure GetCrawlDecisionsRobotsLinesItem {
+    @required
+    @nullable
+    line: Double
+
+    @required
+    @nullable
+    rule: String
+
+    @required
+    @nullable
+    groupLine: Double
+
+    @required
+    @nullable
+    agents: String
+
+    @required
+    @nullable
+    token: String
+
+    @required
+    pages: Double
+
+    @required
+    samples: Strings
+}
+
+list GetCrawlDecisionsRobotsLines {
+    member: GetCrawlDecisionsRobotsLinesItem
+}
+
+enum CrawlRobotsOutcome {
+    FETCHED = "fetched"
+    MISSING = "missing"
+    SERVER_ERROR = "server-error"
+    UNREACHABLE = "unreachable"
+    NOT_READ = "not-read"
+}
+
+@documentation("段とホストごとに robots.txt を読んだ結果。missing は 4xx (RFC 9309 では制限なし)、server-error は 5xx、unreachable は届かない (時間切れ・接続の失敗)、not-read は respect_robots が偽で読まなかった。")
+structure GetCrawlDecisionsRobotsFetchesItem {
+    @required
+    depth: Double
+
+    @required
+    hostname: String
+
+    @required
+    origin: String
+
+    @required
+    outcome: CrawlRobotsOutcome
+
+    @required
+    @nullable
+    httpStatus: Double
+
+    @required
+    @nullable
+    fetchedAt: String
+
+    @required
+    userAgent: String
+
+    @required
+    token: String
+}
+
+list GetCrawlDecisionsRobotsFetches {
+    member: GetCrawlDecisionsRobotsFetchesItem
 }
 
 list GetCrawlDecisionsRobots {
@@ -827,6 +937,10 @@ structure GetCrawlDecisionsRobotsOverriddenItem {
 
     @required
     samples: Strings
+
+    @documentation("外した行ごとの数。pages と failed の和は、行の pages の和と同じ。")
+    @required
+    lines: GetCrawlDecisionsRobotsLines
 }
 
 list GetCrawlDecisionsRobotsOverridden {
@@ -1127,6 +1241,10 @@ structure ReportLevelResultsItem {
     @pattern("^[1-9][0-9]{0,17}$")
     robotsExemptionId: String
 
+    @documentation("robots.txt で見送ったか外したページの、当たった行の番号。-1 は断られたが当たった行が無い。0 は無い。正の数なら、段の robots のそのホストの lines に同じ行が要る。")
+    @range(min: -1)
+    robotsLine: Long
+
     @length(min: 1)
     manifestLocation: String
 
@@ -1136,6 +1254,65 @@ structure ReportLevelResultsItem {
 
 list ReportLevelResults {
     member: ReportLevelResultsItem
+}
+
+structure ReportLevelRobotsLinesItem {
+    @required
+    @range(min: 1)
+    line: Long
+
+    @required
+    @length(min: 1, max: 1024)
+    rule: String
+
+    @documentation("組の頭の User-agent の行の番号。line より前。")
+    @required
+    @range(min: 1)
+    groupLine: Long
+
+    @documentation("組の User-agent の行の字。2 行以上は改行で継ぐ。")
+    @required
+    @length(min: 1, max: 1024)
+    agents: String
+}
+
+list ReportLevelRobotsLines {
+    member: ReportLevelRobotsLinesItem
+}
+
+@documentation("段とホストごとに robots.txt を読んだ結果と、当たった行。httpStatus は fetched・missing・server-error の時だけ、fetchedAt は not-read の時だけ書かない。")
+structure ReportLevelRobotsItem {
+    @documentation("ページの URL の host と同じ形 (port 付き)。")
+    @required
+    @length(min: 1)
+    host: String
+
+    @documentation("読んだ robots.txt の scheme と host。")
+    @required
+    @length(min: 1)
+    origin: String
+
+    @required
+    outcome: CrawlRobotsOutcome
+
+    @range(min: 100, max: 599)
+    httpStatus: Long
+
+    @documentation("RFC 3339 形式の日時。")
+    fetchedAt: String
+
+    @required
+    userAgent: String
+
+    @required
+    @length(min: 1)
+    token: String
+
+    lines: ReportLevelRobotsLines
+}
+
+list ReportLevelRobots {
+    member: ReportLevelRobotsItem
 }
 
 structure ReportLevelNextItem {
@@ -1823,6 +2000,11 @@ structure GetPageTracePage {
     @required
     @nullable
     robotsExemptionId: String
+
+    @documentation("robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。")
+    @required
+    @nullable
+    robotsMatch: RobotsMatch
 
     @required
     @nullable

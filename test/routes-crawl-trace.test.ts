@@ -148,6 +148,11 @@ const row = (over: Record<string, unknown> = {}) => ({
   taskId: TASK,
   logCounts: { debug: 3, info: 12, warn: 1, error: 0, dropped: 0 },
   robotsExemptionId: null,
+  robotsLine: null,
+  robotsRule: null,
+  robotsGroupLine: null,
+  robotsAgents: null,
+  robotsToken: null,
   archiveId: ARCHIVE,
   capturedAt: new Date(CAPTURED_AT),
   bundledRev: 2,
@@ -173,6 +178,7 @@ const page = (over: Record<string, unknown> = {}) => ({
   logCounts: { debug: 3, info: 12, warn: 1, error: 0, dropped: 0 },
   // robots.txt を例外で外したページだけが、行の番号を持つ (`047`)
   robotsExemptionId: null,
+  robotsMatch: null,
   // 行の見本は絵の列を持たない (列の無い行は NULL と同じ)
   screenshot: null,
   submittedAt: SUBMITTED_AT,
