@@ -8,6 +8,7 @@
  *   pnpm run dev:up --scheduler ../elsewhere   # capture-scheduler が横に無いとき
  *   pnpm run dev:up --workbench ../elsewhere   # capture-workbench が横に無いとき
  *   pnpm run dev:up --validator ../elsewhere   # wacz-validator が横に無いとき
+ *   pnpm run dev:up --deck ../elsewhere        # capture-deck が横に無いとき（binary が無ければ、段を飛ばす）
  *
  * ## 束ねるが、隠さない
  *
@@ -40,7 +41,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { ROOT } from "./root.js";
 import type { HostProcess } from "./daemons.js";
 import { IDP_READY_URL, WORKBENCH_SESSIONS, readHandoff } from "./idp.js";
-import { HOST_PROCESSES, inspect, runningBuild, stop } from "./daemons.js";
+import { DECK_BINARY, HOST_PROCESSES, inspect, runningBuild, stop } from "./daemons.js";
 
 const argv = process.argv.slice(2);
 /** 旗の値を 1 つ取る。commander を使わないのは、この script が build を要らないため。 */
@@ -78,6 +79,10 @@ const workbench = {
   ...spec("workbench"),
   root: resolve(ROOT, flag("--workbench") ?? "../capture-workbench"),
 };
+const deck = {
+  ...spec("deck"),
+  root: resolve(ROOT, flag("--deck") ?? "../capture-deck"),
+};
 
 // `port` か `url` のどちらか一方。もう片方を `?: undefined` にしておくと、probe が
 // `url` を見ただけで `port` を number に絞れる。
@@ -92,6 +97,7 @@ interface ShellStep {
   skipIf?: Target & { label: string };
   waitFor?: Target & { label: string; timeoutMs?: number };
   daemon?: undefined;
+  optional?: undefined;
 }
 interface DaemonStep {
   id: string;
@@ -102,6 +108,11 @@ interface DaemonStep {
    */
   env?: () => Record<string, string>;
   ready: string;
+  /**
+   * 在れば、この段は無くてもよい: daemon の根の下の `file` が無い時は、止まらずに飛ばす。`hint` は、作り方の 1 行。
+   * 起こすのに、この道具が作らない物 (人が建てる binary) が要る段に付ける。
+   */
+  optional?: { file: string; hint: string };
   cwd?: undefined;
   skipIf?: undefined;
   waitFor?: undefined;
@@ -212,6 +223,26 @@ const STEPS: Step[] = [
     },
     ready: `http://127.0.0.1:${String(workbench.port)}/healthz`,
   },
+  // capture-deck (もう 1 つの画面。CAPTURE-607)。workbench と同じく、Floci のサインインの発行元と、自分の client の ID を
+  // 起こす直前に読んで渡す (client は workbench と別。idp.ts の `DECK_CLIENT`)。**binary が無ければ飛ばす** ——
+  // この道具は Rust の build を流さない (daemons.ts の `DECK_BINARY` の注)。セッションはメモリだけなので、file は渡さない
+  // (起こし直すと、サインインし直しになる)。
+  {
+    id: "deck",
+    daemon: deck,
+    optional: {
+      file: DECK_BINARY,
+      hint: "建てるなら (capture-deck の根で): ci/build-web.sh && cargo build --release --locked -p capture-deck",
+    },
+    env: () => {
+      const handoff = readHandoff();
+      return {
+        DECK_OIDC_ISSUER: handoff["IDP_ISSUER"] ?? "",
+        DECK_OIDC_CLIENT_ID: handoff["IDP_DECK_CLIENT_ID"] ?? "",
+      };
+    },
+    ready: `http://127.0.0.1:${String(deck.port)}/healthz`,
+  },
 ];
 
 // ── 旗 ──────────────────────────────────────────────────────────────
@@ -230,9 +261,9 @@ const startAt = from === undefined ? 0 : STEPS.findIndex((step) => step.id === f
 const shown = (step: Step) => {
   const where = step.cwd ?? step.daemon?.root;
   const cd = where === undefined || where === ROOT ? "" : `cd ${relative(ROOT, where)} && `;
-  return step.daemon === undefined
-    ? `${cd}${step.run}`
-    : `${cd}${step.daemon.run}   （背景・.dev/logs/${step.id}.log）`;
+  if (step.daemon === undefined) return `${cd}${step.run}`;
+  const skipped = step.optional === undefined ? "" : `・${step.optional.file} が無ければ飛ばす`;
+  return `${cd}${step.daemon.run}   （背景・.dev/logs/${step.id}.log${skipped}）`;
 };
 
 if (dryRun) {
@@ -358,6 +389,13 @@ for (const [index, step] of STEPS.entries()) {
   process.stdout.write(`\n${counter} ${step.id}\n$ ${shown(step)}\n`);
 
   const started = Date.now();
+  // 無くてもよい段は、要る物が無ければ飛ばす (根が無い時も)。
+  if (step.optional !== undefined && !existsSync(resolve(step.daemon.root, step.optional.file))) {
+    process.stdout.write(
+      `– ${resolve(step.daemon.root, step.optional.file)} が無いので飛ばす\n  ${step.optional.hint}\n`,
+    );
+    continue;
+  }
   // 相手の repo が無い形で走らせると、spawn は ENOENT を投げる。**走らせてから
   // 気づかない** よう、名指しで止まる。daemon も同じ (根が隣の repo のことがある)。
   const needs = step.cwd ?? step.daemon?.root;
@@ -395,6 +433,7 @@ for (const [index, step] of STEPS.entries()) {
 
 process.stdout.write(
   `\n全段おわり。workbench: http://127.0.0.1:${String(workbench.port)}/\n` +
+    `capture-deck（binary が在って起こした時）: http://127.0.0.1:${String(deck.port)}/\n` +
     "\n撮ってみるなら:\n" +
     "  cd ../capture-scheduler && pnpm run smoke\n" +
     "\nいま何が立っているか: pnpm run dev:status   ／   片付け: pnpm run dev:down\n" +

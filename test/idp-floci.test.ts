@@ -23,6 +23,9 @@ const {
   RESOURCE_SERVER,
   START_SCOPE,
   TOKEN_PATH,
+  DECK_CALLBACK,
+  DECK_CLIENT,
+  DECK_SIGNED_OUT,
   WORKBENCH_CLIENT,
   WORKBENCH_SIGNED_OUT,
 } = await import("../src/tools/idp.js");
@@ -373,6 +376,81 @@ describe.skipIf(ENDPOINT === undefined)(
       expect(now.AccessTokenValidity).toBe(10);
       expect(now.ClientSecret).toBe(old.ClientSecret);
       expect(await managementCalls(() => syncClient(pool, now, settings))).toBe(0);
+    });
+  },
+);
+
+/**
+ * capture-deck の client (CAPTURE-607)。workbench と同じ形の、別の client —— 戻り先 (callback とサインアウトの後) が
+ * 互いに通らないことを、ここで留める (片方の画面の client で、もう片方の画面へ戻せない)。
+ */
+describe.skipIf(ENDPOINT === undefined)(
+  "capture-deck の client は、workbench と別の client",
+  () => {
+    interface ScreenClient {
+      ClientId: string;
+      ClientName: string;
+      CallbackURLs?: string[];
+      LogoutURLs?: string[];
+    }
+    let pool = "";
+    let workbench: ScreenClient;
+    let deck: ScreenClient;
+
+    const create = async (name: string, settings: Record<string, unknown>) =>
+      (
+        await cognito<{ UserPoolClient: ScreenClient }>("CreateUserPoolClient", {
+          UserPoolId: pool,
+          ClientName: name,
+          ...settings,
+        })
+      ).UserPoolClient;
+
+    /** logout のエンドポイントを引く (回された先へは行かない)。 */
+    const logout = (clientId: string, uri: string) =>
+      fetch(
+        `${ENDPOINT ?? ""}/cognito-idp/logout?client_id=${clientId}&logout_uri=${encodeURIComponent(uri)}`,
+        { redirect: "manual" },
+      );
+
+    beforeAll(async () => {
+      const { UserPool } = await cognito<{ UserPool: { Id: string } }>("CreateUserPool", {
+        PoolName: `capture-ledger-test-deck-${String(Date.now())}`,
+      });
+      pool = UserPool.Id;
+      workbench = await create("workbench", WORKBENCH_CLIENT);
+      deck = await create("deck", DECK_CLIENT);
+    });
+
+    it("deck の client は、workbench と別の ID を持ち、戻り先は 7090", () => {
+      expect(deck.ClientId).not.toBe(workbench.ClientId);
+      expect(deck.CallbackURLs).toEqual([DECK_CALLBACK]);
+      expect(deck.LogoutURLs).toEqual([DECK_SIGNED_OUT]);
+    });
+
+    it("deck の client の logout は、deck のサインアウトの後の戻り先へ回す", async () => {
+      const res = await logout(deck.ClientId, DECK_SIGNED_OUT);
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe(DECK_SIGNED_OUT);
+    });
+
+    it("互いの戻り先は通らない (片方の client で、もう片方の画面へ戻せない)", async () => {
+      expect((await logout(deck.ClientId, WORKBENCH_SIGNED_OUT)).status).toBe(400);
+      expect((await logout(workbench.ClientId, DECK_SIGNED_OUT)).status).toBe(400);
+    });
+
+    it("設定が合っていれば、syncClient は何も呼ばない (dev:up のたびに書き直さない)", async () => {
+      const { UserPoolClient: now } = await cognito<{ UserPoolClient: ScreenClient }>(
+        "DescribeUserPoolClient",
+        { UserPoolId: pool, ClientId: deck.ClientId },
+      );
+      const spy = vi.spyOn(globalThis, "fetch");
+      try {
+        await syncClient(pool, now, DECK_CLIENT);
+        expect(spy.mock.calls.length).toBe(0);
+      } finally {
+        spy.mockRestore();
+      }
     });
   },
 );

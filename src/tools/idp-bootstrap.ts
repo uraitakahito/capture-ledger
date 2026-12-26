@@ -9,9 +9,10 @@
  *
  *   - プール `capture-ledger-dev`
  *   - resource server `capture-ledger` と scope `crawl`・`crawl.start`（在る resource server に足りなければ足す）
- *   - app client 4 つ
+ *   - app client 5 つ
  *       workbench  public。authorization code と PKCE（戻り先は 7080 の /callback、サインアウトの後の戻り先は
  *                  7080 の /login。在る client の設定が違えば直す —— t-6nje）
+ *       deck       public。workbench と同じ形で、戻り先は 7090（capture-deck。CAPTURE-607）
  *       cli        public。パスワードの流れ。`pnpm run idp:token` と picker に貼るトークン用
  *       windmill   secret つき。client credentials（M2M）。scope `crawl`（どの route も通る）
  *       ai         secret つき。client credentials。scope `crawl.start` だけ（始める・読む）・token の期限 10 分。
@@ -38,6 +39,7 @@ import {
   AI_CLIENT,
   CRAWL_SCOPE,
   CognitoError,
+  DECK_CLIENT,
   DEV_ORGANIZATION,
   IDP_CONTAINER_ENDPOINT,
   IDP_ENDPOINT,
@@ -197,6 +199,7 @@ const main = async () => {
     await ensureClient(pool, "workbench", WORKBENCH_CLIENT),
     WORKBENCH_CLIENT,
   );
+  const deck = await syncClient(pool, await ensureClient(pool, "deck", DECK_CLIENT), DECK_CLIENT);
   const cli = await ensureClient(pool, "cli", {
     ExplicitAuthFlows: ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"],
   });
@@ -221,6 +224,7 @@ const main = async () => {
   // `名前=ID`。API は名前を、その client から来たクロールの行に残す (src/config/identity.ts の clientsFromList)
   const clientIds = [
     `workbench=${workbench.ClientId}`,
+    `deck=${deck.ClientId}`,
     `cli=${cli.ClientId}`,
     `windmill=${windmill.ClientId}`,
     `ai=${ai.ClientId}`,
@@ -234,6 +238,7 @@ const main = async () => {
     IDP_TOKEN_ENDPOINT: `${IDP_ENDPOINT}${TOKEN_PATH}`,
     IDP_CONTAINER_TOKEN_ENDPOINT: `${IDP_CONTAINER_ENDPOINT}${TOKEN_PATH}`,
     IDP_WORKBENCH_CLIENT_ID: workbench.ClientId,
+    IDP_DECK_CLIENT_ID: deck.ClientId,
     IDP_CLI_CLIENT_ID: cli.ClientId,
     IDP_WINDMILL_CLIENT_ID: windmill.ClientId,
     IDP_WINDMILL_CLIENT_SECRET: windmill.ClientSecret,
@@ -258,7 +263,7 @@ const main = async () => {
 
   process.stdout.write(
     `プール ${pool}（iss ${issuer}）\n` +
-      `  client: workbench ${workbench.ClientId} / cli ${cli.ClientId} / windmill ${windmill.ClientId} / ai ${ai.ClientId}\n` +
+      `  client: workbench ${workbench.ClientId} / deck ${deck.ClientId} / cli ${cli.ClientId} / windmill ${windmill.ClientId} / ai ${ai.ClientId}\n` +
       `  利用者 ${user}（群 ${DEV_ORGANIZATION}・sub ${sub}）\n` +
       `${env.path} に CAPTURE_LEDGER_OIDC_ISSUER・CAPTURE_LEDGER_OIDC_CLIENT_IDS を書いた\n` +
       `${handoff} に secret とパスワードを書いた（${IDP_HANDOFF}。値は印字しない）\n` +
