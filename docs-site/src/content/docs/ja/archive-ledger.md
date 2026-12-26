@@ -911,7 +911,8 @@ robots.txt が断ったが例外の行で外したページを、行とホスト
 読めずに撮ったホストが見える（[`crawl_robots`](/capture-ledger/ja/databases/crawl-robots/)）。v0.137.0 から、`fetched` の読みは
 `bodySha256`・`bodyBytes`・`truncated` も持つ。flow が判定に使った robots.txt の本文は `GET /api/crawls/:id/robots-txt/:sha256`
 で読める（`text/plain`。そのクロールの読みが指す本文だけで、ほかは 404。読める者はこのエンドポイントと同じで、組織を跨ぐ）。
-flow は段の報告より先に、同じ path の `PUT` で本文を置く。sha256 は本文の物でなければ 400 で、同じ本文を 2 度置いても何も起きない。ドメインで引くエンドポイントは、
+flow は段の報告より先に、同じ path の `PUT` で本文を置く。sha256 は本文の物でなければ 400 で、同じ本文を 2 度置いても何も起きない。`lines` の
+1 つずつとページの `robotsMatch` も、その行を読んだ本文の `bodySha256` を持つ（本文が無ければ `null`）ので、行から全文を開ける。ドメインで引くエンドポイントは、
 そのホストとその下をラベルの境目で照らし、新しいクロールから並べる。`days` の既定は 90、
 `action` の既定は `skip` で、500 行で切ったときは `truncated` が言う。Windmill は run の中身を
 最長 30 日で消すが、この行はクロールの行がある限り残る。

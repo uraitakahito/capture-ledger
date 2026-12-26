@@ -297,6 +297,7 @@ try {
           groupLine: 1,
           agents: "User-agent: *",
           token: "*",
+          bodySha256: robotsSha,
           pages: 1,
           samples: [hidden],
         }),
@@ -370,6 +371,7 @@ try {
         groupLine: 1,
         agents: "User-agent: *",
         token: "*",
+        bodySha256: robotsSha,
       }) && matchOf(seed) === null,
     JSON.stringify(listedPages),
   );

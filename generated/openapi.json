@@ -1761,6 +1761,17 @@
               }
             ]
           },
+          "bodySha256": {
+            "anyOf": [
+              {
+                "description": "その行を読んだ本文の sha256。GetRobotsTxt で全文を読める。本文の無い読みは null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "groupLine": {
             "anyOf": [
               {
@@ -1816,6 +1827,7 @@
         },
         "required": [
           "agents",
+          "bodySha256",
           "groupLine",
           "line",
           "pages",
@@ -6717,6 +6729,17 @@
               }
             ]
           },
+          "bodySha256": {
+            "anyOf": [
+              {
+                "description": "その行を読んだ本文の sha256。GetRobotsTxt で全文を読める。本文の無い読みは null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "groupLine": {
             "anyOf": [
               {
@@ -6759,6 +6782,7 @@
         },
         "required": [
           "agents",
+          "bodySha256",
           "groupLine",
           "line",
           "rule",

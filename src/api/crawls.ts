@@ -324,6 +324,8 @@ interface RobotsLineTally {
   groupLine: number | null;
   agents: string | null;
   token: string | null;
+  /** その行を読んだ本文の sha256 (`056`)。本文の無い読み (v0.137.0 より前・残せなかった) は空。 */
+  bodySha256: string | null;
   pages: number;
   samples: string[];
 }
@@ -433,6 +435,7 @@ export const pageRows = (db: Kysely<Database>, crawlId: string) =>
       "rl.groupLine as robotsGroupLine",
       "rl.agents as robotsAgents",
       "rr.token as robotsToken",
+      "rr.bodySha256 as robotsBodySha256",
       "a.id as archiveId",
       "a.capturedAt",
       "a.replayBundleRev as bundledRev",
@@ -457,6 +460,7 @@ interface PageRow {
   robotsGroupLine: number | null;
   robotsAgents: string | null;
   robotsToken: string | null;
+  robotsBodySha256: string | null;
   archiveId: string | null;
   capturedAt: Date | null;
   bundledRev: number | null;
@@ -500,6 +504,7 @@ export const pageOf = (row: PageRow) => ({
           groupLine: row.robotsGroupLine,
           agents: row.robotsAgents,
           token: row.robotsToken,
+          bodySha256: row.robotsBodySha256,
         },
   screenshot: screenshotOf(row),
 });
@@ -1486,6 +1491,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                l.group_line as "groupLine",
                l.agents,
                r.token,
+               r.body_sha256 as "bodySha256",
                count(*)::int as pages,
                (array_agg(p.url order by p.id))[1:${sql.lit(SAMPLES)}] as samples
           from crawl_pages p
@@ -1496,7 +1502,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
          where p.crawl_id = ${crawl.id}
            and ((p.state = 'skipped' and p.skip_reason in ('robots', 'robots-exemption-limit'))
                 or p.robots_exemption_id is not null)
-         group by 1, 2, 3, 4, 5, 6, 7
+         group by 1, 2, 3, 4, 5, 6, 7, 8
          order by 1, 2, 3 nulls last, 4`.execute(db);
       const linesOf = (hostname: string, exemptionId: string | null): RobotsLineTally[] =>
         lines.rows
@@ -1507,6 +1513,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
             groupLine: row.groupLine,
             agents: row.agents,
             token: row.token,
+            bodySha256: row.bodySha256,
             pages: row.pages,
             samples: row.samples,
           }));

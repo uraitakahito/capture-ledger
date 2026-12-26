@@ -252,6 +252,7 @@ describe("ページの答えの robotsMatch", () => {
     robotsGroupLine: null,
     robotsAgents: null,
     robotsToken: null,
+    robotsBodySha256: null,
     archiveId: null,
     capturedAt: null,
     bundledRev: null,
@@ -273,6 +274,7 @@ describe("ページの答えの robotsMatch", () => {
             robotsGroupLine: 1,
             robotsAgents: "User-agent: *",
             robotsToken: "*",
+            robotsBodySha256: "a".repeat(64),
           }),
           pageRow({
             id: "13",
@@ -297,10 +299,14 @@ describe("ページの答えの robotsMatch", () => {
         groupLine: 1,
         agents: "User-agent: *",
         token: "*",
+        // その行を読んだ本文 (`056`)。全文は GET …/robots-txt/:sha256 で読む
+        bodySha256: "a".repeat(64),
       },
-      { line: -1, rule: null, groupLine: null, agents: null, token: "*" },
+      { line: -1, rule: null, groupLine: null, agents: null, token: "*", bodySha256: null },
       null,
     ]);
+    // toEqual は欄の undefined を見逃すので、本文の欄が在る事を名指して見る
+    expect(Object.keys(pages[1]?.robotsMatch as object)).toContain("bodySha256");
 
     const select = db.queries[1]?.sql ?? "";
     expect(select).toContain(

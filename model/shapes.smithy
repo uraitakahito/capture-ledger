@@ -630,6 +630,11 @@ structure RobotsMatch {
     @required
     @nullable
     token: String
+
+    @documentation("その行を読んだ本文の sha256。GetRobotsTxt で全文を読める。本文の無い読みは null。")
+    @required
+    @nullable
+    bodySha256: String
 }
 
 structure ListPagesPagesItemScreenshot {
@@ -865,6 +870,11 @@ structure GetCrawlDecisionsRobotsLinesItem {
     @required
     @nullable
     token: String
+
+    @documentation("その行を読んだ本文の sha256。GetRobotsTxt で全文を読める。本文の無い読みは null。")
+    @required
+    @nullable
+    bodySha256: String
 
     @required
     pages: Double

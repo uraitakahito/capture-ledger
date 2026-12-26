@@ -98,6 +98,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   robotsGroupLine: null,
   robotsAgents: null,
   robotsToken: null,
+  robotsBodySha256: null,
   archiveId: ARCHIVE,
   capturedAt: new Date(CAPTURED_AT),
   bundledRev: 2,
@@ -252,7 +253,7 @@ describe("クロールのページを読む", () => {
     expect(queries[1]?.sql).toBe(
       'select distinct on ("p"."id") "p"."id", "p"."url", "p"."depth", "p"."state", "p"."skip_reason", ' +
         '"p"."task_id", "p"."log_counts", "p"."robots_exemption_id", "p"."robots_line", "rl"."rule" as "robots_rule", ' +
-        '"rl"."group_line" as "robots_group_line", "rl"."agents" as "robots_agents", "rr"."token" as "robots_token", ' +
+        '"rl"."group_line" as "robots_group_line", "rl"."agents" as "robots_agents", "rr"."token" as "robots_token", "rr"."body_sha256" as "robots_body_sha256", ' +
         '"a"."id" as "archive_id", "a"."captured_at", ' +
         '"a"."replay_bundle_rev" as "bundled_rev", "sh"."stage" as "shot_stage", "sh"."skipped" as "shot_skipped", ' +
         '"sh"."bytes" as "shot_bytes", "sh"."problem" as "shot_problem" from "crawl_pages" as "p" ' +
@@ -354,7 +355,7 @@ describe("1 ページの取り込みのログを読む", () => {
     expect(queries[0]?.sql).toBe(
       'select distinct on ("p"."id") "p"."id", "p"."url", "p"."depth", "p"."state", "p"."skip_reason", ' +
         '"p"."task_id", "p"."log_counts", "p"."robots_exemption_id", "p"."robots_line", "rl"."rule" as "robots_rule", ' +
-        '"rl"."group_line" as "robots_group_line", "rl"."agents" as "robots_agents", "rr"."token" as "robots_token", ' +
+        '"rl"."group_line" as "robots_group_line", "rl"."agents" as "robots_agents", "rr"."token" as "robots_token", "rr"."body_sha256" as "robots_body_sha256", ' +
         '"a"."id" as "archive_id", "a"."captured_at", ' +
         '"a"."replay_bundle_rev" as "bundled_rev", "sh"."stage" as "shot_stage", "sh"."skipped" as "shot_skipped", ' +
         '"sh"."bytes" as "shot_bytes", "sh"."problem" as "shot_problem", "s"."manifest_key" ' +
