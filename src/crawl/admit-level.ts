@@ -51,8 +51,8 @@
  * 「WACZ」のリンクを出す。だから、この段で積んだ行を **名指して届け終わるまで待ってから** 返す。呼ぶ側は、その後で締める。
  *
  * **届かなくても投げない・待つのは 3 秒まで。** OpenFGA が応えない・遅い時は、行をタイマーに任せて先へ進む
- * (窓が今までの長さに戻るだけ)。届ける手は締め切りの後も裏で走りうるので、競わせる前に誤りの受け手を付ける ——
- * 受け手の無い reject は、Node では process ごと落とす。
+ * (窓が今までの長さに戻るだけ)。届ける手は締め切りの後も裏で走りうるので、その後の誤りも warn で残すよう、
+ * 競わせる前に受け手を付ける (`Promise.race` に入れない形に変えると、受け手の無い reject になりうる)。
  *
  * ## 無いものは飛ばす
  *
@@ -189,7 +189,7 @@ const deliverNow = async (options: AdmitLevelOptions, ids: readonly string[]): P
   if (ids.length === 0) return;
   const context = { crawlId: options.crawlId, rows: ids.length };
   const until = Date.now() + DELIVER_DEADLINE_MS;
-  // 受け手は競わせる **前に** 付ける。締め切りに負けた後の reject も、ここで受ける
+  // 受け手は競わせる **前に** 付ける。締め切りに負けた後の誤りも、ここで warn に残す
   const delivering = deliverOutboxRows(options.db, options.fga, ids, until).then(
     (result) => {
       if (result.failed > 0 || result.outOfTime || result.unreachable !== undefined) {
