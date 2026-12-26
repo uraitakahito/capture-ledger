@@ -43,6 +43,17 @@
  * 時間切れや失敗の取り込みは WACZ を持たず `admitArchive` に弾かれるが、そのページにこそ読みたい行が在る。
  * だから数を取るのは `admitArchive` の前。返した数は、呼ぶ側が `crawl_pages` に書く。
  *
+ * ## 入れたら、締める前に通す (CAPTURE-334)
+ *
+ * `admitArchive` は archive の行と権限の tuple を同じ取引で入れるが、tuple は `fga_outbox` に **積む** だけで、
+ * OpenFGA へ届けるのは API のタイマー (5 秒おき) だった。段の報告は同じ要求の中でクロールを締めるので、締まってから
+ * 届くまでの数秒、署名付き URL の要求 (`POST /api/archives/:id/url`) は 404 になった —— workbench は締まった直後に
+ * 「WACZ」のリンクを出す。だから、この段で積んだ行を **名指して届け終わるまで待ってから** 返す。呼ぶ側は、その後で締める。
+ *
+ * **届かなくても投げない・待つのは 3 秒まで。** OpenFGA が応えない・遅い時は、行をタイマーに任せて先へ進む
+ * (窓が今までの長さに戻るだけ)。届ける手は締め切りの後も裏で走りうるので、競わせる前に誤りの受け手を付ける ——
+ * 受け手の無い reject は、Node では process ごと落とす。
+ *
  * ## 無いものは飛ばす
  *
  * manifest が見つからない `taskId` は黙って飛ばす。BrowserHive が書き終える前に
@@ -56,7 +67,9 @@ import type { Kysely } from "kysely";
 import type { S3Client } from "@aws-sdk/client-s3";
 import { logCountsOf, readManifest } from "../archive/manifest.js";
 import { getJsonObject } from "../archive/s3.js";
+import type { OpenFgaClient } from "@openfga/sdk";
 import { admitArchive } from "../archive/admit.js";
+import { deliverOutboxRows } from "../fga/outbox-worker.js";
 import type { Database, LogCounts } from "../db/database.js";
 import { createChildLogger } from "../logger.js";
 
@@ -73,8 +86,15 @@ export interface CapturedPage {
   manifestKey: string | null;
 }
 
+/**
+ * 入れた行を届ける手を待つ長さ。タイマーの間隔 (5 秒) より短く —— それより長く待つなら、待つ値打ちが無い。
+ * 錠を待つ長さ (`outbox-worker.ts` の 2 秒) より長く。
+ */
+export const DELIVER_DEADLINE_MS = 3_000;
+
 export interface AdmitLevelOptions {
   db: Kysely<Database>;
+  fga: OpenFgaClient;
   s3: S3Client;
   bucket: string;
   crawlId: string;
@@ -112,6 +132,7 @@ export const admitLevel = async (
 ): Promise<AdmitLevelResult> => {
   let registered = 0;
   const admittedUrls: string[] = [];
+  const queued: string[] = [];
   const logCounts = new Map<string, LogCounts>();
   for (const page of pages) {
     // **鍵は報告が運んだもの。** 書けなかった取り込みには、読みに行く先が無い。
@@ -138,6 +159,7 @@ export const admitLevel = async (
       );
       if (result.archiveId !== undefined) {
         registered += 1;
+        if (result.outboxId !== undefined) queued.push(result.outboxId);
         admittedUrls.push(page.url);
       } else if (result.reason === "already-known") {
         // **既に `archives` に在る取り込みも、拾えた物に数える** (CAPTURE-180)。数えないと、同じ段の報告を
@@ -152,9 +174,49 @@ export const admitLevel = async (
       );
     }
   }
+  await deliverNow(options, queued);
   log.info(
     { crawlId: options.crawlId, reported: pages.length, registered, counted: logCounts.size },
     "level registered",
   );
   return { registered, admittedUrls, logCounts };
+};
+
+/**
+ * 積んだ行を、締め切りまで待って届ける。**投げない** —— 届かなかった行はタイマーが届ける (上の docstring)。
+ */
+const deliverNow = async (options: AdmitLevelOptions, ids: readonly string[]): Promise<void> => {
+  if (ids.length === 0) return;
+  const context = { crawlId: options.crawlId, rows: ids.length };
+  const until = Date.now() + DELIVER_DEADLINE_MS;
+  // 受け手は競わせる **前に** 付ける。締め切りに負けた後の reject も、ここで受ける
+  const delivering = deliverOutboxRows(options.db, options.fga, ids, until).then(
+    (result) => {
+      if (result.failed > 0 || result.outOfTime || result.unreachable !== undefined) {
+        log.warn(
+          { ...context, ...result },
+          "could not deliver every tuple before closing; the drain timer will",
+        );
+      }
+      return "settled" as const;
+    },
+    (err: unknown) => {
+      log.warn({ ...context, err }, "could not deliver the tuples now; the drain timer will");
+      return "settled" as const;
+    },
+  );
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<"late">((resolve) => {
+    timer = setTimeout(() => {
+      resolve("late");
+    }, DELIVER_DEADLINE_MS);
+  });
+  const outcome = await Promise.race([delivering, late]);
+  clearTimeout(timer);
+  if (outcome === "late") {
+    log.warn(
+      { ...context, deadlineMs: DELIVER_DEADLINE_MS },
+      "delivering the tuples took too long; going on, the drain timer will deliver them",
+    );
+  }
 };

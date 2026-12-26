@@ -24,6 +24,8 @@ const CRAWL = "d272d256-e528-4581-bb4e-8d9477d78196";
 const TASK = "550e8400-e29b-41d4-a716-446655440000";
 const SEED = "https://site.test/";
 const OTHER = "https://site.test/other";
+/** 段の報告に渡す OpenFGA の client。admitLevel に同じ物が渡るかを見る */
+const FGA = { check: () => Promise.resolve({ allowed: true }), write: () => Promise.resolve({}) };
 const SUBJECT = { "x-capture-ledger-subject": "alice", "x-capture-ledger-organizations": "acme" };
 
 const crawlRow = (
@@ -61,11 +63,24 @@ const close = async (
   levelCounts: RecordedQuery | undefined;
   /** クロールの合計の書き直し (段の行の和) */
   totals: RecordedQuery | undefined;
+  queries: RecordedQuery[];
+  /** 偽の admitLevel が返った時点で、記録されていた SQL の数 (CAPTURE-334) */
+  admittedAt: number | undefined;
+  /** 偽の admitLevel が受け取った OpenFGA の client */
+  admittedWith: unknown;
 }> => {
-  vi.mocked(admitLevel).mockResolvedValue({
-    admittedUrls: opts.recovered ?? [],
-    logCounts: new Map(),
-  } as unknown as Awaited<ReturnType<typeof admitLevel>>);
+  let admittedAt: number | undefined;
+  let admittedWith: unknown;
+  vi.mocked(admitLevel).mockImplementation(async (_pages, options) => {
+    admittedWith = options.fga;
+    // 届ける手を模して、少し待ってから返る。返った時点の SQL の数を控える
+    await new Promise((settle) => setImmediate(settle));
+    admittedAt = queries.length;
+    return {
+      admittedUrls: opts.recovered ?? [],
+      logCounts: new Map(),
+    } as unknown as Awaited<ReturnType<typeof admitLevel>>;
+  });
   const { db, queries } = recordingDb(
     [
       [opts.row ?? crawlRow()], // クロールの行
@@ -80,7 +95,7 @@ const close = async (
   const app = Fastify({ logger: false, ajv: { customOptions: { removeAdditional: false } } });
   registerCrawlRoutes(app, {
     db,
-    fga: { check: () => Promise.resolve({ allowed: true }) },
+    fga: FGA,
     resolveIdentity: () => Promise.resolve({ subject: "alice", organizations: ["acme"] }),
     dispatch: () => Promise.resolve(),
     s3: {},
@@ -107,6 +122,9 @@ const close = async (
       query.sql.startsWith('update "crawl_levels" set "pages_captured"'),
     ),
     totals: queries.find((query) => query.sql.startsWith('update "crawls" set "pages_captured"')),
+    queries,
+    admittedAt,
+    admittedWith,
   };
 };
 
@@ -178,6 +196,24 @@ describe("1 枚でも撮れたクロール", () => {
     expect(update?.parameters).not.toContain("failed");
     expect(update?.sql).not.toContain('"error"');
   };
+
+  /**
+   * 締めるのは、入れた物の権限を OpenFGA へ届け終えた後 (CAPTURE-334)。届ける前に締めると、締まった直後の
+   * WACZ の署名付き URL が 404 になる。admitLevel が届け終わるまで待って返るので、締めの UPDATE はその後に来る。
+   */
+  it("入れた物を届け終えてから締める（admitLevel が返った後に締めの UPDATE）", async () => {
+    const closed = await close([
+      { url: SEED, status: "captured", taskId: TASK, manifestLocation: "s3://b/x.result.json" },
+    ]);
+
+    expect(closed.status).toBe(200);
+    expect(closed.admittedWith).toBe(FGA);
+    expect(closed.admittedAt).toBeDefined();
+    const closing = closed.queries.findIndex((query) =>
+      query.sql.startsWith('update "crawls" set "stop_reason"'),
+    );
+    expect(closing).toBeGreaterThanOrEqual(closed.admittedAt ?? Infinity);
+  });
 
   it("取れないページが混ざっても succeeded で締める", async () => {
     expectSucceeded(

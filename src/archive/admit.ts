@@ -35,6 +35,11 @@ const log = createChildLogger({ module: "archive-admit" });
 export interface AdmitResult {
   /** 何も挿入しなかったときは `undefined` —— エラーではない。下を見ること。 */
   archiveId?: string;
+  /**
+   * 積んだ outbox の行。**まだ OpenFGA には届いていない** —— 届くまで、このアーカイブは誰にも見えない。
+   * 段の報告は、これを名指して締める前に届ける (`fga/outbox-worker.ts` の `deliverOutboxRows`。CAPTURE-334)。
+   */
+  outboxId?: string;
   reason?: "no-archive" | "already-known";
 }
 
@@ -136,7 +141,7 @@ export const admitArchive = async (
     // もう一度書いても害は無いが、意味も無い。
     if (!inserted) return { reason: "already-known" as const };
 
-    await trx
+    const queued = await trx
       .insertInto("fgaOutbox")
       .values({
         payload: JSON.stringify({
@@ -165,12 +170,13 @@ export const admitArchive = async (
           ],
         }),
       })
-      .execute();
+      .returning("id")
+      .executeTakeFirstOrThrow();
 
     log.info(
       { archiveId: inserted.id, taskId: report.taskId, orgId, objectKey: key },
       "archive registered",
     );
-    return { archiveId: inserted.id };
+    return { archiveId: inserted.id, outboxId: queued.id };
   });
 };

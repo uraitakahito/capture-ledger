@@ -9,8 +9,13 @@
  * `FOR UPDATE SKIP LOCKED` のおかげで、掃き出しは同時に何本走ってもよい (タイマーで
  * 動く API プロセスと、手で叩く `capture-ledger fga:drain`)。同じ行を 2 度処理することも、
  * 互いを待たせることもない。
+ *
+ * もう 1 つの道は `deliverOutboxRows` —— 段の報告が、その段で積んだ行を **名指して** すぐ届ける
+ * (CAPTURE-334)。タイマーだけだと、クロールが締まってから 5 秒まで権限が OpenFGA に無く、署名付き
+ * URL の要求が 404 になる。こちらは錠を **待つ** (SKIP LOCKED を付けない): タイマーが同じ行を
+ * 掴んでいたら、その取引が終わるまで待ち、`processed_at` が入っていれば何もしない。
  */
-import { sql, type Kysely } from "kysely";
+import { sql, type Kysely, type Transaction } from "kysely";
 import type { OpenFgaClient } from "@openfga/sdk";
 import type { Database } from "../db/database.js";
 import { isAlreadyInDesiredState, isUnreachable } from "./client.js";
@@ -21,9 +26,25 @@ const log = createChildLogger({ module: "fga-outbox" });
 /** OpenFGA は 1 回の書き込みを 100 tuple までに制限する。ここの batch はずっと小さい。 */
 const DEFAULT_BATCH_SIZE = 100;
 
+/**
+ * 名指して届ける道で、タイマーの取引の錠を待つ長さ。締め切り (呼ぶ側の 3 秒) より短く —— 錠を待って
+ * 締め切りを使い切らない。越えれば `55P03` で取引ごと戻り、行はタイマーが拾う。
+ */
+const DELIVER_LOCK_TIMEOUT = "2s";
+
+/**
+ * 名指して届ける道の書き込みは、やり直さない (SDK の既定は 3 回)。やり直すのはタイマーで、
+ * こちらは段の報告を待たせている。
+ */
+const NO_RETRY = { retryParams: { maxRetry: 0 } };
+
 export interface DrainResult {
   delivered: number;
   failed: number;
+  /**
+   * 締め切りを過ぎたので、残りの行を試さずに止めた (`deliverOutboxRows` だけ)。残りはタイマーが拾う。
+   */
+  outOfTime?: true;
   /**
    * OpenFGA に届かずに途中で止めたときの、その誤りの文。届いていれば無い。
    *
@@ -95,25 +116,48 @@ const parseWritePayload = (raw: unknown): WritePayload => {
  * ことが **原因で** 失敗したときに限り、1 tuple ずつ再試行して新しいほうを入れる。
  * それ以外の失敗は伝播させ、その行は丸ごと再試行になる。
  */
-const writePayload = async (fga: OpenFgaClient, payload: WritePayload): Promise<void> => {
+/** 名指して届ける道の決まり。タイマーの道は、どちらも持たない (やり直しは SDK の既定・締め切りは無い)。 */
+interface Pace {
+  /** 締め切り (`Date.now()` の ms)。1 tuple ずつの送り直しでも、1 本ごとに見る。 */
+  until?: number;
+  noRetry?: true;
+}
+
+const pastDeadline = (pace: Pace): boolean => pace.until !== undefined && Date.now() >= pace.until;
+
+/** 1 tuple ずつの送り直しの途中で締め切りを過ぎた。その行は届いていない物として残す。 */
+class OutOfTime extends Error {
+  constructor() {
+    super("deadline passed while delivering one tuple at a time");
+  }
+}
+
+const writePayload = async (
+  fga: OpenFgaClient,
+  payload: WritePayload,
+  pace: Pace = {},
+): Promise<void> => {
+  const opts = pace.noRetry ? NO_RETRY : undefined;
   try {
-    await fga.write(payload);
+    await fga.write(payload, opts);
     return;
   } catch (cause) {
     if (!isAlreadyInDesiredState(cause)) throw cause;
   }
 
   for (const tuple of payload.writes ?? []) {
+    if (pastDeadline(pace)) throw new OutOfTime();
     try {
-      await fga.write({ writes: [tuple] });
+      await fga.write({ writes: [tuple] }, opts);
     } catch (cause) {
       if (!isAlreadyInDesiredState(cause)) throw cause;
       log.debug({ tuple }, "Tuple already present; skipping");
     }
   }
   for (const tuple of payload.deletes ?? []) {
+    if (pastDeadline(pace)) throw new OutOfTime();
     try {
-      await fga.write({ deletes: [tuple] });
+      await fga.write({ deletes: [tuple] }, opts);
     } catch (cause) {
       // 存在しない tuple を消そうとしたときも同じ種類のエラーになり、
       // 同じく「既に望む状態」である。
@@ -123,18 +167,91 @@ const writePayload = async (fga: OpenFgaClient, payload: WritePayload): Promise<
   }
 };
 
+interface OutboxRow {
+  id: string;
+  payload: unknown;
+  attempts: number;
+}
+
+/**
+ * 取った行を順に届ける。**2 つの道の共通の中身** —— 行を取る形 (SKIP LOCKED か、名指して待つか) だけが違う。
+ *
+ * 締め切り (`pace.until`) は **行ごとの loop の頭で** 見る。過ぎていれば残りの行を試さずに止める —— 段の報告が
+ * 締め切りで先へ進んだ後も、裏に残るのは始めてしまった書き込み 1 回ぶんで済む (行の錠と DB の接続を握り続けない)。
+ */
+const deliverRows = async (
+  trx: Transaction<Database>,
+  fga: OpenFgaClient,
+  rows: readonly OutboxRow[],
+  pace: Pace = {},
+): Promise<DrainResult> => {
+  let delivered = 0;
+  let failed = 0;
+  let unreachable: string | undefined;
+  let outOfTime = false;
+
+  for (const row of rows) {
+    if (pastDeadline(pace)) {
+      outOfTime = true;
+      break;
+    }
+    try {
+      await writePayload(fga, parseWritePayload(row.payload), pace);
+    } catch (cause) {
+      if (cause instanceof OutOfTime) {
+        // 誤りではない。attempts を増やさず、次に拾う物として残す
+        outOfTime = true;
+        break;
+      }
+      failed += 1;
+      await trx
+        .updateTable("fgaOutbox")
+        .set({
+          attempts: row.attempts + 1,
+          lastError: cause instanceof Error ? cause.message : String(cause),
+        })
+        .where("id", "=", row.id)
+        .execute();
+      // processedAt は null のままにする: その行は次の掃き出しでまた拾われる。
+      if (isUnreachable(cause)) {
+        unreachable = cause.message;
+        log.error(
+          { outboxId: row.id, attempts: row.attempts + 1, reason: cause.message },
+          "OpenFGA unreachable; stopping this drain",
+        );
+        break;
+      }
+      log.error(
+        { outboxId: row.id, attempts: row.attempts + 1, err: cause },
+        "Outbox delivery failed; will retry",
+      );
+      continue;
+    }
+
+    await trx
+      .updateTable("fgaOutbox")
+      .set({ processedAt: sql<string>`now()` })
+      .where("id", "=", row.id)
+      .execute();
+    delivered += 1;
+  }
+
+  return {
+    delivered,
+    failed,
+    ...(outOfTime && { outOfTime: true as const }),
+    ...(unreachable !== undefined && { unreachable }),
+  };
+};
+
 export const drainOutbox = async (
   db: Kysely<Database>,
   fga: OpenFgaClient,
   batchSize = DEFAULT_BATCH_SIZE,
 ): Promise<DrainResult> => {
-  let delivered = 0;
-  let failed = 0;
-  let unreachable: string | undefined;
-
   // batch 全体を 1 つのトランザクションの中で走らせる。SKIP LOCKED が取った行の
   // ロックを、その行を扱っている間ずっと保つため。
-  await db.transaction().execute(async (trx) => {
+  const result = await db.transaction().execute(async (trx) => {
     const rows = await trx
       .selectFrom("fgaOutbox")
       .select(["id", "payload", "attempts"])
@@ -144,47 +261,45 @@ export const drainOutbox = async (
       .forUpdate()
       .skipLocked()
       .execute();
-
-    for (const row of rows) {
-      try {
-        await writePayload(fga, parseWritePayload(row.payload));
-      } catch (cause) {
-        failed += 1;
-        await trx
-          .updateTable("fgaOutbox")
-          .set({
-            attempts: row.attempts + 1,
-            lastError: cause instanceof Error ? cause.message : String(cause),
-          })
-          .where("id", "=", row.id)
-          .execute();
-        // processedAt は null のままにする: その行は次の掃き出しでまた拾われる。
-        if (isUnreachable(cause)) {
-          unreachable = cause.message;
-          log.error(
-            { outboxId: row.id, attempts: row.attempts + 1, reason: cause.message },
-            "OpenFGA unreachable; stopping this drain",
-          );
-          break;
-        }
-        log.error(
-          { outboxId: row.id, attempts: row.attempts + 1, err: cause },
-          "Outbox delivery failed; will retry",
-        );
-        continue;
-      }
-
-      await trx
-        .updateTable("fgaOutbox")
-        .set({ processedAt: sql<string>`now()` })
-        .where("id", "=", row.id)
-        .execute();
-      delivered += 1;
-    }
+    return deliverRows(trx, fga, rows);
   });
 
-  if (delivered > 0 || failed > 0) {
-    log.info({ delivered, failed }, "Outbox drained");
+  if (result.delivered > 0 || result.failed > 0) {
+    log.info({ delivered: result.delivered, failed: result.failed }, "Outbox drained");
   }
-  return { delivered, failed, ...(unreachable !== undefined && { unreachable }) };
+  return result;
+};
+
+/**
+ * 名指した行を、いま届ける (CAPTURE-334)。段の報告が、その段で積んだ行を締める前に届けるための道。
+ *
+ * **錠を待つ** (`SKIP LOCKED` を付けない)。タイマーの掃き出しが同じ行を掴んでいたら、その取引が終わるまで待つ。
+ * Postgres の READ COMMITTED は、待った後に `processed_at IS NULL` を見直すので、タイマーが届けた行は外れ、
+ * 届けられずに戻した行は、こちらが取る。`SKIP LOCKED` だと、掴まれた行を飛ばして空のまま返り、届く前に
+ * クロールを締めうる。
+ *
+ * 待つ長さは `lock_timeout` (2 秒) で切る。締め切り (`until`) は行ごとに見て、過ぎたら残りをタイマーに任せる。
+ * 書き込みはやり直さない。**投げることはある** (錠の時間切れ・DB の誤り) —— 呼ぶ側が受ける。
+ *
+ * 空の配列では DB に触れない。
+ */
+export const deliverOutboxRows = async (
+  db: Kysely<Database>,
+  fga: OpenFgaClient,
+  ids: readonly string[],
+  until: number,
+): Promise<DrainResult> => {
+  if (ids.length === 0) return { delivered: 0, failed: 0 };
+  return db.transaction().execute(async (trx) => {
+    await sql`set local lock_timeout = ${sql.lit(DELIVER_LOCK_TIMEOUT)}`.execute(trx);
+    const rows = await trx
+      .selectFrom("fgaOutbox")
+      .select(["id", "payload", "attempts"])
+      .where("id", "in", [...ids])
+      .where("processedAt", "is", null)
+      .orderBy("id")
+      .forUpdate()
+      .execute();
+    return deliverRows(trx, fga, rows, { until, noRetry: true });
+  });
 };

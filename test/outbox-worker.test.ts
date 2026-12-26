@@ -1,6 +1,6 @@
 import type { OpenFgaClient } from "@openfga/sdk";
-import { describe, expect, it, vi } from "vitest";
-import { drainOutbox } from "../src/fga/outbox-worker.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { deliverOutboxRows, drainOutbox } from "../src/fga/outbox-worker.js";
 import { recordingDb } from "./recording-db.js";
 
 /**
@@ -55,5 +55,114 @@ describe("drainOutbox", () => {
     expect(result).toEqual({ delivered: 0, failed: 2 });
     expect(write).toHaveBeenCalledTimes(2);
     expect(updates(queries)).toHaveLength(2);
+  });
+});
+
+/**
+ * 段の報告が、その段で積んだ行を名指して届ける道 (CAPTURE-334)。
+ *
+ * 見るのは 3 つ: **錠を待つ形で取る** (SKIP LOCKED を付けない —— 付けるとタイマーが掴んだ行を飛ばし、届く前に
+ * 締めうる)・**やり直さない**・**締め切りを行ごとに見る** (過ぎたら残りを試さない)。錠を本当に待つかは
+ * Postgres の振る舞いで、ここでは言えない (PR に、本物の Postgres に当てた記録を貼った)。
+ */
+describe("deliverOutboxRows", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const later = () => Date.now() + 60_000;
+
+  it("名指した行だけを、錠を待つ形で取り、やり直さずに届ける", async () => {
+    const { db, queries } = recordingDb([[], rows]);
+    const write = vi.fn(() => Promise.resolve({}));
+    const fga = { write } as unknown as OpenFgaClient;
+
+    const result = await deliverOutboxRows(db, fga, ["1", "2"], later());
+
+    expect(result).toEqual({ delivered: 2, failed: 0 });
+    const sqls = queries.map((query) => query.sql);
+    expect(sqls[0]).toBe("begin");
+    expect(sqls[1]).toBe("set local lock_timeout = '2s'");
+    expect(sqls[2]).toBe(
+      'select "id", "payload", "attempts" from "fga_outbox" where "id" in ($1, $2) and "processed_at" is null order by "id" for update',
+    );
+    expect(queries[2]?.parameters).toEqual(["1", "2"]);
+    expect(sqls.join("\n")).not.toContain("skip locked");
+    expect(updates(queries)).toHaveLength(2);
+    expect(sqls.at(-1)).toBe("commit");
+    expect(write).toHaveBeenCalledWith(rows[0]?.payload, { retryParams: { maxRetry: 0 } });
+  });
+
+  it("空なら DB にも OpenFGA にも触れない", async () => {
+    const { db, queries } = recordingDb();
+    const write = vi.fn();
+
+    const result = await deliverOutboxRows(db, { write } as unknown as OpenFgaClient, [], later());
+
+    expect(result).toEqual({ delivered: 0, failed: 0 });
+    expect(queries).toHaveLength(0);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("締め切りを過ぎたら、残りの行を試さずに止める（attempts も増やさない）", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T00:00:00.000Z"));
+    const until = Date.now() + 3_000;
+    const { db, queries } = recordingDb([[], rows]);
+    // 1 行目を書く間に締め切りを過ぎる
+    const write = vi.fn(() => {
+      vi.setSystemTime(until + 1);
+      return Promise.resolve({});
+    });
+
+    const result = await deliverOutboxRows(
+      db,
+      { write } as unknown as OpenFgaClient,
+      ["1", "2"],
+      until,
+    );
+
+    expect(result).toEqual({ delivered: 1, failed: 0, outOfTime: true });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(updates(queries)).toHaveLength(1);
+    expect(queries.at(-1)?.sql).toBe("commit");
+  });
+
+  it("1 tuple ずつの送り直しの途中でも、締め切りを見る", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-26T00:00:00.000Z"));
+    const until = Date.now() + 3_000;
+    const twoTuples = [
+      {
+        id: 1,
+        payload: {
+          writes: [
+            { user: "user:a", relation: "owner", object: "capture_job:1" },
+            { user: "capture_job:1", relation: "parent", object: "archive:1" },
+          ],
+        },
+        attempts: 0,
+      },
+    ];
+    const { db, queries } = recordingDb([[], twoTuples]);
+    // batch は「既に在る」で断られ、1 tuple ずつに移る。1 本目を書く間に締め切りを過ぎる
+    const already = Object.assign(new Error("cannot write a tuple which already exists"), {
+      responseData: { code: "write_failed_due_to_invalid_input" },
+    });
+    const write = vi
+      .fn()
+      .mockRejectedValueOnce(already)
+      .mockImplementationOnce(() => {
+        vi.setSystemTime(until + 1);
+        return Promise.resolve({});
+      });
+
+    const result = await deliverOutboxRows(db, { write } as unknown as OpenFgaClient, ["1"], until);
+
+    expect(result).toEqual({ delivered: 0, failed: 0, outOfTime: true });
+    // batch の 1 回と、1 tuple 目の 1 回。2 tuple 目は試さない
+    expect(write).toHaveBeenCalledTimes(2);
+    // 届いていない物として残す: processed_at も attempts も書かない
+    expect(updates(queries)).toHaveLength(0);
   });
 });

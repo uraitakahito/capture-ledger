@@ -86,7 +86,8 @@ describe("鍵を組まず切らない（CAPTURE-341）", () => {
     const taskId = "550e8400-e29b-41d4-a716-446655440000";
     const file = `${taskId}_${CRAWL}.browserhive.wacz`;
     const key = `org/acme/2026-11/${file}`;
-    const { db, queries } = recordingDb([[{ id: "a1" }]]);
+    // archives の行と、outbox の行 (`returning "id"`)
+    const { db, queries } = recordingDb([[{ id: "a1" }], [{ id: "o1" }]]);
 
     await admitArchive(
       db,
@@ -140,5 +141,36 @@ describe("鍵を組まず切らない（CAPTURE-341）", () => {
     expect(bundle.pagesJson.pages.map((page) => [page.filename, page.id])).toEqual([
       [file, `${file}#0`],
     ]);
+  });
+});
+
+/**
+ * 積んだ outbox の行の id を返す (CAPTURE-334)。段の報告は、これを名指して締める前に OpenFGA へ届ける ——
+ * 返さないと、届けられずに締まり、締まった直後の署名付き URL が 404 になる。既に在った取り込みは、何も積まないので返さない。
+ */
+describe("積んだ outbox の行を返す（CAPTURE-334）", () => {
+  const taskId = "550e8400-e29b-41d4-a716-446655440000";
+  const admit = (db: ReturnType<typeof recordingDb>["db"]) =>
+    admitArchive(
+      db,
+      report({ taskId, artifacts: { wacz: "s3://b/k.wacz" } }),
+      "acme",
+      "alice",
+      CRAWL,
+    );
+
+  it("入れたら、archive の id と outbox の行の id を返す", async () => {
+    const { db, queries } = recordingDb([[{ id: "a1" }], [{ id: "42" }]]);
+
+    expect(await admit(db)).toEqual({ archiveId: "a1", outboxId: "42" });
+    const queued = queries.find((q) => q.sql.startsWith('insert into "fga_outbox"'));
+    expect(queued?.sql).toMatch(/returning "id"$/u);
+  });
+
+  it("既に在れば、何も積まず outbox の id も返さない", async () => {
+    const { db, queries } = recordingDb([[]]);
+
+    expect(await admit(db)).toEqual({ reason: "already-known" });
+    expect(queries.some((q) => q.sql.startsWith('insert into "fga_outbox"'))).toBe(false);
   });
 });
