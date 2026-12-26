@@ -91,9 +91,12 @@ archive is missing at least one body, or a part of the page died during the capt
   arrived, so it can name a request that in fact ended with no body. **Before v35.4.0, such a
   capture reported `true`**
 - a request whose response header section BrowserHive's request gate saw but whose exchange its
-  recorder did not hear — mostly one that reached a service worker or a shared worker, which
-  BrowserHive does not record (`completeness.unrecordedUrls`, from BrowserHive v35.5.0). From the
-  same version the recorder also records the requests of cross-site iframes and dedicated workers.
+  recorder did not hear, such as one it began to listen to too late (`completeness.unrecordedUrls`,
+  from BrowserHive v35.5.0). From the same version the recorder also records the requests of
+  cross-site iframes and dedicated workers. In v35.5.0 and v35.6.0 these were mostly requests that
+  reached a service worker or a shared worker, which BrowserHive did not record; from v35.7.0
+  BrowserHive records shared workers and the own exchanges of service workers, and does not let a
+  service worker answer the page's requests.
   **Before v35.5.0, such a capture reported `true`**
 
 The size cap arrived in BrowserHive v1.11.0. **Before that, a capture that hit the
