@@ -95,7 +95,7 @@ archive is missing at least one body, or a part of the page died during the capt
   from BrowserHive v35.5.0). From the same version the recorder also records the requests of
   cross-site iframes and dedicated workers. In v35.5.0 and v35.6.0 these were mostly requests that
   reached a service worker or a shared worker, which BrowserHive did not record; from v35.7.0
-  BrowserHive records shared workers and the own exchanges of service workers, and does not let a
+  BrowserHive records shared workers and service workers' own exchanges, and does not let a
   service worker answer the page's requests.
   **Before v35.5.0, such a capture reported `true`**
 
