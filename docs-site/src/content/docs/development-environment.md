@@ -181,6 +181,12 @@ holds `*:7000` (measured). Binding `127.0.0.1:7000` still succeeds, which is wha
 easy to miss — but the tools below, which look up an owner by port, would then say "something
 else holds it" on every run.
 
+`dev:up` also passes the workbench where to keep its sessions, `WORKBENCH_SESSION_FILE`
+(`.dev/workbench-sessions.env`). The workbench writes its sessions there and reads them back when it
+starts, so **restarting 7080 does not sign you out** (CAPTURE-604; only with a loopback issuer, and
+not after the pool was made again — then it sends you to sign in). The file holds cookie values and
+tokens. **Do not open it** (treat it like `.dev/idp.env`). `dev:down` leaves it in place.
+
 Which means **`container-compose down` does not stop them**. That is what caused
 `EADDRINUSE: address already in use 127.0.0.1:9099` on 2026-09-20: the development issuer, which
 ran on the host back then, had been started the day before in another terminal and was still
@@ -448,6 +454,8 @@ Floci keeps its pools **in memory**. When the container is recreated (by `stack:
 example), the pool is gone, `iss` changes, and every token from before stops verifying. If you
 ran only `stack:up`, run `pnpm run dev:up --from idp`. `pnpm run dev:status` says on its
 IdP row whether Floci answers and whether the pool in `.env.local` still exists.
+Your user's password stays the same when the pool is made again, as long as `.dev/idp.env` has it
+(CAPTURE-604), so a password your browser saved keeps working.
 :::
 
 ### Scopes, and the AI agent's app client

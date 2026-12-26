@@ -39,7 +39,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { ROOT } from "./root.js";
 import type { HostProcess } from "./daemons.js";
-import { IDP_READY_URL, readHandoff } from "./idp.js";
+import { IDP_READY_URL, WORKBENCH_SESSIONS, readHandoff } from "./idp.js";
 import { HOST_PROCESSES, inspect, runningBuild, stop } from "./daemons.js";
 
 const argv = process.argv.slice(2);
@@ -199,11 +199,15 @@ const STEPS: Step[] = [
     id: "workbench",
     daemon: workbench,
     // 人の名乗りは Floci のサインイン。プールの ID が iss に入るので、起こす直前に読む。
+    // セッションの file は、7080 を起こし直してもサインインが切れないように（CAPTURE-604）。workbench は issuer が
+    // loopback の時だけ使う。cookie の値と token が載るので、git に入らない .dev/ に置き、名を .env で終える
+    // （開かない決まりと Read の deny が当たる）。dev:down は消さない —— プールが替われば workbench が自分で捨てる。
     env: () => {
       const handoff = readHandoff();
       return {
         WORKBENCH_OIDC_ISSUER: handoff["IDP_ISSUER"] ?? "",
         WORKBENCH_OIDC_CLIENT_ID: handoff["IDP_WORKBENCH_CLIENT_ID"] ?? "",
+        WORKBENCH_SESSION_FILE: resolve(ROOT, WORKBENCH_SESSIONS),
       };
     },
     ready: `http://127.0.0.1:${String(workbench.port)}/healthz`,

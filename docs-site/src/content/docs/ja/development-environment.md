@@ -171,6 +171,11 @@ workbench が 7000 ではなく **7080** なのは、macOS の ControlCenter (Ai
 気づきにくいのですが、port から持ち主を引く下の道具が毎回「別のものが握っている」と
 言うことになります。
 
+`dev:up` は workbench に、セッションの file の場所 `WORKBENCH_SESSION_FILE`（`.dev/workbench-sessions.env`）も
+渡します。workbench はセッションをそこに書いて起動の時に読み戻すので、**7080 を起こし直してもサインインが切れません**
+（CAPTURE-604。issuer が loopback の時だけ。プールが作り直されていれば、読まずにサインインへ回ります）。
+file には cookie の値と token が載ります。**開かないでください**（`.dev/idp.env` と同じ扱い）。`dev:down` は消しません。
+
 だから **`container-compose down` では消えません**。2026-09-20 に
 `EADDRINUSE: address already in use 127.0.0.1:9099` で止まったのはこれで、前の日に
 別のターミナルで起こした開発用の issuer（当時はホストで動いていました）が残っていました。スタックを落としたのに港が
@@ -428,6 +433,8 @@ Floci はプールを**メモリに**持ちます。コンテナが作り直さ�
 `iss` が替わり、前のトークンはどれも通らなくなります。`stack:up` だけを打ったときは
 `pnpm run dev:up --from idp` を打ちます。`pnpm run dev:status` の IdP の行が、Floci が答えるかと、
 `.env.local` のプールがまだ在るかを言います。
+利用者のパスワードは、`.dev/idp.env` に在れば、プールを作り直しても替えません（CAPTURE-604。ブラウザに
+覚えさせたパスワードが、そのまま使えます）。
 :::
 
 ### scope と、AI の担当の app client
