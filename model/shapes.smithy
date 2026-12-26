@@ -2125,6 +2125,8 @@ structure GetPageTraceCaptureCompleteness {
     uninterceptedUrls: Strings
 
     crashedTargets: GetPageTraceCaptureCompletenessCrashedTargets
+
+    interruptedUrls: Strings
 }
 
 structure GetPageTraceCaptureWaczStats {

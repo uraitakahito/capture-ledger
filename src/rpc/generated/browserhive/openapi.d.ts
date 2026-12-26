@@ -1122,7 +1122,7 @@ export interface components {
             height: number;
         };
         /**
-         * @description 記録した応答のうち、本文を失ったものがあるか。WARC だけを見て決まる (ページのどこまで
+         * @description ページが受けた応答のうち、本文を失ったものがあるか。WARC だけを見て決まる (ページのどこまで
          *     到達したかは別の問いで、archive の `coverage` が答える)。`status` が `success` で WACZ を
          *     求めたときだけ入り、同じものが `datapackage.json` にも書かれる。
          */
@@ -1138,7 +1138,7 @@ export interface components {
              *     大きさに関係なくここに載らない —— 呼ぶ側が自分で省いたもので、失ったものではない。
              */
             truncatedUrls?: string[];
-            /** @description 4 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`crashedTargets`) がどれも空なら true。 */
+            /** @description 5 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`crashedTargets`) がどれも空なら true。 */
             complete: boolean;
             /**
              * @description 本文は届いたのに、BrowserHive がバイト列として得られなかった URL。文字から組み直した本文で
@@ -1152,6 +1152,14 @@ export interface components {
              *     `url`・`type`・`status` の順に、それぞれコードポイント順で整列済み、常に在る。
              */
             crashedTargets?: components["schemas"]["CrashedTarget"][];
+            /**
+             * @description 応答の見出しがページに届いたのに、本文を受け終える前に要求が終わった URL (ページかブラウザの取り消し・接続の切れ・
+             *     記録を止めた時にまだ受けていた・本文を取りに行っている間に記録を止めた)。archive は本文を持たず、上限を上げても戻らない。
+             *     本文を送らない応答 (HEAD への答え・1xx・204・205・3xx)・方針で省いた本文・同じ URL の本文を archive が全部持つ時
+             *     (本文を持つ 200、または同じ長さと ETag の 206 の範囲が全体を覆う時) は載らない。終わりを観測できない要求 (別サイトの iframe の
+             *     文書・dedicated worker の script) も載らない。コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。
+             */
+            interruptedUrls?: string[];
         };
         /**
          * @description wacz-auth の署名の結末。署名が必須だった取り込みが WACZ を作って成功したときだけ入る ——
@@ -1227,13 +1235,17 @@ export interface components {
             totalTruncatedTooLarge: number;
             /** @description 取り込みの累計の上限 (`maxTaskBytes`) に達したので、本文を落として記録した応答。 */
             totalTruncatedTaskCap: number;
-            /** @description 失敗した要求 (中断・DNS の失敗など) と、応答の無いまま終わった要求。 */
+            /**
+             * @description 失敗した要求 (中断・DNS の失敗など) と、応答の無いまま終わった要求。応答の見出しがページに届いた後に失敗した要求は、
+             *     `completeness.interruptedUrls` にも載る (載る条件はそちら)。
+             */
             totalFailed: number;
             /**
              * @description 記録を止めた時点でまだ終わっていなかった要求 (長く開いたままの接続など) と、
              *     browser が読み終えたのに、本文を取りに行っている最中で、待つ上限までに戻らなかった応答。
              *     どちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。
-             *     `reason` は `stop-while-pending` か `stop-while-fetching-body`)。
+             *     `reason` は `stop-while-pending` か `stop-while-fetching-body`)。方針で差し止めた要求 (`no-archive`) は数えない。
+             *     応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。
              */
             totalIncomplete: number;
             /** @description WARC の response レコードに書いた本文の累計バイト数 (content-encoding を外した後の長さ)。 */

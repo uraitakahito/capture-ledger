@@ -138,6 +138,7 @@
                                                     "bodylessUrls": [],
                                                     "truncatedUrls": [],
                                                     "uninterceptedUrls": [],
+                                                    "interruptedUrls": [],
                                                     "crashedTargets": [],
                                                     "complete": true
                                                 },
@@ -279,6 +280,7 @@
                                                     "bodylessUrls": [],
                                                     "truncatedUrls": [],
                                                     "uninterceptedUrls": [],
+                                                    "interruptedUrls": [],
                                                     "crashedTargets": [],
                                                     "complete": true
                                                 },
@@ -1951,7 +1953,7 @@
             },
             "WaczCompleteness": {
                 "type": "object",
-                "description": "記録した応答のうち、本文を失ったものがあるか。WARC だけを見て決まる (ページのどこまで\n到達したかは別の問いで、archive の `coverage` が答える)。`status` が `success` で WACZ を\n求めたときだけ入り、同じものが `datapackage.json` にも書かれる。",
+                "description": "ページが受けた応答のうち、本文を失ったものがあるか。WARC だけを見て決まる (ページのどこまで\n到達したかは別の問いで、archive の `coverage` が答える)。`status` が `success` で WACZ を\n求めたときだけ入り、同じものが `datapackage.json` にも書かれる。",
                 "properties": {
                     "bodylessUrls": {
                         "type": "array",
@@ -1969,7 +1971,7 @@
                     },
                     "complete": {
                         "type": "boolean",
-                        "description": "4 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`crashedTargets`) がどれも空なら true。"
+                        "description": "5 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`crashedTargets`) がどれも空なら true。"
                     },
                     "uninterceptedUrls": {
                         "type": "array",
@@ -1984,6 +1986,13 @@
                             "$ref": "#/components/schemas/CrashedTarget"
                         },
                         "description": "取り込みの間に renderer が落ちた、主のページ以外の target (別サイトの iframe など)。本文の欠けではなく、\nページの一部が死んだことの申告で、スクリーンショットのその場所には Chromium が描く灰色の枠が写る。\n`url`・`type`・`status` の順に、それぞれコードポイント順で整列済み、常に在る。"
+                    },
+                    "interruptedUrls": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "応答の見出しがページに届いたのに、本文を受け終える前に要求が終わった URL (ページかブラウザの取り消し・接続の切れ・\n記録を止めた時にまだ受けていた・本文を取りに行っている間に記録を止めた)。archive は本文を持たず、上限を上げても戻らない。\n本文を送らない応答 (HEAD への答え・1xx・204・205・3xx)・方針で省いた本文・同じ URL の本文を archive が全部持つ時\n(本文を持つ 200、または同じ長さと ETag の 206 の範囲が全体を覆う時) は載らない。終わりを観測できない要求 (別サイトの iframe の\n文書・dedicated worker の script) も載らない。コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。"
                     }
                 },
                 "required": [
@@ -2069,11 +2078,11 @@
                     },
                     "totalFailed": {
                         "type": "number",
-                        "description": "失敗した要求 (中断・DNS の失敗など) と、応答の無いまま終わった要求。"
+                        "description": "失敗した要求 (中断・DNS の失敗など) と、応答の無いまま終わった要求。応答の見出しがページに届いた後に失敗した要求は、\n`completeness.interruptedUrls` にも載る (載る条件はそちら)。"
                     },
                     "totalIncomplete": {
                         "type": "number",
-                        "description": "記録を止めた時点でまだ終わっていなかった要求 (長く開いたままの接続など) と、\nbrowser が読み終えたのに、本文を取りに行っている最中で、待つ上限までに戻らなかった応答。\nどちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。\n`reason` は `stop-while-pending` か `stop-while-fetching-body`)。"
+                        "description": "記録を止めた時点でまだ終わっていなかった要求 (長く開いたままの接続など) と、\nbrowser が読み終えたのに、本文を取りに行っている最中で、待つ上限までに戻らなかった応答。\nどちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。\n`reason` は `stop-while-pending` か `stop-while-fetching-body`)。方針で差し止めた要求 (`no-archive`) は数えない。\n応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。"
                     },
                     "totalBodyBytes": {
                         "type": "number",
