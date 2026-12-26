@@ -81,6 +81,10 @@ archive is missing at least one body, or a part of the page died during the capt
 - a target other than the main page whose renderer crashed, such as a cross-site iframe
   (`completeness.crashedTargets`, from BrowserHive v28.0.0). Its body is not what is missing:
   the capture carried on without it
+- a request whose response reached the page but that ended before the body did — cancelled
+  by the page or the browser (Chrome cancels video requests), the connection broke, or still
+  arriving when recording stopped (`completeness.interruptedUrls`, from BrowserHive v35.3.0).
+  **Before v35.3.0, such a capture reported `true`**
 
 The size cap arrived in BrowserHive v1.11.0. **Before that, a capture that hit the
 cap reported `true`.** It is `NULL` for captures from before the field existed,

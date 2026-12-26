@@ -79,6 +79,10 @@ if (report.status !== "success" || report.artifacts?.wacz === undefined) {
 - 主のページではない target のうち、renderer が落ちた物。別サイトの iframe など
   （`completeness.crashedTargets`。BrowserHive v28.0.0 から）。本文が欠けたのではなく、
   取り込みがその target 抜きで続いた印です
+- 応答の見出しがページに届いたのに、本文を受け終える前に終わった要求。ページかブラウザの取り消し
+  （Chrome は動画の要求を取り消す）・接続の切れ・記録を止めた時にまだ受けていた物
+  （`completeness.interruptedUrls`。BrowserHive v35.3.0 から）。**v35.3.0 より前、こうした取り込みは
+  `true` と報告していました**
 
 容量の上限は BrowserHive v1.11.0 で加わりました。**それ以前、上限に当たった取り込みは
 `true` と報告していました。** この field より前の取り込みや、記録しなかった

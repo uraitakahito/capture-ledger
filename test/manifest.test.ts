@@ -106,6 +106,23 @@ describe("readManifest", () => {
     expect(report.completeness?.uninterceptedUrls).toEqual(["https://site.test/feed"]);
   });
 
+  /** v35.3.0 は、見出しの後に途中で終わった応答の一覧を足した（WACZ Profile 1.34.0）。写しの契約に在るので、そのまま読む。 */
+  it("v35.3.0 の manifest（completeness.interruptedUrls を持つ）を読み、一覧をそのまま持つ", () => {
+    const report = readManifest({
+      ...v12Manifest,
+      completeness: {
+        complete: false,
+        bodylessUrls: [],
+        truncatedUrls: [],
+        uninterceptedUrls: [],
+        interruptedUrls: ["https://site.test/media/v.mp4"],
+        crashedTargets: [],
+      },
+    });
+    expect(report.completeness?.interruptedUrls).toEqual(["https://site.test/media/v.mp4"]);
+    expect(report.completeness?.complete).toBe(false);
+  });
+
   /** v17 はページから作るものを撮った文書を名乗る。形式を伏せた取り込みも success のまま。 */
   it("v17 の manifest（形式を伏せ、document が理由を名乗る）を読む", () => {
     const report = readManifest({

@@ -458,6 +458,25 @@ describe("取り込み 1 回の経緯を読む", () => {
     expect(body.capture.screenshots).toEqual(screenshots);
   });
 
+  it("completeness の interruptedUrls（BrowserHive v35.3.0 から）を、書かれたまま返す", async () => {
+    const completeness = {
+      complete: false,
+      bodylessUrls: [],
+      truncatedUrls: [],
+      uninterceptedUrls: [],
+      interruptedUrls: ["https://site.test/media/v.mp4"],
+      crashedTargets: [],
+    };
+    const { res } = await get(url, {
+      results: [[row()]],
+      store: { [KEY]: { ...success, completeness } },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<{ capture: { completeness: unknown } }>().capture.completeness).toEqual(
+      completeness,
+    );
+  });
+
   it("乱数の記録の要約（BrowserHive v31.1.0 から）を、書かれたまま返す。無い取り込みでは鍵ごと無い", async () => {
     const random = { recorded: true, documents: 2, draws: 731, truncated: false };
     const recorded = await get(url, {
