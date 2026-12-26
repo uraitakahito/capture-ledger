@@ -443,6 +443,72 @@ operation FixInlineScript {
     ]
 }
 
+/// 撮った時の robots.txt の本文を置きます。実行フローの plan の段が、段の報告より先に送ります。path の sha256 は、本文の字を UTF-8 にしたバイトの物で、合わなければ 400 です。同じ本文がもう在れば何もせず 200 を返します。 クロールの webhook を設定した配備で利用できます。
+@tags(["クロール"])
+@idempotent
+@http(method: "PUT", uri: "/api/crawls/{id}/robots-txt/{sha256}", code: 200)
+operation PutRobotsTxt {
+    input := {
+        @required
+        @httpLabel
+        @pattern("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
+        id: String
+
+        @required
+        @httpLabel
+        @pattern("^[0-9a-f]{64}$")
+        sha256: String
+
+        @required
+        @httpPayload
+        body: RobotsTxt
+    }
+
+    output := {
+        @required
+        sha256: String
+    }
+
+    errors: [
+        Unauthorized
+        Forbidden
+        BadRequest
+        NotFound
+        TooLarge
+    ]
+}
+
+/// 撮った時の robots.txt の本文を取得します。そのクロールが読んだ本文だけを返し、ほかは 404 です。 クロールの webhook を設定した配備で利用できます。
+@tags(["クロール"])
+@readonly
+@http(method: "GET", uri: "/api/crawls/{id}/robots-txt/{sha256}", code: 200)
+operation GetRobotsTxt {
+    input := {
+        @required
+        @httpLabel
+        @pattern("^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$")
+        id: String
+
+        @required
+        @httpLabel
+        @pattern("^[0-9a-f]{64}$")
+        sha256: String
+    }
+
+    output := {
+        @required
+        @httpPayload
+        body: RobotsTxt
+    }
+
+    errors: [
+        Unauthorized
+        Forbidden
+        BadRequest
+        NotFound
+    ]
+}
+
 /// 適用した規則とリンクごとの判定を取得します。 クロールの webhook を設定した配備で利用できます。
 @tags(["クロール"])
 @readonly

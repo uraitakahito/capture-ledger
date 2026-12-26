@@ -153,6 +153,13 @@ const PAGES_MAX = 500;
  * Postgres が「範囲の外」で断り、400 ではなく 500 になるから。
  */
 export const PAGE_ID = "^[0-9]{1,18}$";
+
+/** robots.txt の本文の sha256 (本文の字を UTF-8 にしたバイトの。小文字の 16 進・`056`)。 */
+const SHA256 = "^[0-9a-f]{64}$";
+/** 置ける robots.txt の本文の上限 (UTF-8 のバイト。capture-scheduler が切る 500 KiB と同じ・`056` の CHECK と同じ)。 */
+const ROBOTS_TXT_MAX_BYTES = 512_000;
+/** 本文を置くエンドポイントの body の上限。512,000 バイトの本文に余りを持たせる (超えた本文は Fastify が 413 で断る)。 */
+const ROBOTS_TXT_BODY_LIMIT = 600 * 1024;
 /**
  * BrowserHive の task id。`crawl_pages`・`capture_submissions`・`archives` の `task_id` はどれも uuid (`043`) なので、
  * 段の報告で uuid の形でない値を断る。`format: "uuid"` にしない訳は `uuid.ts`。
@@ -1516,6 +1523,9 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
           "fetchedAt",
           "userAgent",
           "token",
+          "bodySha256",
+          "bodyBytes",
+          "truncated",
         ])
         .where("crawlId", "=", crawl.id)
         .orderBy("depth")
@@ -1533,6 +1543,113 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         })),
         robotsFetches,
       });
+    },
+  );
+
+  /**
+   * 撮った時の robots.txt の本文を置く (CAPTURE-475 の段 2・`056`)。capture-scheduler の plan の段が、段の報告より先に、
+   * ホストごとに 1 度送る。本文は `text/plain; charset=utf-8` の字で、path の sha256 は、本文の字を UTF-8 にしたバイトの物。
+   *
+   * - **sha256 が本文と合わなければ 400** —— 置いた本文を、別の本文の名で指せないように。
+   * - **同じ本文がもう在れば何もせず 200** —— 同じ物を何度送ってもよい (Windmill の流し直し・ほかのクロールの同じ本文)。
+   *   鍵が中身なので、`Idempotency-Key` は要らない。
+   * - UTF-8 で 512,000 バイトを超える本文は 413 (capture-scheduler が 500 KiB の内で切るので、届くのは誤りの時だけ)。
+   *   route の上限は 600 KiB で、それを超える本文は Fastify が 413 で断る。
+   *
+   * 誰が置けるかは段の報告と同じ (`maySubmit`。狭い scope の一覧には入れない —— `api/scope.ts`)。本文は組織に結ばない
+   * (robots.txt は公開の物で、同じ本文はクロールを跨いで 1 つ)。読む側はクロールの読みから引く (下の GET)。
+   */
+  app.put<{ Params: { id: string; sha256: string }; Body: string }>(
+    "/api/crawls/:id/robots-txt/:sha256",
+    {
+      bodyLimit: ROBOTS_TXT_BODY_LIMIT,
+      schema: {
+        params: {
+          type: "object",
+          properties: {
+            id: { type: "string", pattern: UUID },
+            sha256: { type: "string", pattern: SHA256 },
+          },
+          required: ["id", "sha256"],
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = await resolveIdentity(request);
+      if (!identity) return unauthorized(reply);
+      if (!(await maySubmit(fga, identity))) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      const crawl = await db
+        .selectFrom("crawls")
+        .select("id")
+        .where("id", "=", request.params.id)
+        .executeTakeFirst();
+      if (!crawl) return reply.code(404).send({ error: "not found" });
+
+      const body = request.body;
+      if (typeof body !== "string") {
+        return reply.code(415).send({ error: "robots.txt must be sent as text/plain" });
+      }
+      const bytes = Buffer.from(body, "utf8");
+      if (bytes.length > ROBOTS_TXT_MAX_BYTES) {
+        return reply
+          .code(413)
+          .send({ error: "robots.txt is larger than 512000 bytes", bytes: bytes.length });
+      }
+      const sha256 = createHash("sha256").update(bytes).digest("hex");
+      if (sha256 !== request.params.sha256) {
+        return reply.code(400).send({ error: "sha256 is not the sha256 of the body", sha256 });
+      }
+      await db
+        .insertInto("robotsTxtBodies")
+        .values({ sha256, body })
+        .onConflict((oc) => oc.column("sha256").doNothing())
+        .execute();
+      return reply.code(200).send({ sha256 });
+    },
+  );
+
+  /**
+   * 撮った時の robots.txt の本文を読む (CAPTURE-475 の段 2)。読める者は `GET /api/crawls/:id/decisions` と同じ `maySubmit`
+   * (どれか 1 つの組織で許されていれば通す。組織を跨ぐ —— capture-ledger のクロールの読みはみなこの形)。**そのクロールの読み
+   * (`crawl_robots`) が指す本文だけを返し、ほかは 404** —— クロールの id を替えて、そのクロールが読んでいない本文を読ませない
+   * ため (組織を分ける物ではない)。本文は相手のサイトの字なので、`text/plain` で返し、型を推させない。
+   */
+  app.get<{ Params: { id: string; sha256: string } }>(
+    "/api/crawls/:id/robots-txt/:sha256",
+    {
+      schema: {
+        params: {
+          type: "object",
+          properties: {
+            id: { type: "string", pattern: UUID },
+            sha256: { type: "string", pattern: SHA256 },
+          },
+          required: ["id", "sha256"],
+        },
+      },
+    },
+    async (request, reply) => {
+      const identity = await resolveIdentity(request);
+      if (!identity) return unauthorized(reply);
+      if (!(await maySubmit(fga, identity))) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      const row = await db
+        .selectFrom("crawlRobots as r")
+        .innerJoin("robotsTxtBodies as b", "b.sha256", "r.bodySha256")
+        .select("b.body")
+        .where("r.crawlId", "=", request.params.id)
+        .where("r.bodySha256", "=", request.params.sha256)
+        .limit(1)
+        .executeTakeFirst();
+      if (!row) return reply.code(404).send({ error: "not found" });
+      return reply
+        .code(200)
+        .header("content-type", "text/plain; charset=utf-8")
+        .header("x-content-type-options", "nosniff")
+        .send(row.body);
     },
   );
 
@@ -1828,6 +1945,10 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                       },
                     },
                   },
+                  // 撮った時の本文 (`056`)。先に PUT …/robots-txt/:sha256 で置いた本文を指す
+                  bodySha256: { type: "string", pattern: SHA256 },
+                  bodyBytes: { type: "integer", minimum: 0 },
+                  truncated: { type: "boolean" },
                 },
               },
             },
@@ -2024,6 +2145,22 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         if ("error" in robotsRows) {
           log.warn({ crawlId, depth, ...robotsRows.detail }, robotsRows.error);
           return reply.code(400).send({ error: robotsRows.error, ...robotsRows.detail });
+        }
+        // 指した本文 (`056`) が置いてあるか。無い本文を指すと外部の鍵の違反で 500 になり、訳が読めない
+        const bodies = [...new Set(robotsRows.robots.flatMap((row) => row.bodySha256 ?? []))];
+        if (bodies.length > 0) {
+          const stored = await db
+            .selectFrom("robotsTxtBodies")
+            .select("sha256")
+            .where("sha256", "in", bodies)
+            .execute();
+          const have = new Set(stored.map((row) => row.sha256));
+          const missing = bodies.filter((sha256) => !have.has(sha256));
+          if (missing.length > 0) {
+            const error = "robots bodySha256 is not a stored robots.txt";
+            log.warn({ crawlId, depth, bodySha256: missing }, error);
+            return reply.code(400).send({ error, bodySha256: missing });
+          }
         }
 
         // ── 0. 走った JS の hash を、固定した capture scripts に写す ────────────

@@ -5,6 +5,8 @@
  * 本物の Kysely に SQL を組ませる代役 (`recording-db.ts`) で見る。確かめて行に組む係そのものは `robots-report.test.ts`、
  * 判断のエンドポイントの束は `routes-crawl-decisions.test.ts`、Postgres で通るかは `src/tools/level-report-smoke.ts`。
  */
+import { createHash } from "node:crypto";
+
 import Fastify, { type FastifyInstance } from "fastify";
 import { describe, expect, it } from "vitest";
 
@@ -117,7 +119,8 @@ describe("段の報告の robots[] と robotsLine", () => {
     const lines = insertOf(db.queries, "crawl_robots_lines");
     expect(robots?.sql).toBe(
       'insert into "crawl_robots" ("crawl_id", "depth", "host", "origin", "outcome", "http_status", "fetched_at", ' +
-        '"user_agent", "token") values ($1, $2, $3, $4, $5, $6, $7, $8, $9)',
+        '"user_agent", "token", "body_sha256", "body_bytes", "truncated") ' +
+        "values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
     );
     expect(robots?.parameters).toEqual([
       CRAWL,
@@ -129,6 +132,9 @@ describe("段の報告の robots[] と robotsLine", () => {
       "2026-12-26T10:00:00.000Z",
       "Mozilla/5.0 HeadlessChrome",
       "*",
+      null,
+      null,
+      null,
     ]);
     expect(lines?.sql).toBe(
       'insert into "crawl_robots_lines" ("crawl_id", "depth", "host", "line", "rule", "group_line", "agents") ' +
@@ -305,5 +311,113 @@ describe("ページの答えの robotsMatch", () => {
       'left join "crawl_robots" as "rr" on "rr"."crawl_id" = "p"."crawl_id" and "rr"."depth" = "p"."depth" ' +
         'and "rr"."host" = "p"."host"',
     );
+  });
+});
+
+describe("撮った時の robots.txt の本文（段 2・056）", () => {
+  const BODY = "User-agent: *\nCrawl-delay: 3\nDisallow: /links/hidden\nDisallow: /exempt/\n";
+  const SHA = createHash("sha256").update(Buffer.from(BODY, "utf8")).digest("hex");
+  const put = (
+    app: FastifyInstance,
+    body: string,
+    sha256 = SHA,
+    type = "text/plain; charset=utf-8",
+  ) =>
+    app.inject({
+      method: "PUT",
+      url: `/api/crawls/${CRAWL}/robots-txt/${sha256}`,
+      headers: { "content-type": type },
+      payload: body,
+    });
+
+  it("本文を置く。同じ本文がもう在れば何もしない（on conflict do nothing）", async () => {
+    const db = recordingDb([[{ id: CRAWL }], []]);
+    const app = await build(db);
+    const res = await put(app, BODY);
+    await app.close();
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ sha256: SHA });
+    const insert = insertOf(db.queries, "robots_txt_bodies");
+    expect(insert?.sql).toBe(
+      'insert into "robots_txt_bodies" ("sha256", "body") values ($1, $2) on conflict ("sha256") do nothing',
+    );
+    expect(insert?.parameters).toEqual([SHA, BODY]);
+  });
+
+  it("sha256 が本文と合わなければ 400、UTF-8 で 512,000 バイトを超えれば 413、JSON は 415、無いクロールは 404。どれも書かない", async () => {
+    const cases: [number, (app: FastifyInstance) => ReturnType<typeof put>, object[][]][] = [
+      [400, (app) => put(app, BODY, "0".repeat(64)), [[{ id: CRAWL }]]],
+      [413, (app) => put(app, "D".repeat(512_001)), [[{ id: CRAWL }]]],
+      // route の上限 (600 KiB) を超える本文は、Fastify が読む前に断る
+      [413, (app) => put(app, "D".repeat(600 * 1024 + 1)), [[{ id: CRAWL }]]],
+      [
+        415,
+        (app) => put(app, JSON.stringify({ body: BODY }), SHA, "application/json"),
+        [[{ id: CRAWL }]],
+      ],
+      [404, (app) => put(app, BODY), [[]]],
+      // sha256 の形が違えば schema の 400 (大文字も断る)
+      [400, (app) => put(app, BODY, SHA.toUpperCase()), []],
+    ];
+    for (const [status, send, rows] of cases) {
+      const db = recordingDb(rows);
+      const app = await build(db);
+      const res = await send(app);
+      await app.close();
+      expect(res.statusCode, `${String(status)} ${res.body.slice(0, 80)}`).toBe(status);
+      expect(insertOf(db.queries, "robots_txt_bodies")).toBeUndefined();
+    }
+  });
+
+  it("本文を読む: そのクロールの読みが指す本文だけを text/plain で返し、ほかは 404", async () => {
+    const db = recordingDb([[{ body: BODY }]]);
+    const app = await build(db);
+    const res = await app.inject({ method: "GET", url: `/api/crawls/${CRAWL}/robots-txt/${SHA}` });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toBe(BODY);
+    expect(res.headers["content-type"]).toBe("text/plain; charset=utf-8");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(db.queries[0]?.sql).toBe(
+      'select "b"."body" from "crawl_robots" as "r" inner join "robots_txt_bodies" as "b" on "b"."sha256" = "r"."body_sha256" ' +
+        'where "r"."crawl_id" = $1 and "r"."body_sha256" = $2 limit $3',
+    );
+    expect(db.queries[0]?.parameters).toEqual([CRAWL, SHA, 1]);
+
+    const none = recordingDb([[]]);
+    const other = await build(none);
+    const missing = await other.inject({
+      method: "GET",
+      url: `/api/crawls/${CRAWL}/robots-txt/${SHA}`,
+    });
+    await other.close();
+    await app.close();
+    expect(missing.statusCode).toBe(404);
+  });
+
+  it("段の報告が指す本文は、置いてある物だけ。無ければ 400 で何も書かない。在れば読みの行に sha256 と大きさを書く", async () => {
+    const withBody = { ...FETCHED, bodySha256: SHA, bodyBytes: 72, truncated: false };
+    const missingDb = recordingDb([[crawlRow()], []], withRobots());
+    const missingApp = await build(missingDb);
+    const refused = await report(missingApp, { results: RESULTS, robots: [withBody] });
+    await missingApp.close();
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json()).toEqual({
+      error: "robots bodySha256 is not a stored robots.txt",
+      bodySha256: [SHA],
+    });
+    expect(missingDb.queries.some((query) => query.sql.startsWith("insert"))).toBe(false);
+    expect(missingDb.queries.some((query) => query.sql.startsWith('update "crawl_pages"'))).toBe(
+      false,
+    );
+
+    const db = recordingDb(
+      [[crawlRow()], [{ sha256: SHA }], [{ id: "11" }], [{ id: "12" }]],
+      withRobots(),
+    );
+    const app = await build(db);
+    const res = await report(app, { results: RESULTS, robots: [withBody] });
+    await app.close();
+    expect(res.statusCode).toBe(200);
+    expect(insertOf(db.queries, "crawl_robots")?.parameters.slice(-3)).toEqual([SHA, 72, false]);
   });
 });

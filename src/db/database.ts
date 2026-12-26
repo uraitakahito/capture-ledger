@@ -690,6 +690,21 @@ export interface CrawlRobotsTable {
   userAgent: string;
   /** 照らした名 (`BrowserHive` か `*`)。 */
   token: string;
+  /** 撮った時の本文の sha256 (`056`・`robots_txt_bodies`)。fetched の時だけで、本文を残せなかった時と `056` より前は空。 */
+  bodySha256: ColumnType<string | null, string | null | undefined, string | null>;
+  /** 取った本文の、切る前のバイトの大きさ (`056`)。 */
+  bodyBytes: ColumnType<number | null, number | null | undefined, number | null>;
+  /** 500 KiB で切ったか (`056`)。 */
+  truncated: ColumnType<boolean | null, boolean | null | undefined, boolean | null>;
+}
+
+/** 撮った時の robots.txt の本文。sha256 で 1 つ (`056`)。 */
+export interface RobotsTxtBodiesTable {
+  /** 本文の字を UTF-8 にしたバイトの sha256 (小文字の 16 進)。 */
+  sha256: string;
+  /** 判定に使った本文 (UTF-8 で 512,000 バイトまで)。 */
+  body: string;
+  createdAt: ColumnType<Date, string | undefined, never>;
 }
 
 /** 段とホストごとの、当たった行の字と組 (`055`)。主キーは `(crawlId, depth, host, line)`。 */
@@ -851,6 +866,7 @@ export interface Database {
   crawlDecisions: CrawlDecisionsTable;
   crawlRobots: CrawlRobotsTable;
   crawlRobotsLines: CrawlRobotsLinesTable;
+  robotsTxtBodies: RobotsTxtBodiesTable;
   captureScripts: CaptureScriptsTable;
   hostTypes: HostTypesTable;
   derivations: DerivationsTable;

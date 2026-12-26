@@ -24,6 +24,12 @@ export interface RobotsReport {
   userAgent: string;
   token: string;
   lines?: RobotsLineReport[];
+  /** 撮った時の本文の sha256 (`056`)。fetched の時だけ。先に `PUT /api/crawls/:id/robots-txt/:sha256` で置いた本文を指す。 */
+  bodySha256?: string;
+  /** 取った本文の、切る前のバイトの大きさ (`056`)。fetched の時だけ。 */
+  bodyBytes?: number;
+  /** 500 KiB で切ったか (`056`)。fetched の時だけ。 */
+  truncated?: boolean;
 }
 
 /** 当たった行 1 つ。 */
@@ -44,6 +50,9 @@ export interface RobotsRow {
   fetchedAt: string | null;
   userAgent: string;
   token: string;
+  bodySha256: string | null;
+  bodyBytes: number | null;
+  truncated: boolean | null;
 }
 
 export interface RobotsLineRow {
@@ -101,6 +110,14 @@ export const robotsRowsOf = (
         detail: { host: read.host, outcome: read.outcome },
       };
     }
+    const bodied =
+      read.bodySha256 !== undefined || read.bodyBytes !== undefined || read.truncated !== undefined;
+    if (bodied && read.outcome !== "fetched") {
+      return {
+        error: "robots body fields go only with a fetched robots.txt",
+        detail: { host: read.host, outcome: read.outcome },
+      };
+    }
     rows.push({
       crawlId,
       depth,
@@ -111,6 +128,9 @@ export const robotsRowsOf = (
       fetchedAt: read.fetchedAt ?? null,
       userAgent: read.userAgent,
       token: read.token,
+      bodySha256: read.bodySha256 ?? null,
+      bodyBytes: read.bodyBytes ?? null,
+      truncated: read.truncated ?? null,
     });
     const seen = new Set<number>();
     for (const at of read.lines ?? []) {

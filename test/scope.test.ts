@@ -125,6 +125,8 @@ describe("狭い scope で届く route の一覧", () => {
     "POST /api/schedules/:id/resume",
     "POST /api/capture-scripts/check",
     "POST /api/schedules/:id/run",
+    // 撮った時の robots.txt の本文を置く (CAPTURE-475。flow の plan の段だけが送る)
+    "PUT /api/crawls/:id/robots-txt/:sha256",
   ];
 
   it("src の route を拾えている (拾い方が壊れたら赤)", () => {

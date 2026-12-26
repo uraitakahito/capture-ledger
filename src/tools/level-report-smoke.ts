@@ -15,6 +15,9 @@
  *      が本物の SQL で読み戻す (ホスト名の port を外す・段とホストで引く)。例外の行で外したページ (撮れた 1・撮れなかった 1) の
  *      束も当たった行で分け、行の `pages` の和が束の `pages + failed` と合う (例外の番号を字で比べて分ける)。最後にクロールを
  *      消すと、2 つの表も cascade で消える
+ *   報告の前に、撮った時の robots.txt の本文 (`056`) を `PUT …/robots-txt/:sha256` で置き (2 度置いても 1 行)、報告の読みが
+ *      その sha256 を指す。2 の後、本文を読むエンドポイントが同じ字を返し、ほかのクロールの id では 404。判断のエンドポイントの
+ *      読みも sha256 と大きさを返す
  *   4. クロールの一覧の `scriptIds` (t-pj3r)。同じクロールの行の `capture_scripts` を `inline-close`・`autoscroll`・`autofetch`
  *      の順にして → `["autoscroll", "autofetch"]` (走った順のまま、このクロール専用の script を除く)。空の列 → `[]`。
  *      一覧は `capture_scripts` から SQL で id だけを取る副問い合わせで、試験 (`test/routes-crawls.test.ts`) の偽 DB は流さない
@@ -30,7 +33,7 @@
  * ページ・段・帰属だけを足して、最後に消す (trigger と関数も)。どれか 1 つでも期待と違えば、全部を並べてから
  * 終了コード 1。
  */
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import Fastify from "fastify";
 import { sql } from "kysely";
@@ -53,6 +56,9 @@ const taskId = randomUUID();
 const seed = "https://site.test/hub";
 // robots.txt が断ったページ (`055`)。当たった行は 3 行目、組の頭は 1 行目
 const hidden = "https://site.test/hidden";
+// 撮った時の robots.txt の本文 (`056`)。走らせるたびに字を替え (pid)、ほかの走りの本文の行に触らない。3 行目と 4 行目が断る
+const robotsBody = `User-agent: *\n# level-report-smoke ${String(process.pid)}\nDisallow: /hidden\nDisallow: /exempt/\n`;
+const robotsSha = createHash("sha256").update(Buffer.from(robotsBody, "utf8")).digest("hex");
 // robots.txt が断ったが、例外の行で外したページ。撮れた 1 本と撮れなかった 1 本。当たった行は 4 行目
 const exemptCaptured = "https://site.test/exempt/a";
 const exemptFailed = "https://site.test/exempt/b";
@@ -117,6 +123,9 @@ const report = () =>
           fetchedAt,
           userAgent: "level-report-smoke",
           token: "*",
+          bodySha256: robotsSha,
+          bodyBytes: Buffer.byteLength(robotsBody),
+          truncated: false,
           lines: [
             { line: 3, rule: "Disallow: /hidden", groupLine: 1, agents: "User-agent: *" },
             { line: 4, rule: "Disallow: /exempt/", groupLine: 1, agents: "User-agent: *" },
@@ -169,6 +178,27 @@ try {
   await sql`
     insert into crawl_levels (crawl_id, depth, job_id, state, args)
     values (${crawlId}, 0, ${levelKey}, 'accepted', '{}')`.execute(db);
+
+  // ── 0. 撮った時の robots.txt の本文を置く (`056`)。2 度置いても 1 行 ────────────────
+  const putBody = () =>
+    app.inject({
+      method: "PUT",
+      url: `/api/crawls/${crawlId}/robots-txt/${robotsSha}`,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+      payload: robotsBody,
+    });
+  const firstPut = await putBody();
+  const secondPut = await putBody();
+  const storedBodies = (
+    await sql<{
+      n: number;
+    }>`select count(*)::int as n from robots_txt_bodies where sha256 = ${robotsSha}`.execute(db)
+  ).rows[0]?.n;
+  check(
+    "robots.txt の本文を置ける。2 度置いても 1 行",
+    firstPut.statusCode === 200 && secondPut.statusCode === 200 && storedBodies === 1,
+    `${String(firstPut.statusCode)} ${String(secondPut.statusCode)} ${String(storedBodies)}`,
+  );
 
   // ── 1. 帰属の INSERT を落とす ───────────────────────────────────────────
   await sql`
@@ -272,6 +302,21 @@ try {
         }),
     JSON.stringify(decided.robots),
   );
+  // 本文を読むエンドポイント: そのクロールの読みが指す本文を字のまま返し、ほかのクロールの id では 404
+  const readBody = await app.inject({
+    method: "GET",
+    url: `/api/crawls/${crawlId}/robots-txt/${robotsSha}`,
+  });
+  const otherCrawl = await app.inject({
+    method: "GET",
+    url: `/api/crawls/${randomUUID()}/robots-txt/${robotsSha}`,
+  });
+  check(
+    "本文を読むエンドポイントが、置いた本文を字のまま返し、ほかのクロールの id では 404",
+    readBody.statusCode === 200 && readBody.body === robotsBody && otherCrawl.statusCode === 404,
+    `${String(readBody.statusCode)} ${String(otherCrawl.statusCode)}`,
+  );
+
   // 例外の束: 撮れた 1・撮れなかった 1 を、外した行 (4 行目) の 1 つにまとめる。行の pages の和は pages + failed
   const overriddenOf = (
     await app.inject({ method: "GET", url: `/api/crawls/${crawlId}/decisions` })
@@ -302,6 +347,9 @@ try {
       read?.["hostname"] === "site.test" &&
       read["outcome"] === "fetched" &&
       read["httpStatus"] === 200 &&
+      read["bodySha256"] === robotsSha &&
+      read["bodyBytes"] === Buffer.byteLength(robotsBody) &&
+      read["truncated"] === false &&
       new Date(String(read["fetchedAt"])).toISOString() === fetchedAt,
     JSON.stringify(decided.robotsFetches),
   );
@@ -371,6 +419,8 @@ try {
   await sql`delete from crawls where org_id = ${org}`.execute(db);
   // 例外の行はページが指している間は消せないので、クロールの後に消す
   await sql`delete from robots_exemptions where org_id = ${org}`.execute(db);
+  // 本文はクロールより長く残す (cascade にしない) ので、この走りの本文を手で消す
+  await sql`delete from robots_txt_bodies where sha256 = ${robotsSha}`.execute(db);
   // クロールを消すと、robots.txt の 2 つの表も消える (`055` の cascade。無いと上の delete が外部の鍵の違反で落ちる)
   const robotsAfterDelete = await robotsCounts();
   check(

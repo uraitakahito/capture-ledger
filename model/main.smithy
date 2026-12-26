@@ -26,6 +26,8 @@ service CaptureLedger {
         GetPageLog
         FixInlineScript
         GetCrawlDecisions
+        PutRobotsTxt
+        GetRobotsTxt
         GetLinkGraph
         GetPageLinks
         ListDecisions

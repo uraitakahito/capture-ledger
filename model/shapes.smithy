@@ -912,6 +912,21 @@ structure GetCrawlDecisionsRobotsFetchesItem {
 
     @required
     token: String
+
+    @documentation("撮った時の本文の sha256。fetched の時だけで、本文を残せなかった時と v0.137.0 より前は null。")
+    @required
+    @nullable
+    bodySha256: String
+
+    @documentation("取った本文の、切る前のバイトの大きさ。")
+    @required
+    @nullable
+    bodyBytes: Double
+
+    @documentation("500 KiB で切ったか。")
+    @required
+    @nullable
+    truncated: Boolean
 }
 
 list GetCrawlDecisionsRobotsFetches {
@@ -1309,6 +1324,17 @@ structure ReportLevelRobotsItem {
     token: String
 
     lines: ReportLevelRobotsLines
+
+    @documentation("撮った時の本文の sha256。fetched の時だけ。先に PutRobotsTxt で置いた本文を指す。")
+    @pattern("^[0-9a-f]{64}$")
+    bodySha256: String
+
+    @documentation("取った本文の、切る前のバイトの大きさ。fetched の時だけ。")
+    @range(min: 0)
+    bodyBytes: Long
+
+    @documentation("500 KiB で切ったか。fetched の時だけ。")
+    truncated: Boolean
 }
 
 list ReportLevelRobots {
@@ -1547,6 +1573,10 @@ enum GetScreenshotStage {
 
 @mediaType("image/webp")
 blob WebP
+
+@documentation("撮った時の robots.txt の本文。判定に使った字 (UTF-8 で 512,000 バイトまで)。")
+@mediaType("text/plain")
+string RobotsTxt
 
 structure ScheduledCrawl {
     /// 起点の HTTP または HTTPS URL。
