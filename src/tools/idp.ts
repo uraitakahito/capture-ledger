@@ -195,7 +195,8 @@ export const syncClient = async <C extends AppClient>(
  * なっていた。無いときだけ `make` で決める（Floci には読み出す API が無いので、知らなければ決め直す）。
  * dev の Floci だけの話で、本番の Cognito の利用者は AWS の側で作る。
  */
-export const passwordToSet = (known: string | undefined, make: () => string): string => known ?? make();
+export const passwordToSet = (known: string | undefined, make: () => string): string =>
+  known ?? make();
 
 /**
  * capture-workbench（7080）のセッションの file。`dev:up` が `WORKBENCH_SESSION_FILE` で渡し、workbench が書く
