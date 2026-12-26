@@ -171,11 +171,6 @@ workbench が 7000 ではなく **7080** なのは、macOS の ControlCenter (Ai
 気づきにくいのですが、port から持ち主を引く下の道具が毎回「別のものが握っている」と
 言うことになります。
 
-`dev:up` は workbench に、セッションの file の場所 `WORKBENCH_SESSION_FILE`（`.dev/workbench-sessions.env`）も
-渡します。workbench はセッションをそこに書いて起動の時に読み戻すので、**7080 を起こし直してもサインインが切れません**
-（CAPTURE-604。issuer が loopback の時だけ。プールが作り直されていれば、読まずにサインインへ回ります）。
-file には cookie の値と token が載ります。**開かないでください**（`.dev/idp.env` と同じ扱い）。`dev:down` は消しません。
-
 だから **`container-compose down` では消えません**。2026-09-20 に
 `EADDRINUSE: address already in use 127.0.0.1:9099` で止まったのはこれで、前の日に
 別のターミナルで起こした開発用の issuer（当時はホストで動いていました）が残っていました。スタックを落としたのに港が
@@ -190,6 +185,11 @@ pnpm run dev:down     # ホストで動かしたもの → 両 repo のコンテ
 この repo の entry を動かしていて、かつプロセスの cwd がこの repo の根であること。
 違えば **止めずに名指しします**（番号は使い回されるので、port から引いた PID を
 そのまま kill してはいけません）。
+
+`dev:up` は workbench に、セッションの file の場所 `WORKBENCH_SESSION_FILE`（`.dev/workbench-sessions.env`）も
+渡します。workbench はセッションをそこに書いて起動の時に読み戻すので、**7080 を起こし直してもサインインが切れません**
+（CAPTURE-604。issuer が loopback の時だけ。プールが作り直されていれば、読まずにサインインへ回ります）。
+file には cookie の値と token が載ります。**開かないでください**（`.dev/idp.env` と同じ扱い）。`dev:down` は消しません。
 
 ## スタックで作業する
 
@@ -434,7 +434,9 @@ Floci はプールを**メモリに**持ちます。コンテナが作り直さ�
 `pnpm run dev:up --from idp` を打ちます。`pnpm run dev:status` の IdP の行が、Floci が答えるかと、
 `.env.local` のプールがまだ在るかを言います。
 利用者のパスワードは、`.dev/idp.env` に在れば、プールを作り直しても替えません（CAPTURE-604。ブラウザに
-覚えさせたパスワードが、そのまま使えます）。
+覚えさせたパスワードが、そのまま使えます）。パスワードを替えたいときは、`.dev/idp.env` から
+`IDP_USER_PASSWORD` の行を消して（`sed -i '' '/^IDP_USER_PASSWORD=/d' .dev/idp.env`。開かずに消せます）、
+`pnpm run idp:bootstrap` を打ちます。
 :::
 
 ### scope と、AI の担当の app client
