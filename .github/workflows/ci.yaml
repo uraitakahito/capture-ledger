@@ -270,9 +270,12 @@ jobs:
       # These assertions are what stands between a one-line edit to
       # `fga/model.fga` and another organization's archives becoming readable,
       # so they run on every PR rather than only when the stack is up.
+      # 外から取る物は curl の --retry で数回まで取り直す (CAPTURE-593。GitHub の配布元はたまに 503 を返す)。
+      # --retry が取り直すのは、時間切れと 408・429・500・502・503・504。-f なので 503 の本文は tar に流れない。
       - name: Install OpenFGA CLI
         run: |
-          curl -fsSL "https://github.com/openfga/cli/releases/download/v0.7.19/fga_0.7.19_linux_amd64.tar.gz" \
+          curl -fsSL --retry 5 --retry-connrefused --retry-delay 5 --connect-timeout 20 \
+            "https://github.com/openfga/cli/releases/download/v0.7.19/fga_0.7.19_linux_amd64.tar.gz" \
             | tar -xz -C /usr/local/bin fga
 
       # `pnpm run <script> -- --flag` は npm と違って `--` をそのまま引数として
@@ -376,7 +379,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: fga を入れる (版と checksum を固定)
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/fga.tar.gz" \
+          curl -fsSL --retry 5 --retry-connrefused --retry-delay 5 --connect-timeout 20 -o "$RUNNER_TEMP/fga.tar.gz" \
             "https://github.com/openfga/cli/releases/download/v${FGA_VERSION}/fga_${FGA_VERSION}_linux_arm64.tar.gz"
           echo "${FGA_SHA256}  $RUNNER_TEMP/fga.tar.gz" | sha256sum -c -
           sudo tar -xzf "$RUNNER_TEMP/fga.tar.gz" -C /usr/local/bin fga
@@ -386,7 +389,10 @@ jobs:
           docker run -d --name authzdesk-smoke-openfga --network authzdesk-smoke-net -p 127.0.0.1:18856:8080 \
             "$OPENFGA_IMAGE" run --playground-enabled=false
           for _ in $(seq 1 60); do curl -fsS http://127.0.0.1:18856/healthz && break; sleep 1; done
-          curl -fsSL -o "$RUNNER_TEMP/model.fga" "https://raw.githubusercontent.com/uraitakahito/authzdesk/b0186826d3f2865dcdf567de9713d23082c34d41/fga/model.fga" # v0.1.0 の commit
+          # model は raw.githubusercontent.com から取る。ここは一度 503 を返して job を落とした (CAPTURE-593。
+          # 落ちた curl は OpenFGA でなくこの 1 本)。取り直しの決まりは check job の Install OpenFGA CLI の注記
+          curl -fsSL --retry 5 --retry-connrefused --retry-delay 5 --connect-timeout 20 -o "$RUNNER_TEMP/model.fga" \
+            "https://raw.githubusercontent.com/uraitakahito/authzdesk/b0186826d3f2865dcdf567de9713d23082c34d41/fga/model.fga" # v0.1.0 の commit
           fga store create --api-url http://127.0.0.1:18856 --name authzdesk-smoke --model "$RUNNER_TEMP/model.fga" \
             > "$RUNNER_TEMP/store.json"
           {
