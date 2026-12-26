@@ -43,13 +43,17 @@ return db.transaction().execute(async (trx) => {
 {
   "writes": [
     { "user": "capture_job:7f170ae4-…", "object": "archive:3a4cb75c-…", "relation": "parent" },
-    { "user": "organization:acme", "object": "capture_job:7f170ae4-…", "relation": "parent" }
+    { "user": "organization:acme", "object": "capture_job:7f170ae4-…", "relation": "parent" },
+    { "user": "user:alice", "object": "capture_job:7f170ae4-…", "relation": "owner" }
   ]
 }
 ```
 
-Two at a time: the archive to its job, and that job to its organization. Both are
-needed before a member of the organization can reach the archive.
+Up to three at a time: the archive to its job, and that job to its organization. Both are
+needed before a member of the organization can reach the archive. The third makes the person who
+asked the job's `owner`, and only an `owner` may delete (`can_delete: owner from parent`). A capture
+whose requester is unknown (`capture_submissions.submitted_by` is NULL) gets no third tuple, so members of the
+organization can read the archive but nobody can delete it.
 
 ## Delivery
 

@@ -43,13 +43,16 @@ return db.transaction().execute(async (trx) => {
 {
   "writes": [
     { "user": "capture_job:7f170ae4-…", "object": "archive:3a4cb75c-…", "relation": "parent" },
-    { "user": "organization:acme", "object": "capture_job:7f170ae4-…", "relation": "parent" }
+    { "user": "organization:acme", "object": "capture_job:7f170ae4-…", "relation": "parent" },
+    { "user": "user:alice", "object": "capture_job:7f170ae4-…", "relation": "owner" }
   ]
 }
 ```
 
-2 本を 1 度に積みます。アーカイブをジョブに繋ぎ、そのジョブを組織に繋ぐ ——
-この 2 本があって初めて、組織のメンバーがアーカイブに辿り着けます。
+3 本までを 1 度に積みます。アーカイブをジョブに繋ぎ、そのジョブを組織に繋ぐ ——
+この 2 本があって初めて、組織のメンバーがアーカイブに辿り着けます。3 本目は頼んだ本人をジョブの
+`owner` にする物で、削除できるのは `owner` だけです（`can_delete: owner from parent`）。頼んだ本人が
+分からない取り込み（`capture_submissions.submitted_by` が NULL）では積まないので、そのアーカイブは組織のメンバーが読めても、誰も消せません。
 
 ## 配送
 
