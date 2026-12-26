@@ -3327,6 +3327,12 @@
             },
             "type": "array"
           },
+          "evictedUrls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "interruptedUrls": {
             "items": {
               "type": "string"

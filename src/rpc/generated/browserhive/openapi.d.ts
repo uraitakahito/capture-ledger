@@ -1138,7 +1138,7 @@ export interface components {
              *     大きさに関係なくここに載らない —— 呼ぶ側が自分で省いたもので、失ったものではない。
              */
             truncatedUrls?: string[];
-            /** @description 5 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`crashedTargets`) がどれも空なら true。 */
+            /** @description 6 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`evictedUrls`・`crashedTargets`) がどれも空なら true。 */
             complete: boolean;
             /**
              * @description 本文は届いたのに、BrowserHive がバイト列として得られなかった URL。文字から組み直した本文で
@@ -1158,8 +1158,17 @@ export interface components {
              *     本文を送らない応答 (HEAD への答え・1xx・204・205・3xx)・方針で省いた本文・同じ URL の本文を archive が全部持つ時
              *     (本文を持つ 200、または同じ長さと ETag の 206 の範囲が全体を覆う時) は載らない。終わりを観測できない要求 (別サイトの iframe の
              *     文書・dedicated worker の script) も載らない。コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。
+             *     進行中の要求の数の上限を超えて追い出した要求は、ここでなく `evictedUrls` に載る。
              */
             interruptedUrls?: string[];
+            /**
+             * @description 進行中の要求の数の上限 (`maxPendingRequests`) を超えたので、BrowserHive が終わる前に追うのをやめた要求の URL。
+             *     archive はその交信の何も持たない。上限を上げれば戻る。追い出した後の出来事は聞いていないので、応答の見出しが
+             *     届いていなくても載る —— そのため、実は本文を持たずに終わった要求の URL も載りうる。HEAD の要求・本文を送らない応答
+             *     (見出しが届いていた時)・方針で省いた本文・終わりを観測できない要求・同じ URL の本文を archive が全部持つ時は載らない。
+             *     コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。
+             */
+            evictedUrls?: string[];
         };
         /**
          * @description wacz-auth の署名の結末。署名が必須だった取り込みが WACZ を作って成功したときだけ入る ——
@@ -1246,6 +1255,8 @@ export interface components {
              *     どちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。
              *     `reason` は `stop-while-pending` か `stop-while-fetching-body`)。方針で差し止めた要求 (`no-archive`) は数えない。
              *     応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。
+             *     進行中の要求の数の上限 (`maxPendingRequests`) を超えたので追い出した要求も数える (`reason` は `evicted`。
+             *     `completeness.evictedUrls` に載る。載る条件はそちら)。
              */
             totalIncomplete: number;
             /** @description WARC の response レコードに書いた本文の累計バイト数 (content-encoding を外した後の長さ)。 */

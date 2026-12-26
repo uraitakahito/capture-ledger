@@ -123,6 +123,24 @@ describe("readManifest", () => {
     expect(report.completeness?.complete).toBe(false);
   });
 
+  /** v35.4.0 は、追い出した要求の一覧を足した（WACZ Profile 1.35.0）。写しの契約に在るので、そのまま読む。 */
+  it("v35.4.0 の manifest（completeness.evictedUrls を持つ）を読み、一覧をそのまま持つ", () => {
+    const report = readManifest({
+      ...v12Manifest,
+      completeness: {
+        complete: false,
+        bodylessUrls: [],
+        truncatedUrls: [],
+        uninterceptedUrls: [],
+        interruptedUrls: [],
+        evictedUrls: ["https://site.test/api/feed"],
+        crashedTargets: [],
+      },
+    });
+    expect(report.completeness?.evictedUrls).toEqual(["https://site.test/api/feed"]);
+    expect(report.completeness?.complete).toBe(false);
+  });
+
   /** v17 はページから作るものを撮った文書を名乗る。形式を伏せた取り込みも success のまま。 */
   it("v17 の manifest（形式を伏せ、document が理由を名乗る）を読む", () => {
     const report = readManifest({
