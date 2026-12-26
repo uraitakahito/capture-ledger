@@ -140,6 +140,7 @@
                                                     "uninterceptedUrls": [],
                                                     "interruptedUrls": [],
                                                     "evictedUrls": [],
+                                                    "unrecordedUrls": [],
                                                     "crashedTargets": [],
                                                     "complete": true
                                                 },
@@ -283,6 +284,7 @@
                                                     "uninterceptedUrls": [],
                                                     "interruptedUrls": [],
                                                     "evictedUrls": [],
+                                                    "unrecordedUrls": [],
                                                     "crashedTargets": [],
                                                     "complete": true
                                                 },
@@ -1973,7 +1975,7 @@
                     },
                     "complete": {
                         "type": "boolean",
-                        "description": "6 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`evictedUrls`・`crashedTargets`) がどれも空なら true。"
+                        "description": "7 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`evictedUrls`・`unrecordedUrls`・`crashedTargets`) がどれも空なら true。"
                     },
                     "uninterceptedUrls": {
                         "type": "array",
@@ -2002,6 +2004,13 @@
                             "type": "string"
                         },
                         "description": "進行中の要求の数の上限 (`maxPendingRequests`) を超えたので、BrowserHive が終わる前に追うのをやめた要求の URL。\narchive はその交信の何も持たない。上限を上げれば戻る。追い出した後の出来事は聞いていないので、応答の見出しが\n届いていなくても載る —— そのため、実は本文を持たずに終わった要求の URL も載りうる。HEAD の要求・本文を送らない応答\n(見出しが届いていた時)・方針で省いた本文・終わりを観測できない要求・同じ URL の本文を archive が全部持つ時は載らない。\nコードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。"
+                    },
+                    "unrecordedUrls": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "要求の関所が応答の見出しを見たのに、記録器が交信のほかを何も聞かなかった要求の URL。多くは service worker・\nshared worker など、BrowserHive が交信を記録しない target へ届いた応答。archive はその本文を持たない。記録する範囲の\n外で、どの設定でも戻らない。本文を送らない応答 (HEAD への答え・1xx・204・205・3xx)・同じ URL の本文を archive が\n全部持つ時は載らない。方針で何も残さない・本文を残さないと決めた要求と、関所が本文を読んでいる途中に止めた要求は、\n記録が無いので載らない。一覧どうしが互いを除くのは要求ごとで、同じ URL がほかの一覧にも載りうる。\nコードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。"
                     }
                 },
                 "required": [
@@ -2091,7 +2100,7 @@
                     },
                     "totalIncomplete": {
                         "type": "number",
-                        "description": "記録を止めた時点でまだ終わっていなかった要求 (長く開いたままの接続など) と、\nbrowser が読み終えたのに、本文を取りに行っている最中で、待つ上限までに戻らなかった応答。\nどちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。\n`reason` は `stop-while-pending` か `stop-while-fetching-body`)。方針で差し止めた要求 (`no-archive`) は数えない。\n応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。\n進行中の要求の数の上限 (`maxPendingRequests`) を超えたので追い出した要求も数える (`reason` は `evicted`。\n`completeness.evictedUrls` に載る。載る条件はそちら)。"
+                        "description": "記録を止めた時点でまだ終わっていなかった要求 (長く開いたままの接続など) と、\nbrowser が読み終えたのに、本文を取りに行っている最中で、待つ上限までに戻らなかった応答。\nどちらも BrowserHive WARC には未完了の metadata として 1 つずつ残る (`incomplete: true`。\n`reason` は `stop-while-pending` か `stop-while-fetching-body`)。方針で差し止めた要求 (`no-archive`) は数えない。\n応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。\n進行中の要求の数の上限 (`maxPendingRequests`) を超えたので追い出した要求も数える (`reason` は `evicted`。\n`completeness.evictedUrls` に載る。載る条件はそちら)。\n要求の関所が応答の見出しを見たのに、記録器が交信を聞かなかった要求も数える (`reason` は `not-recorded`。\n同じ URL・target・method・status をまとめた記録は、その数だけ。`completeness.unrecordedUrls` に載る)。"
                     },
                     "totalBodyBytes": {
                         "type": "number",

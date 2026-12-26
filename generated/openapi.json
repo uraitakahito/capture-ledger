@@ -3350,6 +3350,12 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "unrecordedUrls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [

@@ -1138,7 +1138,7 @@ export interface components {
              *     大きさに関係なくここに載らない —— 呼ぶ側が自分で省いたもので、失ったものではない。
              */
             truncatedUrls?: string[];
-            /** @description 6 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`evictedUrls`・`crashedTargets`) がどれも空なら true。 */
+            /** @description 7 つの一覧 (`bodylessUrls`・`truncatedUrls`・`uninterceptedUrls`・`interruptedUrls`・`evictedUrls`・`unrecordedUrls`・`crashedTargets`) がどれも空なら true。 */
             complete: boolean;
             /**
              * @description 本文は届いたのに、BrowserHive がバイト列として得られなかった URL。文字から組み直した本文で
@@ -1169,6 +1169,15 @@ export interface components {
              *     コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。
              */
             evictedUrls?: string[];
+            /**
+             * @description 要求の関所が応答の見出しを見たのに、記録器が交信のほかを何も聞かなかった要求の URL。多くは service worker・
+             *     shared worker など、BrowserHive が交信を記録しない target へ届いた応答。archive はその本文を持たない。記録する範囲の
+             *     外で、どの設定でも戻らない。本文を送らない応答 (HEAD への答え・1xx・204・205・3xx)・同じ URL の本文を archive が
+             *     全部持つ時は載らない。方針で何も残さない・本文を残さないと決めた要求と、関所が本文を読んでいる途中に止めた要求は、
+             *     記録が無いので載らない。一覧どうしが互いを除くのは要求ごとで、同じ URL がほかの一覧にも載りうる。
+             *     コードポイント順に整列済み、常に在る。後から足したフィールドなので最後に置く。
+             */
+            unrecordedUrls?: string[];
         };
         /**
          * @description wacz-auth の署名の結末。署名が必須だった取り込みが WACZ を作って成功したときだけ入る ——
@@ -1257,6 +1266,8 @@ export interface components {
              *     応答の見出しがページに届いていた要求は、`completeness.interruptedUrls` にも載る (載る条件はそちら)。
              *     進行中の要求の数の上限 (`maxPendingRequests`) を超えたので追い出した要求も数える (`reason` は `evicted`。
              *     `completeness.evictedUrls` に載る。載る条件はそちら)。
+             *     要求の関所が応答の見出しを見たのに、記録器が交信を聞かなかった要求も数える (`reason` は `not-recorded`。
+             *     同じ URL・target・method・status をまとめた記録は、その数だけ。`completeness.unrecordedUrls` に載る)。
              */
             totalIncomplete: number;
             /** @description WARC の response レコードに書いた本文の累計バイト数 (content-encoding を外した後の長さ)。 */

@@ -90,6 +90,11 @@ archive is missing at least one body, or a part of the page died during the capt
   (`completeness.evictedUrls`, from BrowserHive v35.4.0). It is listed even when no response had
   arrived, so it can name a request that in fact ended with no body. **Before v35.4.0, such a
   capture reported `true`**
+- a request whose response header section BrowserHive's request gate saw but whose exchange its
+  recorder did not hear — mostly one that reached a service worker or a shared worker, which
+  BrowserHive does not record (`completeness.unrecordedUrls`, from BrowserHive v35.5.0). From the
+  same version the recorder also records the requests of cross-site iframes and dedicated workers.
+  **Before v35.5.0, such a capture reported `true`**
 
 The size cap arrived in BrowserHive v1.11.0. **Before that, a capture that hit the
 cap reported `true`.** It is `NULL` for captures from before the field existed,
