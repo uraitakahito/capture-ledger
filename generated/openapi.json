@@ -1622,6 +1622,29 @@
       "GetCrawlDecisionsRobotsFetchesItem": {
         "description": "段とホストごとに robots.txt を読んだ結果。missing は 4xx (RFC 9309 では制限なし)、server-error は 5xx、unreachable は届かない (時間切れ・接続の失敗)、not-read は respect_robots が偽で読まなかった。",
         "properties": {
+          "bodyBytes": {
+            "anyOf": [
+              {
+                "description": "取った本文の、切る前のバイトの大きさ。",
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bodySha256": {
+            "anyOf": [
+              {
+                "description": "撮った時の本文の sha256。fetched の時だけで、本文を残せなかった時と v0.137.0 より前は null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "depth": {
             "format": "double",
             "type": "number"
@@ -1659,11 +1682,24 @@
           "token": {
             "type": "string"
           },
+          "truncated": {
+            "anyOf": [
+              {
+                "description": "500 KiB で切ったか。",
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "userAgent": {
             "type": "string"
           }
         },
         "required": [
+          "bodyBytes",
+          "bodySha256",
           "depth",
           "fetchedAt",
           "hostname",
@@ -1671,6 +1707,7 @@
           "origin",
           "outcome",
           "token",
+          "truncated",
           "userAgent"
         ],
         "type": "object"
@@ -1717,6 +1754,17 @@
           "agents": {
             "anyOf": [
               {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bodySha256": {
+            "anyOf": [
+              {
+                "description": "その行を読んだ本文の sha256。GetRobotsTxt で全文を読める。本文の無い読みは null。",
                 "type": "string"
               },
               {
@@ -1779,6 +1827,7 @@
         },
         "required": [
           "agents",
+          "bodySha256",
           "groupLine",
           "line",
           "pages",
@@ -4000,6 +4049,11 @@
         "description": "合本を包んだ 1 つの WACZ。",
         "type": "string"
       },
+      "GetRobotsTxtOutputPayload": {
+        "contentMediaType": "text/plain",
+        "description": "撮った時の robots.txt の本文。判定に使った字 (UTF-8 で 512,000 バイトまで)。",
+        "type": "string"
+      },
       "GetScheduleResponseContent": {
         "properties": {
           "blockedBy": {
@@ -5978,6 +6032,22 @@
         ],
         "type": "object"
       },
+      "PutRobotsTxtInputPayload": {
+        "contentMediaType": "text/plain",
+        "description": "撮った時の robots.txt の本文。判定に使った字 (UTF-8 で 512,000 バイトまで)。",
+        "type": "string"
+      },
+      "PutRobotsTxtResponseContent": {
+        "properties": {
+          "sha256": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256"
+        ],
+        "type": "object"
+      },
       "RepinScheduleResponseContent": {
         "properties": {
           "blockedBy": {
@@ -6305,6 +6375,17 @@
       "ReportLevelRobotsItem": {
         "description": "段とホストごとに robots.txt を読んだ結果と、当たった行。httpStatus は fetched・missing・server-error の時だけ、fetchedAt は not-read の時だけ書かない。",
         "properties": {
+          "bodyBytes": {
+            "description": "取った本文の、切る前のバイトの大きさ。fetched の時だけ。",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "number"
+          },
+          "bodySha256": {
+            "description": "撮った時の本文の sha256。fetched の時だけ。先に PutRobotsTxt で置いた本文を指す。",
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
           "fetchedAt": {
             "description": "RFC 3339 形式の日時。",
             "type": "string"
@@ -6337,6 +6418,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "truncated": {
+            "description": "500 KiB で切ったか。fetched の時だけ。",
+            "type": "boolean"
+          },
           "userAgent": {
             "type": "string"
           }
@@ -6353,9 +6438,10 @@
       "ReportLevelRobotsLinesItem": {
         "properties": {
           "agents": {
-            "description": "組の User-agent の行の字。2 行以上は改行で継ぐ。",
+            "description": "組の User-agent の行の字。2 行以上は改行で継ぐ。NUL (U+0000) は持てない。",
             "maxLength": 1024,
             "minLength": 1,
+            "pattern": "^[^\\u0000]*$",
             "type": "string"
           },
           "groupLine": {
@@ -6368,8 +6454,10 @@
             "type": "number"
           },
           "rule": {
+            "description": "その行の字。NUL (U+0000) は持てない。",
             "maxLength": 1024,
             "minLength": 1,
+            "pattern": "^[^\\u0000]*$",
             "type": "string"
           }
         },
@@ -6645,6 +6733,17 @@
               }
             ]
           },
+          "bodySha256": {
+            "anyOf": [
+              {
+                "description": "その行を読んだ本文の sha256。GetRobotsTxt で全文を読める。本文の無い読みは null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "groupLine": {
             "anyOf": [
               {
@@ -6687,6 +6786,7 @@
         },
         "required": [
           "agents",
+          "bodySha256",
           "groupLine",
           "line",
           "rule",
@@ -10269,6 +10369,186 @@
         },
         "tags": [
           "再生"
+        ]
+      }
+    },
+    "/api/crawls/{id}/robots-txt/{sha256}": {
+      "get": {
+        "description": "撮った時の robots.txt の本文を取得します。そのクロールが読んだ本文だけを返し、ほかは 404 です。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "GetRobotsTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetRobotsTxtOutputPayload"
+                }
+              }
+            },
+            "description": "GetRobotsTxt 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "クロール"
+        ]
+      },
+      "put": {
+        "description": "撮った時の robots.txt の本文を置きます。実行フローの plan の段が、段の報告より先に送ります。path の sha256 は、本文の字を UTF-8 にしたバイトの物で、合わなければ 400 です。同じ本文がもう在れば何もせず 200 を返します。 クロールの webhook を設定した配備で利用できます。",
+        "operationId": "PutRobotsTxt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha256",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/plain": {
+              "schema": {
+                "$ref": "#/components/schemas/PutRobotsTxtInputPayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutRobotsTxtResponseContent"
+                }
+              }
+            },
+            "description": "PutRobotsTxt 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponseContent"
+                }
+              }
+            },
+            "description": "TooLarge 413 response"
+          }
+        },
+        "tags": [
+          "クロール"
         ]
       }
     },

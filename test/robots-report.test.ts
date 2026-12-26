@@ -37,6 +37,9 @@ describe("robotsRowsOf", () => {
           fetchedAt: "2026-12-26T10:00:00.000Z",
           userAgent: "Mozilla/5.0 HeadlessChrome",
           token: "*",
+          bodySha256: null,
+          bodyBytes: null,
+          truncated: null,
         },
       ],
       lines: [
@@ -74,6 +77,21 @@ describe("robotsRowsOf", () => {
       ["not-read", null, null],
       ["unreachable", null, "2026-12-26T10:00:00.000Z"],
     ]);
+  });
+
+  it("本文の欄（sha256・大きさ・切ったか）を行に運ぶ", () => {
+    const sha = "a".repeat(64);
+    const rows = robotsRowsOf(
+      CRAWL,
+      0,
+      [fetched({ bodySha256: sha, bodyBytes: 72, truncated: false })],
+      [],
+    );
+    expect("robots" in rows && rows.robots[0]).toMatchObject({
+      bodySha256: sha,
+      bodyBytes: 72,
+      truncated: false,
+    });
   });
 
   it("-1（当たった行が無い）と、欄の無いページは、行を引かない", () => {
@@ -123,6 +141,12 @@ describe("robotsRowsOf", () => {
         "robotsLine is not a line in robots of its host",
         [fetched()],
         [{ url: "http://site.test/links/hidden", robotsLine: 3 }],
+      ],
+      // 本文の欄は、取れた robots.txt にだけ付く (`056`)
+      [
+        "robots body fields go only with a fetched robots.txt",
+        [fetched({ outcome: "missing", httpStatus: 404, lines: [], bodyBytes: 0 })],
+        [],
       ],
     ];
     for (const [error, robots, results] of cases) {

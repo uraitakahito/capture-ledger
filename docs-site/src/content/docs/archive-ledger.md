@@ -1028,6 +1028,12 @@ before v0.136.0. `robotsFetches` says, per level and host, what reading robots.t
 `fetched`, `missing` for a 4xx, `server-error` for a 5xx, `unreachable`, or `not-read` when
 `respect_robots` is false) — including hosts whose pages were all captured, so a host captured because
 its robots.txt could not be read shows ([`crawl_robots`](/capture-ledger/databases/crawl-robots/)).
+From v0.137.0 a `fetched` read also carries `bodySha256`, `bodyBytes` and `truncated`: the body of robots.txt as
+the flow judged with it is read with `GET /api/crawls/:id/robots-txt/:sha256` (`text/plain`; only a body that
+crawl's reads point at, otherwise a 404 — gated like this route, which spans organizations). The flow puts the
+body with `PUT` on the same path before the level report; the sha256 must be that of the body (a 400 otherwise),
+and putting the same body again does nothing. Each entry of `lines`, and a page's `robotsMatch`, also carries the
+`bodySha256` of the body its line was read from (`null` without a body), so the full text opens from the line.
 The domain query covers the host and its subdomains at a label boundary, newest crawl
 first; `days` defaults to 90 and `action` to `skip`, and `truncated` says when the answer
 was cut at 500 rows. Windmill keeps a run's details for 30 days at most; these rows last as

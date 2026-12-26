@@ -688,13 +688,15 @@ describe("クロール 1 本の判断を読む", () => {
     );
     expect(linesSql).toContain("left join crawl_robots r");
     expect(linesSql).toContain("or p.robots_exemption_id is not null");
-    expect(linesSql).toContain("group by 1, 2, 3, 4, 5, 6, 7");
+    expect(linesSql).toContain('r.body_sha256 as "bodySha256"');
+    expect(linesSql).toContain("group by 1, 2, 3, 4, 5, 6, 7, 8");
     expect(queries[4]?.parameters).toEqual([CRAWL]);
 
     // 段とホストごとに robots.txt を読んだ結果。ホスト名はポートを外す
     expect(queries[5]?.sql).toBe(
       'select "depth", regexp_replace(host, \':[0-9]+$\', \'\') as "hostname", "origin", "outcome", ' +
-        '"http_status", "fetched_at", "user_agent", "token" from "crawl_robots" where "crawl_id" = $1 ' +
+        '"http_status", "fetched_at", "user_agent", "token", "body_sha256", "body_bytes", "truncated" ' +
+        'from "crawl_robots" where "crawl_id" = $1 ' +
         'order by "depth", "host"',
     );
   });
