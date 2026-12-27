@@ -152,7 +152,8 @@ NAME=value     # 値を渡す
 
 スタックに入っていないものがあります。**`pnpm run api` (7070)・[wacz-validator](https://github.com/uraitakahito/wacz-validator) の
 daemon (7180)・[capture-workbench](https://github.com/uraitakahito/capture-workbench) の
-`pnpm run dev` (7080) はホストのプロセス**で、コンテナではありません。
+`pnpm run dev` (7080)・[capture-deck](https://github.com/uraitakahito/capture-deck) の server (7090) はホストのプロセス**で、
+コンテナではありません。
 
 検証の daemon には **store の鍵を渡していません**。読むのは capture-ledger が署名した URL
 だけなので要らず、渡せば「鍵を持つ相手を増やさない」という選択の意味が消えます。
@@ -190,6 +191,12 @@ pnpm run dev:down     # ホストで動かしたもの → 両 repo のコンテ
 渡します。workbench はセッションをそこに書いて起動の時に読み戻すので、**7080 を起こし直してもサインインが切れません**
 （CAPTURE-604。issuer が loopback の時だけ。プールが作り直されていれば、読まずにサインインへ回ります）。
 file には cookie の値と token が載ります。**開かないでください**（`.dev/idp.env` と同じ扱い）。`dev:down` は消しません。
+
+capture-deck（もう 1 つの画面。Rust の server）は、**建てた binary が在る時だけ** `dev:up` が起こします。
+`dev:up` は Rust の build を流しません（release の build は CPU を長く使うためです）。
+`../capture-deck/target/release/capture-deck-server` が無ければ、段 `deck` は、建て方の 1 行を出して飛ばします。
+在れば、IdP の発行元と、capture-deck 用の app client `deck` の ID を渡して起こし、`/healthz` が答えるのを待ちます。
+capture-deck はセッションをメモリだけに持つので、7090 を起こし直すと、サインインし直しになります。
 
 ## スタックで作業する
 
@@ -394,12 +401,13 @@ curl -H "authorization: Bearer $TOKEN" http://127.0.0.1:7070/api/crawls
 scope `crawl`・`crawl.start`、群 `acme` と、その群に入れた `$(whoami)` の名前の利用者（群の名前が組織の名前です）、
 それに次の app client です。
 
-| app client  | 種類   | 使うもの                                                                                                                                                                          |
-| ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workbench` | public | capture-workbench。authorization code と PKCE（Proof Key for Code Exchange）。戻り先は `http://127.0.0.1:7080/callback`、サインアウトの後の戻り先は `http://127.0.0.1:7080/login` |
-| `cli`       | public | `pnpm run idp:token`（パスワードの流れ）。picker や `curl` に貼るトークン                                                                                                         |
-| `windmill`  | secret | capture-scheduler のクロールの flow（client credentials）。scope `crawl`（どの route も通る）                                                                                     |
-| `ai`        | secret | AI の担当がクロールを始める道具（client credentials）。scope `crawl.start` だけ（始める・読む）・token の期限 10 分                                                               |
+| app client  | 種類   | 使うもの                                                                                                                                                                                                                                          |
+| ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workbench` | public | capture-workbench。authorization code と PKCE（Proof Key for Code Exchange）。戻り先は `http://127.0.0.1:7080/callback`、サインアウトの後の戻り先は `http://127.0.0.1:7080/login`                                                                 |
+| `deck`      | public | capture-deck。`workbench` と同じ形で、戻り先は `http://127.0.0.1:7090/callback`、サインアウトの後の戻り先は `http://127.0.0.1:7090/login`。別の client にするのは、クロールの行に残る client の名前で、どちらの画面から始めたかを見分けるためです |
+| `cli`       | public | `pnpm run idp:token`（パスワードの流れ）。picker や `curl` に貼るトークン                                                                                                                                                                         |
+| `windmill`  | secret | capture-scheduler のクロールの flow（client credentials）。scope `crawl`（どの route も通る）                                                                                                                                                     |
+| `ai`        | secret | AI の担当がクロールを始める道具（client credentials）。scope `crawl.start` だけ（始める・読む）・token の期限 10 分                                                                                                                               |
 
 書くのは、`.env.local` の `CAPTURE_LEDGER_OIDC_ISSUER`（`http://127.0.0.1:4566/<プールの ID>`）と
 `CAPTURE_LEDGER_OIDC_CLIENT_IDS`（**手で書きません**。プールの ID が `iss` に入るためです）、
@@ -480,6 +488,9 @@ capture-workbench の app client には、AWS の側で、戻り先（許可す�
 と、サインアウトの後の戻り先（許可するサインアウト URL）`http://127.0.0.1:<WORKBENCH_PORT>/login` を登録します
 （手元の `idp:bootstrap` と同じ形）。capture-workbench は、v0.62.0 より後の版から、「サインアウト」で IdP の logout のエンドポイントへ回し、IdP は登録した物と 1 字でも違う
 戻り先を断るので、**サインアウト URL が無いと、サインアウトが IdP の誤りのページで止まります**。
+
+app client `deck`（capture-deck 用）は、手元だけの物です。capture-deck は、この機械の中の http の発行元だけを受け、
+本番の Cognito とは話しません。本番の `CAPTURE_LEDGER_OIDC_CLIENT_IDS` には書きません。
 
 AI の担当の app client は、AWS の側で次のとおりに作ります（手元の `idp:bootstrap` と同じ形）。
 

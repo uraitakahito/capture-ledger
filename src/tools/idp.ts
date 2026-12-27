@@ -138,6 +138,27 @@ export const WORKBENCH_CLIENT = {
   ExplicitAuthFlows: ["ALLOW_REFRESH_TOKEN_AUTH"],
 };
 
+/** capture-deck の戻り先。capture-deck の既定の 7090 と `/callback`。 */
+export const DECK_CALLBACK = "http://127.0.0.1:7090/callback";
+
+/** capture-deck のサインアウトの後の戻り先。workbench の `WORKBENCH_SIGNED_OUT` と同じ決まり (1 字でも違えば IdP が断る)。 */
+export const DECK_SIGNED_OUT = "http://127.0.0.1:7090/login";
+
+/**
+ * capture-deck (もう 1 つの画面。7090) の app client の設定 (CAPTURE-607)。workbench の client と同じ形
+ * (public・authorization code と PKCE) で、戻り先だけが違う。**workbench の client の戻り先に足さず、別の client に
+ * する** —— 同じ client だと、クロールの行に残る名前 (`crawls.requested_client`) で、どちらの画面から始めたかを
+ * 見分けられない。
+ */
+export const DECK_CLIENT = {
+  AllowedOAuthFlows: ["code"],
+  AllowedOAuthScopes: ["openid"],
+  AllowedOAuthFlowsUserPoolClient: true,
+  CallbackURLs: [DECK_CALLBACK],
+  LogoutURLs: [DECK_SIGNED_OUT],
+  ExplicitAuthFlows: ["ALLOW_REFRESH_TOKEN_AUTH"],
+};
+
 /**
  * AI の担当の app client の設定 (CAPTURE-450)。狭い scope だけを許し、token の期限を短くする —— 出た token は
  * 期限まで止められないので (Cognito の決まり)、漏れた時の害を期限で小さくする。

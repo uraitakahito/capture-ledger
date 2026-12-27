@@ -160,8 +160,9 @@ that rule too.
 ### What runs on the host, not in the stack
 
 **`pnpm run api` (7070),
-[wacz-validator](https://github.com/uraitakahito/wacz-validator)'s daemon (7180) and
-[capture-workbench](https://github.com/uraitakahito/capture-workbench)'s `pnpm run dev` (7080) are host
+[wacz-validator](https://github.com/uraitakahito/wacz-validator)'s daemon (7180),
+[capture-workbench](https://github.com/uraitakahito/capture-workbench)'s `pnpm run dev` (7080) and
+[capture-deck](https://github.com/uraitakahito/capture-deck)'s server (7090) are host
 processes**, not containers.
 
 The validator daemon is given **no store credentials**: all it reads are URLs the ledger
@@ -201,6 +202,13 @@ killed on sight.
 starts, so **restarting 7080 does not sign you out** (CAPTURE-604; only with a loopback issuer, and
 not after the pool was made again — then it sends you to sign in). The file holds cookie values and
 tokens. **Do not open it** (treat it like `.dev/idp.env`). `dev:down` leaves it in place.
+
+capture-deck (a second screen, with a Rust server) is started by `dev:up` **only when its built
+binary is there**. `dev:up` does not run a Rust build (a release build keeps the CPU busy for a long
+time). Without `../capture-deck/target/release/capture-deck-server`, the step `deck` prints the one
+line that builds it and is skipped. With it, `dev:up` passes the IdP issuer and the ID of the app
+client `deck`, starts the server and waits for `/healthz`. capture-deck keeps its sessions in memory
+only, so restarting 7090 signs you out.
 
 ## Working against the stack
 
@@ -415,12 +423,13 @@ The reason and the steps are in [the quickstart, "Start one"](/capture-ledger/qu
 the scopes `crawl` and `crawl.start`, the group `acme` and a user named after `$(whoami)` in that group (the group's
 name is the organization's name), and these app clients:
 
-| App client  | Kind   | Used by                                                                                                                                                              |
-| ----------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workbench` | public | capture-workbench: authorization code with PKCE (Proof Key for Code Exchange), callback `http://127.0.0.1:7080/callback`, sign-out URL `http://127.0.0.1:7080/login` |
-| `cli`       | public | `pnpm run idp:token` (password flow) — the token you paste into the picker or `curl`                                                                                 |
-| `windmill`  | secret | The crawl flow in capture-scheduler (client credentials). Scope `crawl` (every route)                                                                                |
-| `ai`        | secret | The tool an AI agent uses to start crawls (client credentials). Scope `crawl.start` only (start and read); 10-minute tokens                                          |
+| App client  | Kind   | Used by                                                                                                                                                                                                                                 |
+| ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workbench` | public | capture-workbench: authorization code with PKCE (Proof Key for Code Exchange), callback `http://127.0.0.1:7080/callback`, sign-out URL `http://127.0.0.1:7080/login`                                                                    |
+| `deck`      | public | capture-deck: the same shape as `workbench`, callback `http://127.0.0.1:7090/callback`, sign-out URL `http://127.0.0.1:7090/login`. It is a separate client so that the client name kept on a crawl's row tells which screen started it |
+| `cli`       | public | `pnpm run idp:token` (password flow) — the token you paste into the picker or `curl`                                                                                                                                                    |
+| `windmill`  | secret | The crawl flow in capture-scheduler (client credentials). Scope `crawl` (every route)                                                                                                                                                   |
+| `ai`        | secret | The tool an AI agent uses to start crawls (client credentials). Scope `crawl.start` only (start and read); 10-minute tokens                                                                                                             |
 
 It writes `CAPTURE_LEDGER_OIDC_ISSUER` (`http://127.0.0.1:4566/<poolId>`) and
 `CAPTURE_LEDGER_OIDC_CLIENT_IDS` to `.env.local` — **do not write them by hand**; the pool ID is
@@ -510,6 +519,10 @@ URL) `http://127.0.0.1:<WORKBENCH_PORT>/callback` and the sign-out URL (allowed 
 capture-workbench sends **Sign out** to the IdP's logout endpoint, and the IdP refuses a sign-out URL that differs
 from the registered one by even one character — **without the sign-out URL, signing out stops at the
 IdP's error page**.
+
+The app client `deck` (for capture-deck) is local only. capture-deck accepts only an http issuer on
+this machine and does not talk to the production Cognito; do not list it in the production
+`CAPTURE_LEDGER_OIDC_CLIENT_IDS`.
 
 Create the AI agent's app client on the AWS side the same way `idp:bootstrap` does locally:
 

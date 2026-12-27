@@ -1,5 +1,5 @@
 /**
- * ホストで動く長生きのプロセス (api 7070 / validator 7180 / workbench 7080) を
+ * ホストで動く長生きのプロセス (api 7070 / validator 7180 / workbench 7080 / deck 7090) を
  * 見つけて、止める。validator には、動いている build も訊く。
  *
  * ## なぜ pidfile ではなく port から探すのか
@@ -41,6 +41,14 @@ import { ROOT } from "./root.js";
 const WORKBENCH = resolve(ROOT, "../capture-workbench");
 /** WACZ を検証する daemon も隣の repo。 */
 const VALIDATOR = resolve(ROOT, "../wacz-validator");
+/** capture-deck (もう 1 つの画面。CAPTURE-607) も隣の repo。 */
+const DECK = resolve(ROOT, "../capture-deck");
+
+/**
+ * capture-deck の server の binary (capture-deck の根から)。**`dev:up` は建てない** —— Rust の release の build は
+ * CPU を長く使うので、版を替える時に、人が枠を取って建てる。無ければ、`dev:up` は deck の段を飛ばす。
+ */
+export const DECK_BINARY = "target/release/capture-deck-server";
 
 /**
  * 2 つの path が同じディレクトリを指すか。
@@ -99,6 +107,14 @@ export const HOST_PROCESSES: HostProcess[] = [
     // **7000 ではない。** macOS の ControlCenter (AirPlay Receiver) が `*:7000` を
     // 握っているので、port から持ち主を引くこの道具は毎回「別のものが握っている」と
     // 言うことになる (実測)。capture-workbench 側も 7080 を既定にしてある。
+  },
+  {
+    name: "deck",
+    port: 7090,
+    root: DECK,
+    entry: "capture-deck-server",
+    // 建てた binary をそのまま起こす (建て方は `DECK_BINARY` の注)。待ち受ける所は capture-deck の既定 (127.0.0.1:7090)。
+    run: `exec ./${DECK_BINARY}`,
   },
 ];
 
