@@ -236,7 +236,8 @@ capture-scheduler: `pnpm run idp:bootstrap` (below) writes it.
 `CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22` (the container network), and connections from outside that range are
 closed before any HTTP is read (loopback is always allowed). Crawls run without it, but the startup log warns. If the
 startup log shows that warning, capture-scheduler's handoff is old: run `pnpm run windmill:bootstrap` there again, then
-`connect` again.
+`connect` again. Why `lsof` still shows the port open to every interface, how to check the range, and what it does
+not cover: [Who can reach port 7070](/capture-ledger/development-environment/#who-can-reach-port-7070).
 
 Once `connect` has run, set up the local IdP (identity provider) and restart the API — it reads its
 settings once, at startup. The IdP is [Floci](https://github.com/floci-io/floci), a local stand-in for

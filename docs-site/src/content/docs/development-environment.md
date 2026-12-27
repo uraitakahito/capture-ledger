@@ -562,11 +562,72 @@ Archive API listening on 0.0.0.0:7070 — identity: JWT (http://127.0.0.1:4566/u
 | `blocked`             | They do not. The warnings above it name the missing lines (`CAPTURE_LEDGER_API_HOST=0.0.0.0` and `CAPTURE_LEDGER_OIDC_ISSUER`); crawls would stay `running` |
 | `off`                 | There is no crawl route (the two webhook lines are missing)                                                                                                 |
 
-Three more warnings exist: no identity is configured at all (every request is `401`), the API
+Four more warnings exist: no identity is configured at all (every request is `401`), the API
 trusts the dev header while listening beyond `127.0.0.1` (anyone who can reach the port can act as
-anyone; the picker makes the same call and shows a red notice at the top), and a sink is configured while the API listens on `127.0.0.1` (BrowserHive's containers
+anyone; the picker makes the same call and shows a red notice at the top), the API listens beyond
+`127.0.0.1` without `CAPTURE_LEDGER_API_ALLOW_FROM` (it accepts every address —
+[Who can reach port 7070](#who-can-reach-port-7070)), and a sink is configured while the API listens on `127.0.0.1` (BrowserHive's containers
 cannot `PUT`). The `CAPTURE_LEDGER_DEV_IDENTITY=1` warning appears only when the header is actually
 in effect — with a JWT setup it says, at info level, that the variable is ignored.
+
+### Who can reach port 7070
+
+With crawls on, the API listens on `0.0.0.0` (the line `connect` copies, [Quickstart §7](/capture-ledger/quickstart/#once-connect-capture-scheduler)):
+Windmill's worker runs in a container and reports each level to 7070, and a container cannot reach the
+host's `127.0.0.1`. So `lsof -nP -iTCP:7070 -sTCP:LISTEN` shows `*:7070`, and that is expected. What keeps
+other machines out is `CAPTURE_LEDGER_API_ALLOW_FROM`: a connection from outside its ranges is closed before
+any HTTP is read (`src/api/allow-from.ts`); loopback is always allowed. The TCP connection itself is accepted
+first, so another machine can still see that the port is open.
+
+To check that the range is in effect:
+
+1. The last line of the startup log (`.dev/logs/api.log` when `dev:up` started the API) has a field
+   `allowFrom` listing the ranges. No such field, with the warning `… accepts connections from any address …`
+   above it, means anyone who can reach the port gets through.
+2. Call the API at the Mac's own LAN address, not at `127.0.0.1`:
+
+   ```sh
+   curl -sS "http://$(ipconfig getifaddr "$(route -n get default | awk '/interface:/ {print $2}')"):7070/healthz"
+   # curl: (56) Recv failure: Connection reset by peer
+   ```
+
+   On a VPN the default route can go through `utun…`, which has no such address, and the URL ends up as
+   `http://:7070/healthz`; then name the LAN interface yourself (`ipconfig getifaddr en0`, or `en1`).
+   The log then has `Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM` with the caller in
+   `peer`. This call does not leave the Mac, so it shows that the API refuses an address outside the range;
+   it does not show what another machine sees.
+
+What the range does not cover:
+
+- **Without the line, anyone gets through.** An API started without `CAPTURE_LEDGER_API_ALLOW_FROM` (an
+  old capture-scheduler handoff, or the line removed from `.env.local`) accepts every address, other
+  machines included. Only the startup warning says so; crawls run as usual. Run capture-scheduler's
+  `pnpm run windmill:bootstrap` again, then `connect`, then restart the API.
+- **The range is a block of addresses, not "containers".** The line is `192.168.64.0/22`, that is
+  `192.168.64.0`–`192.168.67.255`. A machine on the LAN or a VPN with an address in that block gets
+  through, and so does any container on this Mac whose network is in it — including the pages that
+  BrowserHive's browsers open. Past the range, what stands is the API's own check of who is calling.
+- **The containers' network can move out of the range.** Apple Container's `default` network is
+  `192.168.67.0/24` on the machine this was written on — the top of the range. If it is ever recreated
+  on `192.168.68.0/24` or above, the worker's reports come from outside the range and are refused: crawls
+  stay `running`, and the startup log still says `ready`, because the API cannot see the containers'
+  addresses. Check the worker's address:
+
+  ```sh
+  container inspect windmill-worker.capture-scheduler | jq -r '.[0].status.networks[].ipv4Address'
+  ```
+
+  An address outside `192.168.64.0`–`192.168.67.255` means this has happened, and `.dev/logs/api.log`
+  has `Refused a connection …` lines with that address in `peer`. To fix it, add the network to the line in
+  `.env.local` (comma-separated) and restart the API:
+
+  ```sh
+  CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22,192.168.68.0/24
+  ```
+
+  The next `connect` writes capture-scheduler's value back over it. The value comes from
+  `CONTAINER_NETWORK` in capture-scheduler's `scripts/env.ts`; until that changes, add the network again
+  after each `connect`.
 
 ## Troubleshooting
 

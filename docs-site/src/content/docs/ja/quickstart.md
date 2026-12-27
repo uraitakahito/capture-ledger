@@ -232,7 +232,8 @@ pnpm run connect   # ../capture-scheduler の行を読み、この repo の .env
 `0.0.0.0` は、コンテナだけでなく同じ LAN の機械にも開きます。そこで `connect` は
 `CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22`（コンテナのネットワーク）も写し、その範囲の外からの接続は、HTTP を読む前に切られます
 （loopback はいつも通ります）。無くてもクロールは走りますが、起動ログが warn で言います。起動ログにその warn が出たら、
-capture-scheduler の引き渡しが古いので、向こうで `pnpm run windmill:bootstrap` を打ち直してから `connect` を打ち直します。
+capture-scheduler の引き渡しが古いので、向こうで `pnpm run windmill:bootstrap` を打ち直してから `connect` を打ち直します。`lsof` でポートが全てのアドレスに開いて見える訳・範囲の確かめ方・範囲で守れないことは、
+[7070 に誰が届くか](/capture-ledger/ja/development-environment/#7070-に誰が届くか)にあります。
 
 `connect` を打ったら、手元の IdP（Identity Provider —— 身元を証明するサービス）を用意し、API を起こし直します。
 設定は起動のときに 1 度だけ読みます。IdP は [Floci](https://github.com/floci-io/floci) で、
