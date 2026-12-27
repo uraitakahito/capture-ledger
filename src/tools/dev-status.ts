@@ -84,7 +84,7 @@ const buildLine = async (spec: HostProcess) => {
   }
 };
 
-// **compose では消えない 3 本。** どれもコンテナではないので、スタックを
+// **compose では消えない物 (daemons.ts の `HOST_PROCESSES`)。** どれもコンテナではないので、スタックを
 // 落としても残る。2026-09-20 に 9099 を塞いでいたのは、当時ホストで動いていた開発用の issuer だった。
 for (const [index, spec] of HOST_PROCESSES.entries()) {
   const found = inspect(spec);
