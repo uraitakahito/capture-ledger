@@ -535,6 +535,57 @@ warn はほかに 3 つあります。名乗りの設定がどちらも無い（
 `127.0.0.1` で待っている（BrowserHive のコンテナから `PUT` が届かない）。`CAPTURE_LEDGER_DEV_IDENTITY=1`
 の警告は、ヘッダが実際に効いているときだけ出ます —— JWT の設定では「無視される」と info で言います。
 
+### 7070 に誰が届くか
+
+クロールを使う API は `0.0.0.0` で待ちます（`connect` が写す行。[クイックスタートの §7](/capture-ledger/ja/quickstart/#1-度だけ-capture-scheduler-とつなぐ)）。
+Windmill の worker はコンテナで動き、段ごとの報告を 7070 に送ります。コンテナからは host の `127.0.0.1` に届きません。
+なので `lsof -nP -iTCP:7070 -sTCP:LISTEN` は `*:7070` と出し、それで合っています。ほかの機械を通さないのは
+`CAPTURE_LEDGER_API_ALLOW_FROM` です。範囲の外からの接続は、HTTP を読む前に切ります（`src/api/allow-from.ts`）。
+loopback はいつも通ります。TCP の接続そのものは先に受けるので、ほかの機械からもポートが開いていることは見えます。
+
+範囲が効いているかを確かめる:
+
+1. 起動ログの最後の行（`dev:up` が起こした API なら `.dev/logs/api.log`）に、範囲を並べた欄 `allowFrom` が
+   在ります。その欄が無く、上に warn `… accepts connections from any address …` が在れば、ポートに届く誰もが通ります。
+2. `127.0.0.1` でなく、Mac の LAN の番地で API を呼びます:
+
+   ```sh
+   curl -sS "http://$(ipconfig getifaddr "$(route -n get default | awk '/interface:/ {print $2}')"):7070/healthz"
+   # curl: (56) Recv failure: Connection reset by peer
+   ```
+
+   log に `Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM` が出て、`peer` に呼んだ番地が入ります。
+   この呼び出しは Mac の外に出ないので、分かるのは「範囲の外の番地を API が切る」ことまでです。
+   ほかの機械から何が見えるかは分かりません。
+
+範囲で守れないこと:
+
+- **行が無いと、誰でも通ります。** `CAPTURE_LEDGER_API_ALLOW_FROM` 無しで起きた API（capture-scheduler の
+  引き渡しが古い・`.env.local` から行を消した）は、ほかの機械も含めて全ての番地を受けます。言うのは起動ログの warn だけで、
+  クロールはふつうに走ります。capture-scheduler で `pnpm run windmill:bootstrap` を打ち直し、`connect` を打ち、API を起こし直します。
+- **範囲は番地の塊で、「コンテナ」ではありません。** 行は `192.168.64.0/22`、つまり `192.168.64.0`〜`192.168.67.255` です。
+  LAN や VPN の機械がこの塊の番地を持てば通ります。この Mac のコンテナも、ネットワークが塊の中なら通ります ——
+  BrowserHive のブラウザが開くページも含めて。範囲を越えた後に守るのは、API が呼び手を確かめる仕組みです。
+- **コンテナのネットワークが範囲の外へ動くことがあります。** Apple Container の `default` のネットワークは、
+  これを書いた機械では `192.168.67.0/24` で、範囲の端です。作り直されて `192.168.68.0/24` 以上になると、
+  worker の報告が範囲の外から来て切られます。クロールは `running` のまま残り、起動ログは `ready` のままです
+  （API からはコンテナの番地が見えないため）。worker の番地を確かめます:
+
+  ```sh
+  container inspect windmill-worker.capture-scheduler | jq -r '.[0].status.networks[].ipv4Address'
+  ```
+
+  `192.168.64.0`〜`192.168.67.255` の外の番地なら、これが起きています。`.dev/logs/api.log` にも、その番地を
+  `peer` に持つ `Refused a connection …` の行が出ます。直すには、`.env.local` の行にそのネットワークを足し（カンマ区切り）、
+  API を起こし直します:
+
+  ```sh
+  CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22,192.168.68.0/24
+  ```
+
+  次の `connect` は、capture-scheduler の値で上書きします。値の出どころは capture-scheduler の `scripts/env.ts` の
+  `CONTAINER_NETWORK` です。そこが変わるまでは、`connect` のたびにネットワークを足し直します。
+
 ## トラブルシュート
 
 - **コンテナが上がらない** — `container ls` で起動状況、
