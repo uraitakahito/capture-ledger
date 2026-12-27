@@ -104,6 +104,10 @@ pnpm run capture-scripts add my-search --file ./my-search.ts --archive digest   
 pnpm run capture-scripts disable autoscroll       # 既定から外す。名指しすれば走る（次の import でカタログに戻る）
 ```
 
+**id の形は決まっています。** 英小文字で始まり、英小文字・数字・`-` だけで 64 字までです（ts-compile-service の `ScriptId`
+と同じ。クロールの変換の段が id ごと送るので、ほかの形の id は登録できても走りません）。`inline-`・`hidden-` で始まる id は
+取ってあります。`add` と `import` は DB に届く前に断り、DB の CHECK（`057`）も同じ形を断ります。
+
 `import` は **options について意見を持ちません**。同じ source なら options が何であれ同じ版
 として扱うので、手で調整した版を黙って置き換えることがありません。`--options` を渡すのは
 意見なので、そちらは版を分けます。

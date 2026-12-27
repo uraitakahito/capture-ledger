@@ -110,6 +110,12 @@ pnpm run capture-scripts add my-search --file ./my-search.ts --archive digest   
 pnpm run capture-scripts disable autoscroll       # out of the default set, still nameable (the next import restores the catalog)
 ```
 
+**An id has a fixed shape**: a lowercase letter, then lowercase letters, digits and `-`, 64
+characters at most (the same as ts-compile-service's `ScriptId`; the crawl's compile step sends
+each capture script with its id, so an id of another shape can be added but never runs). Ids
+starting with `inline-` or `hidden-` are reserved. `add` and `import` refuse before reaching the
+database, and its CHECK (`057`) refuses the same shapes.
+
 `import` has **no opinion about options**, so it never replaces a version you tuned by
 hand: same source, whatever the options, is the same version. Passing `--options` is an
 opinion, and that does make a new version.

@@ -726,6 +726,39 @@ try {
   said = await insertScript(`hidden-${id}`, "source", "{}");
   check("051: CHECK は、hidden- で始まる id を断る", said === "23514", said);
 
+  // 057: id の形 (CAPTURE-611)。CLI が読める文で先に断り、DB は手の INSERT を断る。どの CHECK が断ったかまで見る
+  // (`017` の空白の CHECK に当たる形を混ぜても、名で分かる)
+  run = cli(["add", "日本語", "--file", write("shape.ts", A)]);
+  check(
+    "057: 形の外の id は、CLI が読める文で断る",
+    run.status === 1 && run.stderr.includes("ts-compile-service の ScriptId と同じ"),
+    why(run),
+  );
+  const insertShaped = (scriptId: string) =>
+    pool
+      .query(
+        "INSERT INTO capture_scripts (id, version, phase, source) VALUES ($1, 1, 'behavior', 'x;')",
+        [scriptId],
+      )
+      .then(
+        async () => {
+          await pool.query("DELETE FROM capture_scripts WHERE id = $1", [scriptId]);
+          return "ok";
+        },
+        (err: { code?: unknown; constraint?: unknown }) =>
+          `${String(err.code)} ${String(err.constraint)}`,
+      );
+  for (const shaped of ["日本語", `${id}-Upper`, `${id}_x`, `1${id}`, `${id}-${"a".repeat(64)}`]) {
+    said = await insertShaped(shaped);
+    check(
+      `057: CHECK は、形の外の id (${shaped.slice(0, 24)}) を断る`,
+      said === "23514 capture_scripts_id_shape",
+      said,
+    );
+  }
+  said = await insertShaped(`${id}-${"a".repeat(64 - id.length - 1)}`);
+  check("057: CHECK は、64 字ちょうどの id を通す", said === "ok", said);
+
   // 052・053: 原本と開示。クロールの行は、flow が原本を預けた後の形を直に作る
   const jsSha256 = createHash("sha256").update(HIDDEN_JS, "utf8").digest("hex");
   await pool.query(
