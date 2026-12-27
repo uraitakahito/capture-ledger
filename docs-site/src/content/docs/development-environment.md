@@ -212,7 +212,7 @@ keep its sessions, `DECK_SESSION_FILE` (`.dev/deck-sessions.env`). capture-deck 
 there and reads them back when it starts, so **restarting 7090 does not sign you out** (not after the
 pool was made again — then it sends you to sign in; an older binary that does not know the variable
 keeps its sessions in memory only and signs you out on restart). This file holds cookie values and
-tokens too. **Do not open it**.
+tokens too. **Do not open it**. `dev:down` leaves it in place.
 
 ## Working against the stack
 

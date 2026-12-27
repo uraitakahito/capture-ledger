@@ -237,11 +237,16 @@ const STEPS: Step[] = [
     },
     env: () => {
       const handoff = readHandoff();
-      return {
-        DECK_OIDC_ISSUER: handoff["IDP_ISSUER"] ?? "",
-        DECK_OIDC_CLIENT_ID: handoff["IDP_DECK_CLIENT_ID"] ?? "",
-        DECK_SESSION_FILE: resolve(ROOT, DECK_SESSIONS),
+      const issuer = handoff["IDP_ISSUER"] ?? "";
+      const clientId = handoff["IDP_DECK_CLIENT_ID"] ?? "";
+      const env: Record<string, string> = {
+        DECK_OIDC_ISSUER: issuer,
+        DECK_OIDC_CLIENT_ID: clientId,
       };
+      // file の場所は、サインインの値が両方在る時だけ渡す。capture-deck は、サインインの設定が無いのに file の場所が在ると、
+      // 起きない (workbench は、メモリだけで起きる)。値が無い時は、今までどおり、サインイン無しで起こす。
+      if (issuer !== "" && clientId !== "") env["DECK_SESSION_FILE"] = resolve(ROOT, DECK_SESSIONS);
+      return env;
     },
     ready: `http://127.0.0.1:${String(deck.port)}/healthz`,
   },
