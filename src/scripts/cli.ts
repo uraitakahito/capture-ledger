@@ -205,7 +205,7 @@ program
       // 対象サイトは DB の CHECK (`021`) より先に、読める文で断る
       const sitesRefused = opts.site === undefined ? undefined : sitesRefusal(opts.site);
       if (sitesRefused !== undefined) return fail(sitesRefused);
-      // `inline-` は、このクロール専用の script に取ってある。DB の CHECK (`019`) より先に、ファイルを読む前に断る
+      // id の形と取ってある頭 (`inline-`・`hidden-`) は、DB の CHECK (`019`・`051`・`057`) より先に、ファイルを読む前に断る
       const refused = catalogIdRefusal(id);
       if (refused !== undefined) return fail(refused);
       const source =

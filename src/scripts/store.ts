@@ -309,8 +309,19 @@ export const INLINE_PREFIX = "inline-";
 
 export const isInlineId = (id: string): boolean => id.startsWith(INLINE_PREFIX);
 
-/** 登録済みの capture script の id として断るなら、その文。DB の CHECK (`019`・`051`) より先に、読める文で言う。 */
+/**
+ * 登録済みの capture script の id の形 (CAPTURE-611)。ts-compile-service の `ScriptId` (`^[a-z][a-z0-9-]*$`・64 字まで) と同じ ——
+ * クロールの変換の段 (capture-scheduler の `compile_scripts`) が id ごと送るので、ほかの形の id は登録できても走らない。
+ * DB の CHECK (`057`) も同じ形。
+ */
+export const SCRIPT_ID = /^[a-z][a-z0-9-]*$/;
+export const SCRIPT_ID_MAX = 64;
+
+/** 登録済みの capture script の id として断るなら、その文。DB の CHECK (`019`・`051`・`057`) より先に、読める文で言う。 */
 export const catalogIdRefusal = (id: string): string | undefined => {
+  if (!SCRIPT_ID.test(id) || id.length > SCRIPT_ID_MAX) {
+    return `${id}: capture script の id は、英小文字で始まる英小文字・数字・- の ${String(SCRIPT_ID_MAX)} 字まで (ts-compile-service の ScriptId と同じ)`;
+  }
   if (isInlineId(id))
     return `${id}: ${INLINE_PREFIX} で始まる id は、このクロール専用の script に取ってある`;
   if (id.startsWith(HIDDEN_PREFIX)) {
