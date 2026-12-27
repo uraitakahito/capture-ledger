@@ -726,8 +726,8 @@ try {
   said = await insertScript(`hidden-${id}`, "source", "{}");
   check("051: CHECK は、hidden- で始まる id を断る", said === "23514", said);
 
-  // 057: id の形 (CAPTURE-611)。CLI が読める文で先に断り、DB は手の INSERT を断る。どの CHECK が断ったかまで見る
-  // (`017` の空白の CHECK に当たる形を混ぜても、名で分かる)
+  // 057: id の形 (CAPTURE-611)。CLI が読める文で先に断り、DB は手の INSERT を断る。どの CHECK が断ったかまで
+  // 名で照らすので、ほかの CHECK に当たったら落ちる
   run = cli(["add", "日本語", "--file", write("shape.ts", A)]);
   check(
     "057: 形の外の id は、CLI が読める文で断る",
