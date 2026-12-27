@@ -40,7 +40,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { ROOT } from "./root.js";
 import type { HostProcess } from "./daemons.js";
-import { IDP_READY_URL, WORKBENCH_SESSIONS, readHandoff } from "./idp.js";
+import { DECK_SESSIONS, IDP_READY_URL, WORKBENCH_SESSIONS, readHandoff } from "./idp.js";
 import { DECK_BINARY, HOST_PROCESSES, inspect, runningBuild, stop } from "./daemons.js";
 
 const argv = process.argv.slice(2);
@@ -225,8 +225,9 @@ const STEPS: Step[] = [
   },
   // capture-deck (もう 1 つの画面。CAPTURE-607)。workbench と同じく、Floci のサインインの発行元と、自分の client の ID を
   // 起こす直前に読んで渡す (client は workbench と別。idp.ts の `DECK_CLIENT`)。**binary が無ければ飛ばす** ——
-  // この道具は Rust の build を流さない (daemons.ts の `DECK_BINARY` の注)。セッションはメモリだけなので、file は渡さない
-  // (起こし直すと、サインインし直しになる)。
+  // この道具は Rust の build を流さない (daemons.ts の `DECK_BINARY` の注)。workbench と同じく、セッションの file の場所も
+  // 渡す (起こし直しても、サインインが切れない。capture-deck は、絶対の path だけを受ける)。この変数を知らない古い binary は、
+  // 読まないだけで、メモリだけで動く。
   {
     id: "deck",
     daemon: deck,
@@ -236,10 +237,16 @@ const STEPS: Step[] = [
     },
     env: () => {
       const handoff = readHandoff();
-      return {
-        DECK_OIDC_ISSUER: handoff["IDP_ISSUER"] ?? "",
-        DECK_OIDC_CLIENT_ID: handoff["IDP_DECK_CLIENT_ID"] ?? "",
+      const issuer = handoff["IDP_ISSUER"] ?? "";
+      const clientId = handoff["IDP_DECK_CLIENT_ID"] ?? "";
+      const env: Record<string, string> = {
+        DECK_OIDC_ISSUER: issuer,
+        DECK_OIDC_CLIENT_ID: clientId,
       };
+      // file の場所は、サインインの値が両方在る時だけ渡す。capture-deck は、サインインの設定が無いのに file の場所が在ると、
+      // 起きない (workbench は、メモリだけで起きる)。値が無い時は、今までどおり、サインイン無しで起こす。
+      if (issuer !== "" && clientId !== "") env["DECK_SESSION_FILE"] = resolve(ROOT, DECK_SESSIONS);
+      return env;
     },
     ready: `http://127.0.0.1:${String(deck.port)}/healthz`,
   },

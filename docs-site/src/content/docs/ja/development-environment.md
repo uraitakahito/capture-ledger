@@ -196,7 +196,11 @@ capture-deck（もう 1 つの画面。Rust の server）は、**建てた binar
 `dev:up` は Rust の build を流しません（release の build は CPU を長く使うためです）。
 `../capture-deck/target/release/capture-deck-server` が無ければ、段 `deck` は、建て方の 1 行を出して飛ばします。
 在れば、IdP の発行元と、capture-deck 用の app client `deck` の ID を渡して起こし、`/healthz` が答えるのを待ちます。
-capture-deck はセッションをメモリだけに持つので、7090 を起こし直すと、サインインし直しになります。
+`dev:up` は capture-deck にも、セッションの file の場所 `DECK_SESSION_FILE`（`.dev/deck-sessions.env`）を渡します。
+capture-deck はセッションをそこに書いて起動の時に読み戻すので、**7090 を起こし直してもサインインが切れません**
+（プールが作り直されていれば、読まずにサインインへ回ります。この変数を知らない古い binary は、メモリだけで動き、
+起こし直すとサインインし直しになります）。この file にも cookie の値と token が載ります。**開かないでください**。
+`dev:down` は消しません。
 
 ## スタックで作業する
 
