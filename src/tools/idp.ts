@@ -225,6 +225,12 @@ export const passwordToSet = (known: string | undefined, make: () => string): st
  */
 export const WORKBENCH_SESSIONS = ".dev/workbench-sessions.env";
 
+/**
+ * capture-deck（7090）のセッションの file。`dev:up` が `DECK_SESSION_FILE` で渡し、capture-deck が書く（CAPTURE-607）。
+ * workbench の物と同じく、cookie の値と token が入るので、開かない。
+ */
+export const DECK_SESSIONS = ".dev/deck-sessions.env";
+
 /** `名前=値` の行のファイルを読む。無ければ空。 */
 export const readEnvFile = (path: string): Record<string, string> => {
   if (!existsSync(path)) return {};

@@ -207,8 +207,12 @@ capture-deck (a second screen, with a Rust server) is started by `dev:up` **only
 binary is there**. `dev:up` does not run a Rust build (a release build keeps the CPU busy for a long
 time). Without `../capture-deck/target/release/capture-deck-server`, the step `deck` prints the one
 line that builds it and is skipped. With it, `dev:up` passes the IdP issuer and the ID of the app
-client `deck`, starts the server and waits for `/healthz`. capture-deck keeps its sessions in memory
-only, so restarting 7090 signs you out.
+client `deck`, starts the server and waits for `/healthz`. `dev:up` also passes capture-deck where to
+keep its sessions, `DECK_SESSION_FILE` (`.dev/deck-sessions.env`). capture-deck writes its sessions
+there and reads them back when it starts, so **restarting 7090 does not sign you out** (not after the
+pool was made again — then it sends you to sign in; an older binary that does not know the variable
+keeps its sessions in memory only and signs you out on restart). This file holds cookie values and
+tokens too. **Do not open it**.
 
 ## Working against the stack
 
