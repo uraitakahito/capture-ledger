@@ -562,9 +562,11 @@ Archive API listening on 0.0.0.0:7070 — identity: JWT (http://127.0.0.1:4566/u
 | `blocked`             | They do not. The warnings above it name the missing lines (`CAPTURE_LEDGER_API_HOST=0.0.0.0` and `CAPTURE_LEDGER_OIDC_ISSUER`); crawls would stay `running` |
 | `off`                 | There is no crawl route (the two webhook lines are missing)                                                                                                 |
 
-Three more warnings exist: no identity is configured at all (every request is `401`), the API
+Four more warnings exist: no identity is configured at all (every request is `401`), the API
 trusts the dev header while listening beyond `127.0.0.1` (anyone who can reach the port can act as
-anyone; the picker makes the same call and shows a red notice at the top), and a sink is configured while the API listens on `127.0.0.1` (BrowserHive's containers
+anyone; the picker makes the same call and shows a red notice at the top), the API listens beyond
+`127.0.0.1` without `CAPTURE_LEDGER_API_ALLOW_FROM` (it accepts every address —
+[Who can reach port 7070](#who-can-reach-port-7070)), and a sink is configured while the API listens on `127.0.0.1` (BrowserHive's containers
 cannot `PUT`). The `CAPTURE_LEDGER_DEV_IDENTITY=1` warning appears only when the header is actually
 in effect — with a JWT setup it says, at info level, that the variable is ignored.
 
@@ -589,6 +591,8 @@ To check that the range is in effect:
    # curl: (56) Recv failure: Connection reset by peer
    ```
 
+   On a VPN the default route can go through `utun…`, which has no such address, and the URL ends up as
+   `http://:7070/healthz`; then name the LAN interface yourself (`ipconfig getifaddr en0`, or `en1`).
    The log then has `Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM` with the caller in
    `peer`. This call does not leave the Mac, so it shows that the API refuses an address outside the range;
    it does not show what another machine sees.

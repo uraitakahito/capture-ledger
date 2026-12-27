@@ -529,9 +529,10 @@ Archive API listening on 0.0.0.0:7070 — identity: JWT (http://127.0.0.1:4566/u
 | `blocked`             | 受けられない。その上の warn が、足りない行を名指しする（`CAPTURE_LEDGER_API_HOST=0.0.0.0` と `CAPTURE_LEDGER_OIDC_ISSUER`）。クロールは `running` のまま残る |
 | `off`                 | クロールのエンドポイントが無い（webhook の 2 行が無い）                                                                                                      |
 
-warn はほかに 3 つあります。名乗りの設定がどちらも無い（全員 `401`）、開発用ヘッダを信じる API を
+warn はほかに 4 つあります。名乗りの設定がどちらも無い（全員 `401`）、開発用ヘッダを信じる API を
 `127.0.0.1` 以外で待たせている（そのポートに届く誰もが、誰にでもなれる。picker も同じ判定で、
-画面の上に赤い注意を出します）、受け取り先が在るのに
+画面の上に赤い注意を出します）、`127.0.0.1` 以外で待つのに `CAPTURE_LEDGER_API_ALLOW_FROM` が無い（全ての番地を受ける。
+[7070 に誰が届くか](#7070-に誰が届くか)）、受け取り先が在るのに
 `127.0.0.1` で待っている（BrowserHive のコンテナから `PUT` が届かない）。`CAPTURE_LEDGER_DEV_IDENTITY=1`
 の警告は、ヘッダが実際に効いているときだけ出ます —— JWT の設定では「無視される」と info で言います。
 
@@ -554,6 +555,8 @@ loopback はいつも通ります。TCP の接続そのものは先に受ける�
    # curl: (56) Recv failure: Connection reset by peer
    ```
 
+   VPN の時は default の経路が `utun…` を通り、その番地が無いので、URL が `http://:7070/healthz` になります。
+   その時は LAN の interface を名指します（`ipconfig getifaddr en0` か `en1`）。
    log に `Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM` が出て、`peer` に呼んだ番地が入ります。
    この呼び出しは Mac の外に出ないので、分かるのは「範囲の外の番地を API が切る」ことまでです。
    ほかの機械から何が見えるかは分かりません。
