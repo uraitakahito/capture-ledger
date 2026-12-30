@@ -6,6 +6,13 @@ description: The two Postgres instances behind capture-ledger and OpenFGA, and t
 The capture-ledger dev stack runs **two Postgres instances**. They hold different things
 and are different databases.
 
+<figure data-db-figure="overview"></figure>
+
+<p class="sr-only">Figure: capture-ledger reads and writes its own Postgres (postgres) with SQL. The tables there fall into six groups: captures and archives, crawling, robots.txt, capture scripts, changes since last time, and the bookkeeping of Kysely. capture-ledger writes to OpenFGA over its HTTP API, and only OpenFGA reads and writes its own Postgres (openfga-db) with SQL.</p>
+
+Press a box in the figure to jump to that group. The figure that leaves out no column is
+[every table and column](/capture-ledger/figures/databases/), which you can zoom, search and save as a picture.
+
 | Container                   | Holds                                                                                  | Who touches it with SQL |
 | --------------------------- | -------------------------------------------------------------------------------------- | ----------------------- |
 | `postgres.capture-ledger`   | `crawls` / `archives` / `fga_outbox` and the rest ([below](#capture-ledgers-database)) | capture-ledger          |
@@ -25,43 +32,113 @@ what makes [`fga_outbox`](/capture-ledger/databases/fga-outbox/) necessary.
 
 ## The tables
 
+Every figure here reads the same way.
+
+- **Columns**: a figure shows only the main columns, and the last line of a table says how many more there are. A `?` after the type marks a column that can be NULL.
+- **Keys**: PK is a primary key, FK a foreign key, UK a unique key.
+- **Lines**: a solid line is a foreign key; a dashed line joins by value only, with no foreign key. The forked end is "many", and a circle means "possibly none".
+- **Colours**: a grey heading marks a table of another group.
+- **Links**: press a table to jump to its explanation.
+
 ### capture-ledger's database
 
-| Table                                                                                                     | Role                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`capture_submissions`](/capture-ledger/databases/capture-submissions/)                                   | What was submitted; the only source of organizations                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| [`archives`](/capture-ledger/databases/archives/)                                                         | The ledger — captures that produced an archive                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `archive_pages`                                                                                           | One row per line of an archive's page list (`pages/pages.jsonl`), read once for the crawl's replay bundle                                                                                                                                                                                                                                                                                                                                                                         |
-| `archive_screenshots`                                                                                     | Where an archive's stage screenshots (WARC resource records inside the BrowserHive WACZ) are: one row per stage, holding the place inside the WACZ, the reason BrowserHive left the picture out, or the reason the place could not be found. Written when the WACZ is inspected; the picture itself is not copied (`041`)                                                                                                                                                         |
-| [`fga_outbox`](/capture-ledger/databases/fga-outbox/)                                                     | Tuples waiting to reach OpenFGA                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `crawls`                                                                                                  | One row per crawl — its policy, state and stop reason, who started it ([below](#the-who-started-it-columns-of-crawls)), its replay bundle and signature ([below](#the-replay-bundle-columns-of-crawls)), its eligibility for exemptions from robots.txt (`exemption_eligibility`; [`robots_exemptions`](/capture-ledger/databases/robots-exemptions/#the-columns-on-the-crawl-side)), and what its failure sentence is made of ([below](#the-failure-sentence-columns-of-crawls)) |
-| `crawl_pages`                                                                                             | One row per URL a crawl touched (pending ones too); also the dedup index, the capture log's counts (`log_counts`), the number of the exemption row that exempted it from robots.txt (`robots_exemption_id`), and the line of robots.txt that disallowed it (`robots_line`; `055`)                                                                                                                                                                                                 |
-| `crawl_decisions`                                                                                         | What a crawl's rules decided, per depth, rule and host name                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| [`crawl_robots`](/capture-ledger/databases/crawl-robots/)                                                 | What reading robots.txt got, per level and host (`055`), with `crawl_robots_lines`: the lines that disallowed a page, with their text and group                                                                                                                                                                                                                                                                                                                                   |
-| [`crawl_schedules`](/capture-ledger/databases/crawl-schedules/)                                           | Scheduled crawls — the clock's table; a run is a `crawls` row                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| [`crawl_requests`](/capture-ledger/databases/crawl-requests/)                                             | Keys of requests that start a crawl (`Idempotency-Key`); the first answer per organization and key                                                                                                                                                                                                                                                                                                                                                                                |
-| [`crawl_levels`](/capture-ledger/databases/crawl-levels/)                                                 | The levels of a crawl; the Windmill job id as the level key, for resending and for telling a second level report                                                                                                                                                                                                                                                                                                                                                                  |
-| [`crawl_links`](/capture-ledger/databases/crawl-links/)                                                   | Every link found on a captured page, one row each, with what became of it (entered the next level, cut by the page or depth limit, dropped by a rule)                                                                                                                                                                                                                                                                                                                             |
-| [`robots_exemptions`](/capture-ledger/databases/robots-exemptions/)                                       | Exemptions from robots.txt, registered per host and path pattern by someone authzdesk lets edit the organization's exemptions, with a reason, an expiry and the User-Agent to announce (`046`). A crawl looks up the rows in effect each time it starts a level (`047`)                                                                                                                                                                                                           |
-| `capture_scripts`                                                                                         | The capture scripts a crawl can name                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| [`hidden_script_sources`](/capture-ledger/databases/hidden-script-sources/)                               | The JavaScript placed in the page for capture scripts whose code was kept out of the archive (`052`)                                                                                                                                                                                                                                                                                                                                                                              |
-| [`hidden_script_disclosures`](/capture-ledger/databases/hidden-script-sources/#the-record-of-disclosures) | The record of handing over that JavaScript and its random value: who did it, when, and which one (`053`)                                                                                                                                                                                                                                                                                                                                                                          |
-| `host_types`                                                                                              | The receptacle (`__bh`) types, shown to capture script readers                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `derivations`                                                                                             | The derived layer — what Claude made (the fixer's proposals, the summaries of changes since last time), kept apart from the evidence with its model, prompt version and cost. An organization's monthly cap is counted from it                                                                                                                                                                                                                                                    |
-| `page_changes`                                                                                            | Changes since last time: one page's diff, only what two WACZ files can rebuild (summaries are in `derivations`)                                                                                                                                                                                                                                                                                                                                                                   |
-| `crawl_changes`                                                                                           | Changes since last time: the state of each scheduled run (comparing, unchanged, diffed, summarized, waiting for the budget, failed), made and moved by the worker                                                                                                                                                                                                                                                                                                                 |
-| `kysely_migration` / `_lock`                                                                              | Kysely's own bookkeeping (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+#### Captures and archives
+
+From the record of what was submitted, to the record of the WACZ that came out and the tuples waiting to reach OpenFGA.
+
+<figure data-db-figure="captures"></figure>
+
+<p class="sr-only">Figure: rows of archive_pages and archive_screenshots hang from one archives row by foreign key. archives points at crawls by crawl_id, and joins capture_submissions by the value of task_id. fga_outbox points at archives by a value inside payload.</p>
+
+| Table                                                                   | Role                                                                                                                                                |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`capture_submissions`](/capture-ledger/databases/capture-submissions/) | What was submitted; the only source of organizations. A crawl's pages are submitted too, so the figures count it in the [Crawling](#crawling) group |
+| [`archives`](/capture-ledger/databases/archives/)                       | The ledger — captures that produced an archive                                                                                                      |
+| [`archive_pages`](#archive_pages)                                       | A copy of the page list inside the WACZ                                                                                                             |
+| [`archive_screenshots`](#archive_screenshots)                           | Where the stage screenshots are inside the WACZ                                                                                                     |
+| [`fga_outbox`](/capture-ledger/databases/fga-outbox/)                   | Tuples waiting to reach OpenFGA                                                                                                                     |
+
+#### Crawling
+
+One `crawls` row is one crawl. Its levels, pages, links and what its rules decided hang from it.
+
+<figure data-db-figure="crawls"></figure>
+
+<p class="sr-only">Figure: rows of crawl_levels, crawl_pages, crawl_links, crawl_decisions and crawl_requests hang from one crawls row by foreign key. crawls points at crawl_schedules by schedule_id. crawl_links points at crawl_pages by from_page. crawl_pages joins capture_submissions by the value of task_id.</p>
+
+| Table                                                                   | Role                                                                                                                                                  |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`crawls`](#crawls)                                                     | One row per crawl — its policy, state and stop reason, and who started it                                                                             |
+| [`crawl_schedules`](/capture-ledger/databases/crawl-schedules/)         | Scheduled crawls — the clock's table; a run is a `crawls` row                                                                                         |
+| [`crawl_requests`](/capture-ledger/databases/crawl-requests/)           | Keys of requests that start a crawl (`Idempotency-Key`); the first answer per organization and key                                                    |
+| [`crawl_levels`](/capture-ledger/databases/crawl-levels/)               | The levels of a crawl; the Windmill job id as the level key, for resending and for telling a second level report                                      |
+| [`crawl_pages`](#crawl_pages)                                           | One row per URL a crawl touched (pending ones too)                                                                                                    |
+| [`crawl_links`](/capture-ledger/databases/crawl-links/)                 | Every link found on a captured page, one row each, with what became of it (entered the next level, cut by the page or depth limit, dropped by a rule) |
+| [`crawl_decisions`](#crawl_decisions)                                   | What a crawl's rules decided, per depth, rule and host name                                                                                           |
+| [`capture_submissions`](/capture-ledger/databases/capture-submissions/) | The record of the capture submitted for each page                                                                                                     |
+
+#### robots.txt
+
+What reading robots.txt got each time a level started, and the exemptions that allow a capture anyway.
+
+<figure data-db-figure="robots"></figure>
+
+<p class="sr-only">Figure: rows of crawl_robots hang from one crawls row, and rows of crawl_robots_lines from one of those. crawl_robots points at robots_txt_bodies by body_sha256. crawl_pages points at robots_exemptions by robots_exemption_id.</p>
+
+| Table                                                                                            | Role                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`crawl_robots`](/capture-ledger/databases/crawl-robots/)                                        | What reading robots.txt got, per level and host (`055`)                                                                                                                                                                                                                 |
+| [`crawl_robots_lines`](/capture-ledger/databases/crawl-robots/#the-lines-that-disallowed)        | The lines that disallowed a page, with their text and group (`055`)                                                                                                                                                                                                     |
+| [`robots_txt_bodies`](/capture-ledger/databases/crawl-robots/#the-body-of-robotstxt-as-captured) | The body of robots.txt as captured; the same body is one row (`056`)                                                                                                                                                                                                    |
+| [`robots_exemptions`](/capture-ledger/databases/robots-exemptions/)                              | Exemptions from robots.txt, registered per host and path pattern by someone authzdesk lets edit the organization's exemptions, with a reason, an expiry and the User-Agent to announce (`046`). A crawl looks up the rows in effect each time it starts a level (`047`) |
+
+#### Capture scripts
+
+The capture scripts a crawl can name, and what is kept about the ones whose code was hidden.
+
+<figure data-db-figure="scripts"></figure>
+
+<p class="sr-only">Figure: crawls points at versions of capture_scripts and at hidden_script_sources by values inside its capture_scripts column. hidden_script_disclosures hangs from crawls by the foreign key crawl_id. host_types is joined to no table.</p>
+
+| Table                                                                                                     | Role                                                                                                     |
+| --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [`capture_scripts`](#capture_scripts)                                                                     | The capture scripts a crawl can name                                                                     |
+| [`host_types`](#host_types)                                                                               | The receptacle (`__bh`) types, shown to capture script readers                                           |
+| [`hidden_script_sources`](/capture-ledger/databases/hidden-script-sources/)                               | The JavaScript placed in the page for capture scripts whose code was kept out of the archive (`052`)     |
+| [`hidden_script_disclosures`](/capture-ledger/databases/hidden-script-sources/#the-record-of-disclosures) | The record of handing over that JavaScript and its random value: who did it, when, and which one (`053`) |
+
+#### Changes since last time
+
+What came of comparing the runs of a schedule. A diff can be rebuilt from the WACZ files; a row of `derivations` is something Claude made. The two are kept in separate tables.
+
+<figure data-db-figure="changes"></figure>
+
+<p class="sr-only">Figure: crawl_changes points at crawls by crawl_id and at derivations by derivation_id. page_changes points at crawls by crawl_id and at archives by archive_id. derivations points at archives by archive_id.</p>
+
+| Table                             | Role                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`crawl_changes`](#crawl_changes) | The state of each scheduled run (comparing, unchanged, diffed, summarized, waiting for the budget, failed), made and moved by the worker             |
+| [`page_changes`](#page_changes)   | One page's diff, only what two WACZ files can rebuild                                                                                                |
+| [`derivations`](#derivations)     | The derived layer — what Claude made (the fixer's proposals, the summaries of changes since last time), kept with its model, prompt version and cost |
+
+Besides these there are Kysely's two bookkeeping tables, `kysely_migration` and `kysely_migration_lock` ([below](#the-tables-kysely-creates)).
 
 ### OpenFGA's database
 
-| Table                                       | Role                                               |
-| ------------------------------------------- | -------------------------------------------------- |
-| [`tuple`](/capture-ledger/databases/tuple/) | The relationships themselves                       |
-| `authorization_model`                       | The model — one row per version, immutable (below) |
-| `changelog`                                 | History of writes (below)                          |
-| `store`                                     | Namespaces; deletion is soft (below)               |
-| `assertion`                                 | Unused (below)                                     |
-| `goose_db_version`                          | OpenFGA's own schema migrations (below)            |
+The tables OpenFGA creates for itself. No foreign key joins them; the value of `store` partitions them all.
+
+<figure data-db-figure="openfga"></figure>
+
+<p class="sr-only">Figure: authorization_model, tuple, changelog and assertion join a store row by the value of their store column, with no foreign key. goose_db_version is joined to no table.</p>
+
+| Table                                         | Role                                       |
+| --------------------------------------------- | ------------------------------------------ |
+| [`tuple`](/capture-ledger/databases/tuple/)   | The relationships themselves               |
+| [`authorization_model`](#authorization_model) | The model — one row per version, immutable |
+| [`changelog`](#changelog)                     | History of writes                          |
+| [`store`](#store)                             | Namespaces; deletion is soft               |
+| [`assertion`](#assertion)                     | Unused                                     |
+| [`goose_db_version`](#goose_db_version)       | OpenFGA's own schema migrations            |
 
 ## The who-started-it columns of crawls
 
@@ -134,8 +211,106 @@ character; it did not rewrite `error`.
 
 ## Tables without a page of their own
 
-These are **created by tooling and used by tooling**; capture-ledger rarely has to think
-about them.
+These tables are explained only here. The ones of Kysely and OpenFGA, at the end, are
+**created by tooling and used by tooling**; capture-ledger rarely has to think about them.
+
+### archive_pages
+
+One line of an archive's page list (`pages/pages.jsonl` inside the WACZ) is one row. The primary key is
+`archive_id` and the order of the line (`ordinal`). The list is read once, for the crawl's replay bundle, and a
+version's `pages.json` is built from this table (`027`).
+
+`text_sha256` is the digest of the page's text and `text_chars` its length (`035`). When the digest is the same as last
+time, "unchanged" can be said without opening the WACZ. The text itself is not kept.
+
+### archive_screenshots
+
+Where an archive's stage screenshots (WARC resource records inside the BrowserHive WACZ) are. There is one row per
+stage (`stage`), in exactly one of these shapes (a CHECK in `041`).
+
+| Shape                            | Columns                                               | Meaning                                                      |
+| -------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
+| The place                        | `wacz_offset` / `wacz_length` / `bytes` / `record_id` | The position inside the WACZ; the picture is read from there |
+| The reason it was left out       | `skipped`                                             | Why BrowserHive kept no picture of that stage                |
+| The reason it could not be found | `problem`                                             | Why the place could not be found                             |
+
+Rows are written when the WACZ is inspected, and the picture itself is not copied. `archives.screenshots_recorded_at`
+tells an archive not inspected yet from one with no pictures.
+
+### crawls
+
+One row per crawl. It has many columns, so here are the main ones, by what they are for.
+
+| For                        | Main columns                                        | What they say                                                                                                                                   |
+| -------------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who started it             | `requested_by` and three more                       | [Section below](#the-who-started-it-columns-of-crawls)                                                                                          |
+| What to capture, and how   | `seeds` / `rules` / `capture_scripts` / `variables` | Decided when the crawl starts and never changed. Rules are read from the top, and the first one that matches decides                            |
+| Where it stands            | `state` / `stop_reason`                             | `state` is running, succeeded or failed. `stop_reason` says why it stopped: no more links to follow, the depth or page limit reached, and so on |
+| Which run of a schedule    | `schedule_id` / `scheduled_for`                     | Both NULL for a crawl started by hand; only `scheduled_for` is NULL when a schedule is run "now"                                                |
+| What it is compared by     | `recipe_sha256`                                     | The digest of how it captures. Only runs of the same schedule with the same value are compared                                                  |
+| Exemptions from robots.txt | `exemption_eligibility`                             | Whether it may use exemptions ([`robots_exemptions`](/capture-ledger/databases/robots-exemptions/#the-columns-on-the-crawl-side))               |
+| The replay bundle          | `replay_bundle_rev` and more                        | [Section below](#the-replay-bundle-columns-of-crawls)                                                                                           |
+| The failure sentence       | `error` / `error_key` / `error_params`              | [Section below](#the-failure-sentence-columns-of-crawls)                                                                                        |
+
+For a secret, the row keeps only the path that was used and when it was last edited, never the value.
+
+### crawl_pages
+
+One row per URL a crawl touched (`008`). URLs not captured yet are here too, as `pending`.
+
+- **It is also the dedup index.** The unique key on `crawl_id` and `url_hash` is the only thing that keeps one URL from being captured twice.
+- **`discovered_from`** points at the row of the page the URL was found on: a branch of the crawl's tree.
+- **`submitted_at` / `finished_at`** are the evidence that the crawl did not press the site too hard.
+- **`log_counts`** holds the capture log's counts (`025`).
+- **`robots_exemption_id`** is the exemption that exempted the page from robots.txt (`047`), and **`robots_line`** the number of the robots.txt line that disallowed it (`055`).
+
+### crawl_decisions
+
+What the crawl's rules decided about links, counted in one row per depth, rule and host name (`023`). `rule` 0 is a link no
+rule matched. `links` counts distinct URLs, and `samples` keeps a few of them. When a level is reported again, its rows
+are replaced.
+
+### capture_scripts
+
+The capture scripts a crawl can name (`017`). The primary key is `id` and `version`: every edit adds a version, and the
+earlier ones are never overwritten. A crawl's row keeps a copy of the versions it started with in
+`crawls.capture_scripts`, so a version added later changes nothing about a crawl that already ran. The database computes
+`sha256` itself.
+
+### host_types
+
+A copy of the receptacle (`__bh`) types (`020`), there so that a reader of a capture script's source can see what
+`globalThis.__bh` is in the same place. A version is added only when the content changes, and the newest one is shown.
+
+### crawl_changes
+
+The state of each scheduled run's comparison with last time (`036`). One row per run, made and moved by the worker.
+
+| `state`       | Meaning                                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| `comparing`   | Being compared                                                                  |
+| `no_previous` | No earlier run of the same schedule with the same way of capturing              |
+| `unchanged`   | No page differs. Claude is not called                                           |
+| `diffed`      | The diffs are in `page_changes`. It ends here when summaries are not configured |
+| `summarizing` | Waiting for Claude's answer                                                     |
+| `summarized`  | The summary is in `derivations`                                                 |
+| `budget_wait` | Waiting, because the organization's monthly cap was reached                     |
+| `failed`      | Claude gave no answer three times in a row, or refused                          |
+
+`significance` and `headline` are copies of the summary, for lists. The `derivations` row is the authoritative one.
+
+### page_changes
+
+Changes since last time: one page's diff (`035`). The primary key is `crawl_id` and `url`. It holds only what two WACZ
+files can rebuild; Claude's summaries are not in it.
+
+### derivations
+
+The derived layer (`026`). What Claude made (the fixer's proposals and the summaries of changes since last time) is kept
+apart from the evidence, with its model, prompt version and cost (`usd`). Attempts that did not pass are kept too, because
+a call to Claude costs money whatever the answer. An organization's monthly cap is counted by adding up `usd` here.
+
+`crawl_id` is deliberately not a foreign key, so that a row still reads as a record of cost when the crawl is gone.
 
 ### The tables Kysely creates
 
