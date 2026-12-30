@@ -147,7 +147,7 @@
     "site:dev": "pnpm --filter capture-ledger-docs-site run dev",
     "site:build": "pnpm --filter capture-ledger-docs-site run build",
     "site:preview": "pnpm --filter capture-ledger-docs-site run preview",
-    "site:check": "bash scripts/docs-redoc.sh --check && node scripts/docs-figures.mjs --check && pnpm run site:build && pnpm run build:tools && node dist/tools/check-doc-refs.js && node scripts/check-api-docs.mjs",
+    "site:check": "bash scripts/docs-redoc.sh --check && node scripts/docs-figures.mjs --check && pnpm run site:build && node scripts/docs-figures.mjs --built && pnpm run build:tools && node dist/tools/check-doc-refs.js && node scripts/check-api-docs.mjs",
     "site:api": "node scripts/check-api-docs.mjs --browser",
     "docs:figures": "node scripts/docs-figures.mjs",
     "docs:shots": "pnpm run build:tools && node dist/tools/docs-shots/docs-shots.js",

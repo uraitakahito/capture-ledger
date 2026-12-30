@@ -9,6 +9,7 @@
 //
 //   ARCHIFY=<Archify の bin/archify.mjs の path> node scripts/docs-figures.mjs   描き直す
 //   node scripts/docs-figures.mjs --check   描いた物が元と合うか・図の link の先の見出しが在るかを見る (site:check が走らせる。Archify は要らない)
+//   node scripts/docs-figures.mjs --built   ビルドしたサイトのページに図が入り、図の link の先が在るかを見る (site:check がビルドの後に走らせる)
 //
 // 描いた物は repo に入れ、手で直さない。元と、この script (ARCHIFY_VERSION も中に在る) の sha256 を描いた物に書き、
 // --check は、その sha256 と今の物を比べる。元の表と列が本物の DB と合うかは src/tools/db-figures-smoke.ts が CI で見る。
@@ -492,6 +493,46 @@ const check = () => {
   console.log(`データベースの図は元と合う (${expected.size} 個の file)`);
 };
 
+/**
+ * ビルドしたサイト (docs-site/dist) を見る。図の印が差し替わらなくてもビルドは通り、空の <figure> が出るだけなので、
+ * 出来たページで数える。link の先の id も、Starlight が本当に付けた物と照らす。
+ */
+const checkBuilt = () => {
+  const dist = join(root, "docs-site/dist");
+  const count = 1 + source.figures.length;
+  const problems = [];
+  let links = 0;
+  for (const lang of LANGS) {
+    const at = lang === "en" ? "" : `${lang}/`;
+    const html = readFileSync(join(dist, at, "databases/index.html"), "utf8");
+    const figures = [
+      ...html.matchAll(/<figure class="db-figure not-content"><svg[\s\S]*?<\/figure>/g),
+    ].map((m) => m[0]);
+    if (figures.length !== count || html.includes("data-db-figure")) {
+      problems.push(`${at}databases/ の図が ${count} 枚でない (${figures.length} 枚)`);
+    }
+    const hrefs = figures.flatMap((svg) => [...svg.matchAll(/ href="([^"]+)"/g)].map((m) => m[1]));
+    for (const href of new Set(hrefs)) {
+      links += 1;
+      const [path, anchor] = href.slice(BASE.length).split("#");
+      const file = join(dist, path, "index.html");
+      if (!href.startsWith(BASE) || !existsSync(file))
+        problems.push(`図の link の先が無い: ${href}`);
+      else if (anchor && !readFileSync(file, "utf8").includes(`id="${anchor}"`)) {
+        problems.push(`図の link の先の見出しが無い: ${href}`);
+      }
+    }
+    if (!existsSync(join(dist, at, "figures/databases/index.html"))) {
+      problems.push(`${at}figures/databases/ (全部の表と列の図) が無い`);
+    }
+  }
+  if (problems.length > 0) fail(problems.join("\nNG: "));
+  console.log(
+    `ビルドしたサイトに図が入っている (${count} 枚 × ${LANGS.length} 言語・link ${links} 本)`,
+  );
+};
+
 if (process.argv[2] === "--check") check();
+else if (process.argv[2] === "--built") checkBuilt();
 else if (process.argv[2] === undefined) draw();
-else fail("使い方: node scripts/docs-figures.mjs [--check]");
+else fail("使い方: node scripts/docs-figures.mjs [--check | --built]");

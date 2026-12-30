@@ -1,4 +1,4 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:ecf69658e44bbfdf48053bc0da61b179301c3606c4d813a40632546091c16907 -->
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:0419ec6c1664e0ee4cf6d109ba153fea43cdc94a37e2e9ded2861bb75267a158 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="26 34 832 364" width="832" height="364" style="min-width:714px" class="db-scripts" role="group" aria-label="The tables of capture scripts">
 <defs>
 <marker id="db-scripts-en-er-one-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">
