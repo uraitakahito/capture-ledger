@@ -43,7 +43,7 @@ flowchart LR
 ## capture-ledger とは
 
 capture-ledger が答えるのは **「どの URL を撮るか」** の一点だけです。
-クロールは頼みの中の起点の URL から始まります。頼むのは呼び出し元か、頼みを持っている予定（`crawl_schedules`）です。
+クロールの起点の URL は、呼び出し元がリクエストで渡すか、定期実行の予定（`crawl_schedules`）に保存されています。
 capture-ledger は辿る範囲を判断し、1 段ずつ Windmill の flow に渡します。
 実際に投げるのはその flow です。
 

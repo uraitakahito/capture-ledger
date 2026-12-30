@@ -480,8 +480,8 @@ capture-workbench のタブ「変化」の「URL の履歴」が読みます。�
 
 ## クロールを始める
 
-クロールの起点は頼みと一緒に来るので、何を撮るかは頼む側が決める。頼むのは [capture-workbench](https://github.com/uraitakahito/capture-workbench) の画面の人か、
-頼みを持っている予定（`crawl_schedules`）で、予定の期限は capture-ledger の時計が見る（[定期実行](/capture-ledger/ja/schedules/)）。
+クロールの起点の URL は、[capture-workbench](https://github.com/uraitakahito/capture-workbench) の画面の人がリクエストで渡すか、定期実行の予定（`crawl_schedules`）に保存されている。
+なので、何を撮るかは頼む側が決める。予定の期限は capture-ledger の時計が見る（[定期実行](/capture-ledger/ja/schedules/)）。
 境界は、クロールを始めるエンドポイント（HTTP の method と path の組）と、その様子を返すエンドポイントの 2 つ。
 
 ```sh
