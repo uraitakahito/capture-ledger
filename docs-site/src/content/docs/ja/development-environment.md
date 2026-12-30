@@ -675,7 +675,7 @@ BrowserHive は `no signing service is configured on this server` と言いま�
 署名は fail-closed です —— 署名を求めて得られなかった取り込みは、署名なしのアーカイブを
 出すのではなく失敗します。
 
-**同じ行は、capture-ledger に合本の署名も求めます**（[合本の署名](/capture-ledger/ja/archive-ledger/#合本の署名)）。
+**同じ行は、capture-ledger にリプレイバンドルの署名も求めます**（[リプレイバンドルの署名](/capture-ledger/ja/archive-ledger/#リプレイバンドルの署名)）。
 `CAPTURE_LEDGER_CAPTURE_SIGNING=1` のとき、API と `pnpm run replay-bundle:rebuild` は、署名の 4 つ組
 （`CAPTURE_LEDGER_SIGNER_URL`・`CAPTURE_LEDGER_SIGNER_TOKEN`・`CAPTURE_LEDGER_SIGNER_TRUST_ANCHOR`・
 `CAPTURE_LEDGER_SIGNER_TIMESTAMP_ANCHOR`）が無ければ起動しません。dev の値は `.env.example` にあります（`.env` に
@@ -700,8 +700,8 @@ CAPTURE_LEDGER_SIGNER_TIMESTAMP_ANCHOR=.upstream/browserhive/dev-stack/signing-c
 pnpm run api
 ```
 
-起動のログに `Replay bundles of finished crawls are signed` が出れば、終わったクロールの合本に署名します。
-クロールが終われば、`GET /api/crawls/:id` の `replayBundle.signedRev` が `rev` と同じになり、合本の置き場に
+起動のログに `Replay bundles of finished crawls are signed` が出れば、終わったクロールのリプレイバンドルに署名します。
+クロールが終われば、`GET /api/crawls/:id` の `replayBundle.signedRev` が `rev` と同じになり、リプレイバンドルの置き場に
 `replay-digest.json` が在ります。`pnpm run replay-bundle:verify --crawl <id>` が 0 で終われば、署名と中身が
 合っています。起動では openssl が `ts -attime` を持つかを確かめるので、PATH の先頭が macOS の
 `/usr/bin/openssl`（LibreSSL）なら、`CAPTURE_LEDGER_OPENSSL_BIN` に homebrew の openssl を書きます。
