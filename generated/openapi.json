@@ -4064,7 +4064,7 @@
       "GetReplayBundleWaczOutputPayload": {
         "contentEncoding": "byte",
         "contentMediaType": "application/wacz+zip",
-        "description": "合本を包んだ 1 つの WACZ。",
+        "description": "リプレイバンドルを包んだ 1 つの WACZ。",
         "type": "string"
       },
       "GetRobotsTxtOutputPayload": {
@@ -10188,7 +10188,7 @@
     },
     "/api/crawls/{id}/replay-bundle": {
       "post": {
-        "description": "クロールしたページをまとめて再生するための合本を作ります。",
+        "description": "クロールしたページをまとめて再生するためのリプレイバンドルを作ります。",
         "operationId": "CreateReplayBundle",
         "parameters": [
           {
@@ -10270,7 +10270,7 @@
     },
     "/api/crawls/{id}/replay-bundle/wacz": {
       "get": {
-        "description": "クロールの合本の 1 版を、1 つの WACZ（元の WACZ をバイトのまま包んだ無圧縮の zip。datapackage の profile は multi-wacz-package）にして流します。外は署名しません。中の WACZ の署名はバイトのまま効き、合本の replay.json・pages.json・replay-digest.json も中に入ります。入る WACZ の全部に閲覧権限のある人だけが使えます（1 本でも閲覧権限がなければ 404）。",
+        "description": "クロールのリプレイバンドルの 1 版を、1 つの WACZ（元の WACZ をバイトのまま包んだ無圧縮の zip。datapackage の profile は multi-wacz-package）にして流します。外は署名しません。中の WACZ の署名はバイトのまま効き、リプレイバンドルの replay.json・pages.json・replay-digest.json も中に入ります。入る WACZ の全部に閲覧権限のある人だけが使えます（1 本でも閲覧権限がなければ 404）。",
         "operationId": "GetReplayBundleWacz",
         "parameters": [
           {
@@ -10283,11 +10283,11 @@
             }
           },
           {
-            "description": "合本の版。省けば capture-ledger が今指す版。",
+            "description": "リプレイバンドルの版。省けば capture-ledger が今指す版。",
             "in": "query",
             "name": "rev",
             "schema": {
-              "description": "合本の版。省けば capture-ledger が今指す版。",
+              "description": "リプレイバンドルの版。省けば capture-ledger が今指す版。",
               "minimum": 1,
               "type": "number"
             }

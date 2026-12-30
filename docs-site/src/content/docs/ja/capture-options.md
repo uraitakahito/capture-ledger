@@ -366,8 +366,8 @@ capture-ledger は原本と乱数を期限なしで持ち、消しません。
 #### 中身の入ったアーカイブができてしまったら
 
 隠すのを頼み忘れたクロールのアーカイブから、後で中身だけを消すことはできません（署名と digest が合わなくなります）。
-渡す前なら、`--archive digest` で登録し直して撮り直し、前のクロールの WACZ と合本を保管庫から消します。WACZ の鍵は
-`archives.object_key`、合本の鍵は `crawls.replay_bundle_key` に在ります。
+渡す前なら、`--archive digest` で登録し直して撮り直し、前のクロールの WACZ とリプレイバンドルを保管庫から消します。WACZ の鍵は
+`archives.object_key`、リプレイバンドルの鍵は `crawls.replay_bundle_key` に在ります。
 
 ### クロールごとの値
 
