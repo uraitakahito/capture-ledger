@@ -98,7 +98,7 @@
     "container を使う。"
   ],
   "name": "capture-ledger",
-  "version": "0.145.3",
+  "version": "0.146.0",
   "description": "Capture orchestrator for BrowserHive (https://github.com/uraitakahito/browserhive): decides which URLs get captured and keeps the ledger of what came back.",
   "license": "Unlicense",
   "type": "module",
