@@ -513,6 +513,15 @@ const check = () => {
     if (!(name in source.whole.at)) problems.push(`${name} が、全部の表の図 (whole.at) に無い`);
     if (!groups.has(table.group)) problems.push(`${name} の group ${table.group} が無い`);
   }
+  // 全体像の箱の「N 表」は元に手で書くので、まとまりの表の数と照らす。箱 openfga は OpenFGA その物で、その DB の表の箱は relations
+  for (const group of groups.keys()) {
+    const count = [...tables.values()].filter((table) => table.group === group).length;
+    const id = group === "openfga" ? "relations" : group;
+    const box = source.overview.spec.components.find((component) => component.id === id);
+    if (box?.sublabel.ja !== `${count} 表` || box.sublabel.en !== `${count} tables`) {
+      problems.push(`全体像の箱 ${id} の数が、まとまりの表の数 (${count}) と違う`);
+    }
+  }
   for (const figure of source.figures) {
     for (const [name, { columns }] of Object.entries(figure.tables)) {
       const known = tables.get(name)?.columns.map((column) => column.name) ?? [];
