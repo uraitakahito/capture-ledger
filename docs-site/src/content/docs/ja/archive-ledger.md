@@ -1088,7 +1088,8 @@ curl http://localhost:7070/api/crawls/9072b625-…/pages/1234/trace
 絵を撮るのは、BrowserHive の配備がそう設定したときだけです（`BROWSERHIVE_STAGE_SCREENSHOTS`。既定は切）。切の配備では、
 `screenshots` のどの項目も `skipped: "disabled"` で、失敗の時点の絵はありません。この repo の開発スタックは入にしています
 （`docker-compose.yml` の BrowserHive の環境変数）。入でも、シークレットを渡した取り込みと、方針（`no-archive`・`no-body`・
-content-type の方針）が文書や画像やメディアに当たった取り込みは、絵を残しません。
+content-type の方針）が文書や画像やメディアに当たった取り込みは、絵を残しません。BrowserHive の既定の方針（広告・計測の
+宛先 10 本）にもこれが当たるので、開発スタックは方針を空にしています（`BROWSERHIVE_URL_POLICIES`）。
 
 読めないときも 200 で、`capture`・`log`・`trace` が `null` になり、理由（`reason`）が入ります。理由はログのエンドポイントの
 上の 4 つ（`not-captured`・`no-manifest`・`manifest-missing`・`manifest-invalid`）で、`no-log` はありません。保管庫に届かなければ 502 です。
