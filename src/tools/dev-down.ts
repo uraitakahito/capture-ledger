@@ -22,10 +22,11 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 
 import { ROOT } from "./root.js";
 import { HOST_PROCESSES, inspect, stop } from "./daemons.js";
+import { FIDELITY_ROOT } from "./fidelity-stack.js";
 
 /** 隣の repo。**書き込みはしない** —— 向こうの停止は向こうのコマンドに任せる。 */
 const SCHEDULER = resolve(ROOT, "../capture-scheduler");
@@ -66,6 +67,8 @@ interface Stack {
   label: string;
   cwd: string;
   show: string;
+  // 在るかを見る file。無ければ飛ばす (初期化していない submodule は、空の folder だけが在る)。既定は cwd
+  needs?: string;
   // 先頭を打つコマンドとして取り出すので、空にできない形にしておく。
   cmd: [string, ...string[]];
 }
@@ -75,6 +78,13 @@ interface Stack {
 // (署名を有効にしていると、profile 抜きの down は wacz-signer を残す)。
 // `--profile search` は dev:up の段 search が起こした OpenSearch のため —— 渡さないと止め残る。
 const stacks: Stack[] = [
+  {
+    label: "capture-fidelity",
+    cwd: FIDELITY_ROOT,
+    needs: resolve(FIDELITY_ROOT, "scripts/stack.sh"),
+    show: "scripts/stack.sh down",
+    cmd: ["scripts/stack.sh", "down"],
+  },
   {
     label: "capture-ledger",
     cwd: ROOT,
@@ -90,13 +100,16 @@ const stacks: Stack[] = [
 ];
 
 for (const stack of stacks) {
-  if (!existsSync(stack.cwd)) {
-    console.log(`・ ${stack.label} は ${stack.cwd} に無い (飛ばす)`);
+  const needs = stack.needs ?? stack.cwd;
+  if (!existsSync(needs)) {
+    console.log(`・ ${stack.label} は ${needs} に無い (飛ばす)`);
     continue;
   }
   // 出力を上から読めば手順書になるよう、**打つときと同じ形** で出す
   // (この repo なら cd は要らない)。
-  console.log(`\n$ ${stack.cwd === ROOT ? "" : `cd ../capture-scheduler && `}${stack.show}`);
+  console.log(
+    `\n$ ${stack.cwd === ROOT ? "" : `cd ${relative(ROOT, stack.cwd)} && `}${stack.show}`,
+  );
   const [cmd, ...args] = stack.cmd;
   const result = spawnSync(cmd, args, { cwd: stack.cwd, stdio: "inherit" });
   if (result.status !== 0) {

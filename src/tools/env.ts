@@ -70,7 +70,7 @@ export const ENV_LOCAL = ".env.local";
 const ENV_LOCAL_HEADER = `# capture-ledger の道具が書くファイル。**手で書かない**（手で書くのは .env）。
 #
 # node は --env-file-if-exists=.env の後にこれを読むので、名前が重なればこちらが勝つ。
-# 書くのは pnpm run fga:deploy・connect・search:connect・idp:bootstrap。消してよい —— どれも作り直せる。
+# 書くのは pnpm run fga:deploy・connect・search:connect・idp:bootstrap・fidelity:up。消してよい —— どれも作り直せる。
 `;
 
 /**

@@ -119,7 +119,7 @@ export const fidelityReadsOf = (
       )
       .orderBy("c.archiveId")
       .orderBy(isCurrent, "desc")
-      .orderBy("c.checkedAt", sql`desc nulls last`);
+      .orderBy("c.checkedAt", (order) => order.desc().nullsLast());
   };
 
   return {

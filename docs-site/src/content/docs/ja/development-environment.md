@@ -80,7 +80,8 @@ OpenFGA の 2 つの ID は、走らせてみないと決まらないので雛�
 `.env.local` に書く道具は、`pnpm run fga:deploy`（OpenFGA の store id と model id）、
 `pnpm run connect`（capture-scheduler が渡す行 —— クイックスタート §7）、
 `pnpm run idp:bootstrap`（手元の IdP —— Identity Provider、身元を証明するサービス —— の issuer と client の ID。クイックスタート §7）、
-`pnpm run search:connect`（OpenSearch が答えた後の宛先 —— クイックスタート §3）です。
+`pnpm run search:connect`（OpenSearch が答えた後の宛先 —— クイックスタート §3）、
+`pnpm run fidelity:up`（再生の確かめの設定 4 つ —— 下の段 `fidelity`）です。
 分けてあるのは持ち主が違うからで、道具が人の書いた行を並べ替えたり消したりすると、
 次に何が起きたのか追えなくなります。
 
@@ -130,7 +131,7 @@ NAME=value     # 値を渡す
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm run dev:up`                         | 立ち上げの段を順に。`--dry-run` で一覧、`--from <段>` で途中から。                                                                                                          |
 | `pnpm run dev:status`                     | いま何が立っているか。**何も変えない。**                                                                                                                                    |
-| `pnpm run dev:down`                       | ホストで動かしたもの → 両 repo のコンテナ（OpenSearch も）。共有 store は落とさない。                                                                                       |
+| `pnpm run dev:down`                       | ホストで動かしたもの → 両 repo のコンテナ（OpenSearch も）と capture-fidelity のコンテナ。共有 store は落とさない。                                                         |
 | `pnpm run api`                            | ビルドしてから API を実行 (`tsc` → `node dist/api/server.js`)。                                                                                                             |
 | `pnpm run build`                          | `tsconfig.build.json` で `dist/` に JS/d.ts を出力。前の出力は先に消す（`dist/tools/` は残す）。                                                                            |
 | `pnpm run typecheck`                      | `tsc --noEmit`。テストと `*.config.ts` も含む。                                                                                                                             |
@@ -180,7 +181,7 @@ workbench が 7000 ではなく **7080** なのは、macOS の ControlCenter (Ai
 
 ```sh
 pnpm run dev:status   # pid・起動時刻・port。validator は動いている build も。何も変えない
-pnpm run dev:down     # ホストで動かしたもの → 両 repo のコンテナ
+pnpm run dev:down     # ホストで動かしたもの → コンテナ（両 repo と capture-fidelity）
 ```
 
 `dev:down` は **port を持っている相手が自分のものか** を先に確かめます —— コマンド行が
@@ -192,6 +193,20 @@ pnpm run dev:down     # ホストで動かしたもの → 両 repo のコンテ
 渡します。workbench はセッションをそこに書いて起動の時に読み戻すので、**7080 を起こし直してもサインインが切れません**
 （CAPTURE-604。issuer が loopback の時だけ。プールが作り直されていれば、読まずにサインインへ回ります）。
 file には cookie の値と token が載ります。**開かないでください**（`.dev/idp.env` と同じ扱い）。`dev:down` は消しません。
+
+段 `fidelity` は、[再生の確かめ](/capture-ledger/ja/archive-ledger/#再生の確かめ)の一式（サービスと、再生に使う専用の
+Chromium）を、submodule `.upstream/capture-fidelity` から起こします。image は版ごとに 1 度だけ建て、設定
+`CAPTURE_LEDGER_FIDELITY_*` の 4 つを `.env.local` に書きます（API が起動の時に読むので、段 `api` より前です）。token は初めの
+1 度だけ作り、値は印字しません。確かめるのは、初めに起こした時より後に撮った物だけです。その時刻が
+`CAPTURE_LEDGER_FIDELITY_SINCE` で、2 度目からは変えません（`.env.local` を消すと、その時からになります）。
+submodule の版で、撮る側と同じ版の Chromium で動いていれば、この段は起こし直さないので、確かめの途中の 1 件を切りません
+（Chromium の版が違うと判じられないので、BrowserHive の Chromium を上げた後は起こし直します）。一式は機械に 1 組で、token は checkout ごとの `.env.local` に在ります。
+別の worktree で `dev:up` を打つと、その worktree の token で起こし直すので、前の worktree の API は、そちらで `dev:up` を打ち直すまで
+断られます（`dev:status` がそう言います）。単独で打つなら
+`pnpm run fidelity:up`。`dev:down` は 2 つの container も落とし、`dev:status` は動いている版を言います。確かめをしばらく止めるなら、
+submodule で `scripts/stack.sh down` を打ち、`.env.local` の 4 行を消し、API を起こし直します。取り込みは、無くても今までどおり
+動きます。止まるのは、次にこの段を通る `dev:up` までです。その時に 2 つがまた起き、token も `CAPTURE_LEDGER_FIDELITY_SINCE` も新しくなるので、
+止めていた間に撮った物は確かめません。
 
 capture-deck（もう 1 つの画面。Rust の server）は、**建てた binary が在る時だけ** `dev:up` が起こします。
 `dev:up` は Rust の build を流しません（release の build は CPU を長く使うためです）。

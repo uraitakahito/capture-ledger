@@ -26,12 +26,12 @@ without starting anything. **It prints each command before running it**, so read
 top to bottom gives you the steps §3–§7 spell out. When capture-scheduler's `doctor` is all ✓,
 you can capture.
 
-| Command                      | What it does                                                                |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| `pnpm run dev:up --dry-run`  | print the list of steps. **Nothing is started**                             |
-| `pnpm run dev:up --from api` | resume partway, after fixing whatever step it named when it failed          |
-| `pnpm run dev:status`        | what is up right now. Changes nothing                                       |
-| `pnpm run dev:down`          | what runs on the host, then both repos' containers (never the shared store) |
+| Command                      | What it does                                                        |
+| ---------------------------- | ------------------------------------------------------------------- |
+| `pnpm run dev:up --dry-run`  | print the list of steps. **Nothing is started**                     |
+| `pnpm run dev:up --from api` | resume partway, after fixing whatever step it named when it failed  |
+| `pnpm run dev:status`        | what is up right now. Changes nothing                               |
+| `pnpm run dev:down`          | what runs on the host, then the containers (never the shared store) |
 
 :::note[Repos to clone next door]
 `dev:up` also runs commands in neighbouring repos (**it never writes files there**):
@@ -45,8 +45,8 @@ see [capture-scheduler's quickstart](https://uraitakahito.github.io/capture-sche
 :::
 
 **§3 onwards is the same steps done one at a time.** `dev:up` calls the scripts from §3–§7 and
-has no implementation of its own. Only the validation daemon and the screen (§8) are started by
-`dev:up` alone.
+has no implementation of its own. Only the validation daemon, the screen (§8) and what
+[checks replays](/capture-ledger/development-environment/#what-runs-on-the-host-not-in-the-stack) are started by `dev:up` alone.
 
 ## 1. Register the DNS domain (once per machine)
 
