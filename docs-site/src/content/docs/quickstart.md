@@ -232,8 +232,8 @@ capture-scheduler: `pnpm run idp:bootstrap` (below) writes it.
 | `CAPTURE_LEDGER_API_HOST=127.0.0.1,<worker gateway>`                       | The flow reports each level back to the API, and the report comes **from a container**. A `127.0.0.1` bind never receives it, so the API also listens on the address the worker reaches this Mac at            |
 | `CAPTURE_LEDGER_OIDC_ISSUER`<br>`CAPTURE_LEDGER_OIDC_CLIENT_IDS`           | The flow identifies itself with a JWT. The API accepts **either** a JWT **or** the development headers, and these lines make it JWT — the picker then shows a token field in place of the two name fields (§8) |
 
-Only those two addresses are open, so other machines on the network cannot even connect (with capture-scheduler's
-CAPTURE-614 change; older handoffs write `0.0.0.0`, which opens the port to every interface). Other containers on this Mac
+Only those two addresses are open, so other machines on the network cannot even connect (from capture-scheduler
+v0.49.0; older handoffs write `0.0.0.0`, which opens the port to every interface). Other containers on this Mac
 can still reach the gateway, so `connect` also copies `CAPTURE_LEDGER_API_ALLOW_FROM=<worker network>` (for example
 `192.168.67.0/24`), and connections from outside that range are closed before any HTTP is read (loopback is always
 allowed). Crawls run without it, but the startup log warns. If the startup log shows that warning, capture-scheduler's
