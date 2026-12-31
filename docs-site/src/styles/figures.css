@@ -3,13 +3,14 @@
    結ぶので、図は明るい・暗いの切り替えに付いていく。 */
 
 /* 図は本文の欄に合わせて縮むが、字が読める幅までは縮めない（最小の幅は図ごとに SVG が持つ）。
-   欄より広い分は横に送る。 */
+   欄より広い分は横に送る。Starlight が絵に付ける max-width は not-content の中には付かないので、ここで付ける。 */
 .db-figure {
   margin-block: 1rem;
   overflow-x: auto;
 }
 .db-figure svg {
   display: block;
+  max-width: 100%;
   height: auto;
   margin-inline: auto;
   font-family: var(--sl-font-mono), var(--sl-font);

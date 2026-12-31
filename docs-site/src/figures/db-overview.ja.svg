@@ -1,5 +1,5 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:0419ec6c1664e0ee4cf6d109ba153fea43cdc94a37e2e9ded2861bb75267a158 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 34 826 278" width="826" height="278" style="min-width:708px" class="db-overview" role="group" aria-label="2 つの DB の全体像">
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:436f16c0d06227e2c202bedec99cc64b60b4ef593fe31c14d5103034f939b3a7 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 34 826 278" width="826" height="278" style="min-width:613px" class="db-overview" role="group" aria-label="2 つの DB の全体像">
 <defs>
 <marker id="db-overview-ja-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
 <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
@@ -19,8 +19,7 @@
 <path d="M 730 100 L 730 154" class="fig-halo" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
 <path d="M 730 100 L 730 154" class="a-default" stroke-width="1.5" marker-end="url(#db-overview-ja-arrowhead)"/>
 </g>
-<g id="node-ledger" data-node-id="ledger">
-<title>capture-ledger · API · Architecture component</title>
+<a href="/capture-ledger/ja/databases/#capture-ledger-の-db"><g class="fig-node"><title>capture-ledger の DB</title>
 <rect x="228" y="40" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="228" y="40" width="176" height="60" rx="8" class="c-backend" stroke-width="1.5"/>
 <g class="semantic-sigil s-backend" transform="translate(234 46) scale(0.6875)">
@@ -28,9 +27,8 @@
 </g>
 <text x="316" y="68" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">capture-ledger</text>
 <text x="316" y="84" class="t-muted" font-size="10.5" text-anchor="middle">API</text>
-</g>
-<g id="node-openfga" data-node-id="openfga">
-<title>OpenFGA · 認可 · Architecture component</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#なぜ分けたのか"><g class="fig-node"><title>なぜ分けたのか</title>
 <rect x="642" y="40" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="642" y="40" width="176" height="60" rx="8" class="c-security" stroke-width="1.5"/>
 <g class="semantic-sigil s-security" transform="translate(648 46) scale(0.6875)">
@@ -39,9 +37,8 @@
 </g>
 <text x="730" y="68" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OpenFGA</text>
 <text x="730" y="84" class="t-muted" font-size="10.5" text-anchor="middle">認可</text>
-</g>
-<g id="node-captures" data-node-id="captures">
-<title>取り込みとアーカイブ · 4 表 · postgres</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#取り込みとアーカイブ"><g class="fig-node"><title>取り込みとアーカイブ</title>
 <rect x="40" y="154" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="40" y="154" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
 <g class="semantic-sigil s-database" transform="translate(46 160) scale(0.6875)">
@@ -50,9 +47,8 @@
 </g>
 <text x="128" y="182" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">取り込みとアーカイブ</text>
 <text x="128" y="198" class="t-muted" font-size="10.5" text-anchor="middle">4 表</text>
-</g>
-<g id="node-crawls" data-node-id="crawls">
-<title>クロール · 8 表 · postgres</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#クロール"><g class="fig-node"><title>クロール</title>
 <rect x="228" y="154" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="228" y="154" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
 <g class="semantic-sigil s-database" transform="translate(234 160) scale(0.6875)">
@@ -61,9 +57,8 @@
 </g>
 <text x="316" y="182" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">クロール</text>
 <text x="316" y="198" class="t-muted" font-size="10.5" text-anchor="middle">8 表</text>
-</g>
-<g id="node-robots" data-node-id="robots">
-<title>robots.txt · 4 表 · postgres</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#robotstxt"><g class="fig-node"><title>robots.txt</title>
 <rect x="416" y="154" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="416" y="154" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
 <g class="semantic-sigil s-database" transform="translate(422 160) scale(0.6875)">
@@ -72,9 +67,8 @@
 </g>
 <text x="504" y="182" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">robots.txt</text>
 <text x="504" y="198" class="t-muted" font-size="10.5" text-anchor="middle">4 表</text>
-</g>
-<g id="node-scripts" data-node-id="scripts">
-<title>Capture scripts · 4 表 · postgres</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#capture-scripts"><g class="fig-node"><title>Capture scripts</title>
 <rect x="40" y="226" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="40" y="226" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
 <g class="semantic-sigil s-database" transform="translate(46 232) scale(0.6875)">
@@ -83,9 +77,8 @@
 </g>
 <text x="128" y="254" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Capture scripts</text>
 <text x="128" y="270" class="t-muted" font-size="10.5" text-anchor="middle">4 表</text>
-</g>
-<g id="node-changes" data-node-id="changes">
-<title>前回からの変化 · 3 表 · postgres</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#前回からの変化"><g class="fig-node"><title>前回からの変化</title>
 <rect x="228" y="226" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="228" y="226" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
 <g class="semantic-sigil s-database" transform="translate(234 232) scale(0.6875)">
@@ -94,9 +87,8 @@
 </g>
 <text x="316" y="254" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">前回からの変化</text>
 <text x="316" y="270" class="t-muted" font-size="10.5" text-anchor="middle">3 表</text>
-</g>
-<g id="node-kysely" data-node-id="kysely">
-<title>Kysely の帳簿 · 2 表 · postgres</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#kysely-が作る表"><g class="fig-node"><title>Kysely の帳簿</title>
 <rect x="416" y="226" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="416" y="226" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
 <g class="semantic-sigil s-database" transform="translate(422 232) scale(0.6875)">
@@ -105,9 +97,8 @@
 </g>
 <text x="504" y="254" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Kysely の帳簿</text>
 <text x="504" y="270" class="t-muted" font-size="10.5" text-anchor="middle">2 表</text>
-</g>
-<g id="node-relations" data-node-id="relations">
-<title>関係とモデル · 6 表 · openfga-db</title>
+</g></a>
+<a href="/capture-ledger/ja/databases/#openfga-の-db"><g class="fig-node"><title>OpenFGA の DB</title>
 <rect x="642" y="154" width="176" height="60" rx="8" class="c-mask"/>
 <rect x="642" y="154" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
 <g class="semantic-sigil s-database" transform="translate(648 160) scale(0.6875)">
@@ -116,7 +107,7 @@
 </g>
 <text x="730" y="182" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">関係とモデル</text>
 <text x="730" y="198" class="t-muted" font-size="10.5" text-anchor="middle">6 表</text>
-</g>
+</g></a>
 <g>
 <rect x="285" y="116" width="30" height="14" rx="3" class="c-mask"/>
 <text x="300" y="126" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">SQL</text>
