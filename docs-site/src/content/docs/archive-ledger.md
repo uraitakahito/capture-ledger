@@ -1953,18 +1953,20 @@ Set all four, or none. With none, nothing is checked. With only some of them, th
 | Variable                              | What                                                                                                                                                                                               |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CAPTURE_LEDGER_FIDELITY_URL`         | Where capture-fidelity takes requests (`http://host:port`)                                                                                                                                         |
-| `CAPTURE_LEDGER_FIDELITY_TOKEN`       | The bearer token it expects (its `FIDELITY_TOKEN`)                                                                                                                                                 |
+| `CAPTURE_LEDGER_FIDELITY_TOKEN`       | The bearer token it expects (its `FIDELITY_TOKEN`): 32 or more printable ASCII characters, no spaces                                                                                               |
 | `CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT` | The object store **as capture-fidelity sees it** (its `FIDELITY_WACZ_ORIGIN`). Used only to sign the WACZ's URL; it differs from `CAPTURE_LEDGER_S3_ENDPOINT` when the service runs in a container |
 | `CAPTURE_LEDGER_FIDELITY_SINCE`       | Only archives captured at or after this time are checked (UTC, `2026-12-31T00:00:00Z`)                                                                                                             |
 
 ### When a check fails
 
-| What happened                                                                        | What capture-ledger does                                                     |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| The service is busy or does not answer                                               | Puts the archive back without counting, and ends the round                   |
-| The service refuses the token, the URL's host, or its own network                    | The same, one minute later, with an error in the log: a setting is wrong     |
-| The WACZ cannot be read or is too large                                              | Marks it `failed`: trying again gives the same answer                        |
-| Anything else (the WACZ could not be fetched, the replay crashed, no answer in time) | Tries again after 1, 5 and then every 30 minutes; three in a row end a round |
+| What happened                                                                        | What capture-ledger does                                                                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| The service is busy, or its version has just changed                                 | Puts the archive back without counting, and ends the round                                |
+| The service refuses the token, the URL's host, or its own network                    | The same, one minute later, with an error in the log: a setting is wrong                  |
+| The WACZ cannot be read or is too large                                              | Marks it `failed`: trying again gives the same answer                                     |
+| The connection is cut during a check                                                 | Counts it as failed once, and ends the round: this WACZ may have brought the service down |
+| capture-ledger itself goes down during a check                                       | Counts it as failed once after 3 minutes                                                  |
+| Anything else (the WACZ could not be fetched, the replay crashed, no answer in time) | Tries again after 1, 5 and then every 30 minutes; three in a row end a round              |
 
 An archive that failed three times becomes `failed` **only if another archive was judged after its first failure**. While
 nothing gets through, the fault is taken to be in the service, the store or the settings, and the archives keep waiting.
@@ -1972,7 +1974,7 @@ nothing gets through, the fault is taken to be in the service, the store or the 
 ```sh
 # How many failed, by reason (changes nothing)
 pnpm run fidelity:retry
-# Put the ones that failed for a reason back, after fixing it
+# Put the ones that failed for a reason back, after fixing it (the newest version of the check only)
 pnpm run fidelity:retry --error wacz-not-found
 ```
 

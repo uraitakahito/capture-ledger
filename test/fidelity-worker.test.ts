@@ -170,7 +170,6 @@ describe("再生の確かめの周回", () => {
   it.each([
     ["塞がっている", refused(429, "busy"), "busy", 0],
     ["版が変わった", refused(409, "version-mismatch"), "version-mismatch", 0],
-    ["届かない", { kind: "no-answer", error: "unreachable" } as const, "unreachable", 0],
     ["token が違う", refused(401, "unauthorized"), "unauthorized", MISCONFIGURED_DELAY_MS],
     ["宛先が違う", refused(400, "url-not-allowed"), "url-not-allowed", MISCONFIGURED_DELAY_MS],
     ["外へ出られる形", refused(503, "not-isolated"), "not-isolated", MISCONFIGURED_DELAY_MS],
@@ -219,6 +218,26 @@ describe("再生の確かめの周回", () => {
     expect(named("fail")).toEqual([
       ["archive-1", { error: "pictures-not-stored", terminal: false }],
     ]);
+  });
+
+  it("頼みの途中で切れたら、サービスを落とす WACZ かもしれないので数え、この周は終える", async () => {
+    const { deps, named } = setup([{ kind: "no-answer", error: "unreachable" }, answered()]);
+    await expect(run(deps)).resolves.toEqual({ checked: 0, failed: 1, stopped: "unreachable" });
+    expect(named("fail")).toEqual([["archive-1", { error: "unreachable", terminal: false }]]);
+    expect(named("release")).toEqual([]);
+  });
+
+  it("拾った後の思わぬ例外も数えて、次へ進む", async () => {
+    const { deps, named } = setup([answered(), answered()]);
+    const finish = deps.store.finish.bind(deps.store);
+    let first = true;
+    deps.store.finish = (...args) => {
+      if (!first) return finish(...args);
+      first = false;
+      return Promise.reject(new Error("DB が断った"));
+    };
+    await expect(run(deps)).resolves.toEqual({ checked: 1, failed: 1 });
+    expect(named("fail")).toEqual([["archive-1", { error: "worker-error", terminal: false }]]);
   });
 
   it("今の試行でなくなった答えは、済んだ数に入れない", async () => {

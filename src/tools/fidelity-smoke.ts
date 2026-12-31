@@ -15,7 +15,7 @@ import { sql } from "kysely";
 import { createS3Client } from "../archive/s3.js";
 import { createKyselyClient } from "../db/kysely.js";
 import type { CheckOutcome, FidelityAnswer } from "../fidelity/client.js";
-import { failedByError, fidelityStoreOf, reopenFailed } from "../fidelity/store.js";
+import { failedByError, fidelityStoreOf, newestVersion, reopenFailed } from "../fidelity/store.js";
 import { tickFidelity, type FidelityTick } from "../fidelity/worker.js";
 
 const databaseUrl = process.env["DATABASE_URL"];
@@ -140,9 +140,11 @@ try {
       claims[0],
     );
     check(
-      "期限の内は、同じ物を拾わない。過ぎれば拾い直す",
+      "期限の内は、同じ物を拾わない。過ぎれば、落ちた回に数え、1 分後に拾い直す",
       (await store.claim(version, SINCE, at(10 + 179), LEASE)) === undefined &&
-        (await store.claim(version, SINCE, at(10 + 181), LEASE))?.archiveId === first,
+        (await store.claim(version, SINCE, at(10 + 181), LEASE)) === undefined &&
+        (await store.claim(version, SINCE, at(10 + 181 + 60), LEASE))?.archiveId === first &&
+        (await rowOf(first, version.viewer))?.attempts === 1,
     );
     const next = versionOf("order-next");
     check(
@@ -165,12 +167,20 @@ try {
         ids,
       );
       // 期限が切れた物を、同じ時に拾い直す
-      const again = await Promise.all(stores.map((s) => s.claim(version, SINCE, at(500), LEASE)));
+      const again = [];
+      for (const seconds of [500, 560]) {
+        again.push(
+          ...(await Promise.all(stores.map((s) => s.claim(version, SINCE, at(seconds), LEASE)))),
+        );
+      }
       const reclaimed = again.flatMap((claim) => (claim === undefined ? [] : [claim.archiveId]));
+      const rows = await Promise.all([first, second, third].map((id) => rowOf(id, version.viewer)));
       check(
-        "期限の切れた行も、2 重に拾わない",
-        new Set(reclaimed).size === reclaimed.length && reclaimed.length > 0,
-        reclaimed,
+        "期限の切れた行も、2 重に数えず、2 重に拾わない",
+        new Set(reclaimed).size === reclaimed.length &&
+          reclaimed.length > 0 &&
+          rows.every((row) => row?.attempts === 1),
+        { reclaimed, attempts: rows.map((row) => row?.attempts) },
       );
     } finally {
       await other.destroy();
@@ -181,13 +191,15 @@ try {
   {
     const version = versionOf("late");
     const old = await store.claim(version, SINCE, at(10), LEASE);
-    const now = await store.claim(version, SINCE, at(200), LEASE);
+    // 期限が切れた所で数えられ (ここでは次の取り込みが拾われる)、1 分後に拾い直される
+    await store.claim(version, SINCE, at(200), LEASE);
+    const now = await store.claim(version, SINCE, at(260), LEASE);
     if (old === undefined || now === undefined) throw new Error("拾えなかった");
     check("期限が切れると、同じ取り込みを別の試行で拾う", old.archiveId === now.archiveId);
     const late = [
-      await store.finish(old, finished, at(201)),
-      await store.release(old, { at: at(201), error: null }, at(201)),
-      await store.fail(old, { error: "late", terminal: true }, at(201)),
+      await store.finish(old, finished, at(261)),
+      await store.release(old, { at: at(261), error: null }, at(261)),
+      await store.fail(old, { error: "late", terminal: true }, at(261)),
     ];
     const row = await rowOf(now.archiveId, version.viewer);
     check(
@@ -195,11 +207,11 @@ try {
       JSON.stringify(late) === JSON.stringify([false, false, "lost"]) &&
         row?.state === "checking" &&
         row.attemptId === now.attemptId &&
-        row.attempts === 0,
+        row.attempts === 1,
       { late, row },
     );
-    const done = await store.finish(now, finished, at(202));
-    const afterDone = await store.fail(now, { error: "late", terminal: true }, at(203));
+    const done = await store.finish(now, finished, at(262));
+    const afterDone = await store.fail(now, { error: "late", terminal: true }, at(263));
     const kept = await rowOf(now.archiveId, version.viewer);
     check(
       "今の試行は済みにできる。済んだ後の失敗は当たらない",
@@ -214,7 +226,7 @@ try {
         kept.failedRequests === 1 &&
         kept.replayKey === "k" &&
         kept.diffKey === null &&
-        kept.checkedAt?.getTime() === at(202).getTime() &&
+        kept.checkedAt?.getTime() === at(262).getTime() &&
         JSON.stringify(kept.details) === JSON.stringify(finished.answer.details),
       kept,
     );
@@ -235,6 +247,50 @@ try {
         bad.error === "wacz-forbidden" &&
         (await rowOf(third, viewer))?.state === "done",
       { tick: ticks[0], bad },
+    );
+  }
+
+  // ── サービスを落とす 1 件 ───────────────────────────────────────
+  {
+    const { viewer } = versionOf("crasher");
+    const ticks = await worker("crasher", (id) =>
+      id === first
+        ? { kind: "no-answer", error: "unreachable" }
+        : { kind: "answered", answer: answer() },
+    ).run(90);
+    const bad = await rowOf(first, viewer);
+    check(
+      "頼みの途中でサービスを落とす 1 件も、ほかが済む間に 3 回で失敗になる",
+      ticks[0]?.stopped === "unreachable" &&
+        ticks[1]?.checked === 2 &&
+        bad?.state === "failed" &&
+        bad.attempts === 3 &&
+        bad.error === "unreachable",
+      { ticks: ticks.slice(0, 2), bad },
+    );
+  }
+
+  // ── この process ごと落とす 1 件 (答えを書けずに、期限が切れ続ける) ──────────────────
+  {
+    const version = versionOf("lost");
+    const take = async (seconds: number) =>
+      (await store.claim(version, SINCE, at(seconds), LEASE)) ?? { archiveId: undefined };
+    const taken = [];
+    /** 拾っただけで、何も書かない (first)。ほかは済みにする。 */
+    for (const seconds of [10, 200, 261, 450, 751, 940]) {
+      const claim = await take(seconds);
+      taken.push(claim.archiveId);
+      if (claim.archiveId === undefined || claim.archiveId === first) continue;
+      await store.finish(claim, finished, at(seconds + 1));
+    }
+    const bad = await rowOf(first, version.viewer);
+    check(
+      "期限が切れ続ける 1 件も、ほかが済んでいれば 3 回で失敗になる",
+      JSON.stringify(taken) === JSON.stringify([first, second, first, third, first, undefined]) &&
+        bad?.state === "failed" &&
+        bad.attempts === 3 &&
+        bad.error === "lease-expired",
+      { taken, bad },
     );
   }
 
@@ -272,13 +328,23 @@ try {
       counted.length === 1 && counted[0]?.count === 1 && counted[0].error === "wacz-forbidden",
       counted,
     );
-    const none = await reopenFailed(db, ["wacz-not-found"], at(9_000));
-    const reopened = await reopenFailed(db, ["wacz-forbidden"], at(9_000));
+    const none = await reopenFailed(db, version, ["wacz-not-found"], at(9_000));
+    const otherVersion = await reopenFailed(db, versionOf("order"), ["wacz-forbidden"], at(9_000));
+    const reopened = await reopenFailed(db, version, ["wacz-forbidden"], at(9_000));
     const row = await rowOf(first, version.viewer);
     check(
-      "名指した訳の失敗だけを、落ちた回数 0 で待ちへ戻す",
-      none === 0 && reopened === 1 && row?.state === "retry" && row.attempts === 0,
-      { none, reopened, row },
+      "名指した版と訳の失敗だけを、落ちた回数 0 で待ちへ戻す",
+      none === 0 &&
+        otherVersion === 0 &&
+        reopened === 1 &&
+        row?.state === "retry" &&
+        row.attempts === 0,
+      { none, otherVersion, reopened, row },
+    );
+    check(
+      "最も新しい版は、最も新しく作られた行の版",
+      (await newestVersion(db))?.viewer === versionOf("outage").viewer,
+      await newestVersion(db),
     );
   }
 

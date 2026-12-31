@@ -2,14 +2,14 @@
  * `pnpm run fidelity:retry` (CAPTURE-512)。再生の確かめで失敗に終わった取り込みを、待ちへ戻す。
  *
  * 訳の語を名指す (`--error wacz-not-found`。いくつも書ける)。何も名指さなければ、失敗の数を訳の語ごとに出すだけで、
- * 何も変えない。戻した物は、落ちた回数を 0 から数え直す。capture-ledger の DB を直に読み書きする。
+ * 何も変えない。戻すのは最も新しい確かめの版の行だけで、落ちた回数を 0 から数え直す。capture-ledger の DB を直に読み書きする。
  */
 import { Command } from "commander";
 
 import { databaseUrlOption } from "../cli/database-url-option.js";
 import { createKyselyClient } from "../db/kysely.js";
 import { fatal } from "../logger.js";
-import { failedByError, reopenFailed } from "./store.js";
+import { failedByError, newestVersion, reopenFailed } from "./store.js";
 
 const retry = async (opts: { databaseUrl: string; error: string[] }): Promise<void> => {
   const db = createKyselyClient(opts.databaseUrl);
@@ -24,8 +24,15 @@ const retry = async (opts: { databaseUrl: string; error: string[] }): Promise<vo
       }
       return;
     }
-    const reopened = await reopenFailed(db, opts.error, new Date());
-    console.log(`${String(reopened)} 件を待ちへ戻した`);
+    const version = await newestVersion(db);
+    if (version === undefined) {
+      console.log("確かめの記録が無い");
+      return;
+    }
+    const reopened = await reopenFailed(db, version, opts.error, new Date());
+    console.log(
+      `${String(reopened)} 件を待ちへ戻した (ビューア ${version.viewer}・判定の版 ${String(version.judge)})`,
+    );
   } finally {
     await db.destroy();
   }

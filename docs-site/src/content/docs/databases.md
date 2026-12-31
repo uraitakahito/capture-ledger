@@ -246,7 +246,7 @@ either goes up, archives are checked again into new rows, and the old rows stay.
 
 | `state`    | Meaning                                                                                             |
 | ---------- | --------------------------------------------------------------------------------------------------- |
-| `checking` | Being checked. Past `lease_until`, the next round takes it again                                    |
+| `checking` | Being checked. Past `lease_until`, the next round counts it as failed once and puts it back         |
 | `retry`    | Failed or put back; taken again at `next_attempt_at`. `error` says why                              |
 | `done`     | Judged: `verdict` is `same`, `differs` or `undetermined`, and `reason` says why unless it is `same` |
 | `failed`   | Could not be judged; `error` says why. `pnpm run fidelity:retry` puts it back                       |

@@ -3,9 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { fidelityFromEnv } from "../src/config/fidelity.js";
 
+/** 作り物。capture-fidelity が受ける最も短い長さ (32 字)。 */
+const hidden = "test-only.".padEnd(32, "x");
 const FOUR = {
   CAPTURE_LEDGER_FIDELITY_URL: "http://127.0.0.1:18500",
-  CAPTURE_LEDGER_FIDELITY_TOKEN: "test-only",
+  CAPTURE_LEDGER_FIDELITY_TOKEN: hidden,
   CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT: "http://store.test:8333",
   CAPTURE_LEDGER_FIDELITY_SINCE: "2026-12-31T00:00:00Z",
 };
@@ -30,7 +32,7 @@ describe("再生の確かめの設定", () => {
     env({ ...FOUR, CAPTURE_LEDGER_FIDELITY_URL: "http://127.0.0.1:18500/" });
     expect(fidelityFromEnv()).toEqual({
       url: "http://127.0.0.1:18500",
-      token: "test-only",
+      token: hidden,
       s3Endpoint: "http://store.test:8333",
       since: new Date("2026-12-31T00:00:00.000Z"),
     });
@@ -39,6 +41,17 @@ describe("再生の確かめの設定", () => {
   it.each(NAMES)("%s だけが欠ければ、その名前を言って止める", (missing) => {
     env({ ...FOUR, [missing]: undefined });
     expect(() => fidelityFromEnv()).toThrow(new RegExp(`missing: ${missing}$`));
+  });
+
+  it.each([
+    ["31 字", hidden.slice(1)],
+    ["空白が在る", `${hidden} x`],
+    ["ASCII でない", `${hidden}あ`],
+  ])("token が capture-fidelity の受けない形なら、値を出さずに止める: %s", (_name, token) => {
+    env({ ...FOUR, CAPTURE_LEDGER_FIDELITY_TOKEN: token });
+    expect(() => fidelityFromEnv()).toThrow(
+      /^CAPTURE_LEDGER_FIDELITY_TOKEN must be at least 32 printable ASCII characters without spaces$/,
+    );
   });
 
   it.each([

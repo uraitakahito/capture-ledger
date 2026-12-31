@@ -11,7 +11,7 @@
  *
  * ## 状態
  *
- * - `checking`: 確かめている。`lease_until` を過ぎていれば、次の周回が拾い直す (API が落ちた後)
+ * - `checking`: 確かめている。`lease_until` を過ぎていれば、次の周回が落ちた回に数えて `retry` に戻す (API が落ちた後)
  * - `retry`: 落ちたか、譲った。`next_attempt_at` に拾い直す
  * - `done`: 判定が出た。終わり
  * - `failed`: 判定が出せなかった。終わり。`pnpm run fidelity:retry` で待ちへ戻せる

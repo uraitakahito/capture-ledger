@@ -66,13 +66,17 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
     : undefined;
 const finite = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) ? value : undefined;
-const whole = (value: unknown): number | undefined =>
-  Number.isSafeInteger(value) && (value as number) >= 0 ? (value as number) : undefined;
+const whole = (value: unknown, max = Number.MAX_SAFE_INTEGER): number | undefined =>
+  Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= max
+    ? (value as number)
+    : undefined;
+/** Postgres の `integer` の列に入る上限。越える数は、読めない数と同じに扱う。 */
+const INT4_MAX = 2_147_483_647;
 
 const versionOf = (value: unknown): FidelityVersion | undefined => {
   const version = record(value);
   const viewer = version?.["viewer"];
-  const judge = whole(version?.["judge"]);
+  const judge = whole(version?.["judge"], INT4_MAX);
   return typeof viewer === "string" && viewer !== "" && judge !== undefined
     ? { viewer, judge }
     : undefined;
@@ -124,14 +128,14 @@ export const answerOf = (
   const replay = record(answer["replay"]);
   const captured = record(answer["capturedPicture"]);
   const offset = whole(captured?.["waczOffset"]);
-  const length = whole(captured?.["waczLength"]);
+  const length = whole(captured?.["waczLength"], INT4_MAX);
   return {
     verdict: verdict as FidelityVerdict,
     reason: verdict === "same" ? null : (reason as string),
-    differentPixels: whole(numbers?.["different"]) ?? null,
+    differentPixels: whole(numbers?.["different"], INT4_MAX) ?? null,
     comparedRatio: finite(numbers?.["comparedRatio"]) ?? null,
     differentRatio: finite(numbers?.["differentRatio"]) ?? null,
-    failedRequests: whole(record(replay?.["requests"])?.["failedCount"]) ?? null,
+    failedRequests: whole(record(replay?.["requests"])?.["failedCount"], INT4_MAX) ?? null,
     capture: offset !== undefined && length !== undefined ? { offset, length } : null,
     details: {
       ...(judged?.["detail"] !== undefined && { detail: judged["detail"] }),

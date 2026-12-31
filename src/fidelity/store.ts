@@ -7,7 +7,7 @@
  *
  * 決めた時刻 (`CAPTURE_LEDGER_FIDELITY_SINCE`) から後に撮り終え、今の確かめの版の行がまだ無い物を、撮り終えた順に。
  * 時刻は撮り終えた時 (`captured_at`) で見る —— 前に撮って後から記録に入った物 (reconcile) は拾わない。やり直しの時刻が
- * 来た行と、期限の切れた行を先に拾う。前の版の行は、拾う相手にしない。
+ * 来た行を先に拾う。期限の切れた行は、落ちた回に数えてやり直しに戻す。前の版の行は、拾う相手にしない。
  *
  * ## 書き換えるのは「今の試行」の行だけ
  *
@@ -75,8 +75,38 @@ const current = (claim: FidelityClaim): RawBuilder<unknown> => sql`
   archive_id = ${claim.archiveId} and viewer = ${claim.version.viewer} and judge = ${claim.version.judge}
   and attempt_id = ${claim.attemptId} and state = 'checking'`;
 
+/** 落ちた回を 1 つ数える時に書く欄 (行の別名は `c`)。決まりは `FidelityStore.fail`。 */
+const counted = (failure: { error: string; terminal: boolean }, now: Date): RawBuilder<unknown> => {
+  const [first, second, rest] = RETRY_DELAYS_SECONDS;
+  return sql`
+    state = case
+      when ${failure.terminal}::boolean then 'failed'
+      when c.attempts + 1 >= ${MAX_ATTEMPTS} and exists (
+        select 1 from archive_fidelity_checks o
+        where o.viewer = c.viewer and o.judge = c.judge and o.state = 'done'
+          and o.archive_id <> c.archive_id and o.checked_at > c.first_failed_at
+      ) then 'failed'
+      else 'retry' end,
+    attempts = c.attempts + 1,
+    first_failed_at = coalesce(c.first_failed_at, ${iso(now)}::timestamptz),
+    error = ${failure.error}, lease_until = null, updated_at = ${iso(now)},
+    next_attempt_at = ${iso(now)}::timestamptz + make_interval(secs =>
+      case c.attempts when 0 then ${first}::int when 1 then ${second}::int else ${rest}::int end)`;
+};
+
 export const fidelityStoreOf = (db: Kysely<Database>): FidelityStore => {
-  /** やり直しの時刻が来た行か、期限の切れた行。 */
+  /**
+   * 期限の切れた行を、落ちた回に数えて待ちへ戻す。答えを書けずに終わった試行 (process が落ちた・DB に書けなかった) で、
+   * 数えないと、process ごと落とす 1 件がいつまでも終わらない。
+   */
+  const expire = async (version: FidelityVersion, now: Date): Promise<void> => {
+    await sql`
+      update archive_fidelity_checks as c set ${counted({ error: "lease-expired", terminal: false }, now)}
+      where c.viewer = ${version.viewer} and c.judge = ${version.judge}
+        and c.state = 'checking' and c.lease_until < ${iso(now)}`.execute(db);
+  };
+
+  /** やり直しの時刻が来た行。 */
   const claimDue = async (
     version: FidelityVersion,
     since: Date,
@@ -91,8 +121,7 @@ export const fidelityStoreOf = (db: Kysely<Database>): FidelityStore => {
         select c.archive_id from archive_fidelity_checks c join archives a on a.id = c.archive_id
         where c.viewer = ${version.viewer} and c.judge = ${version.judge}
           and a.captured_at >= ${iso(since)}
-          and ((c.state = 'retry' and c.next_attempt_at <= ${iso(now)})
-            or (c.state = 'checking' and c.lease_until < ${iso(now)}))
+          and c.state = 'retry' and c.next_attempt_at <= ${iso(now)}
         order by a.captured_at, a.id limit 1 for update of c skip locked
       )
       returning archive_id`.execute(db);
@@ -139,6 +168,7 @@ export const fidelityStoreOf = (db: Kysely<Database>): FidelityStore => {
     async claim(version, since, now, leaseMs) {
       const attemptId = randomUUID();
       const lease = iso(new Date(now.getTime() + leaseMs));
+      await expire(version, now);
       const archiveId =
         (await claimDue(version, since, now, attemptId, lease)) ??
         (await claimNew(version, since, now, attemptId, lease));
@@ -176,22 +206,8 @@ export const fidelityStoreOf = (db: Kysely<Database>): FidelityStore => {
     },
 
     async fail(claim, failure, now) {
-      const [first, second, rest] = RETRY_DELAYS_SECONDS;
       const result = await sql<{ state: "failed" | "retry" }>`
-        update archive_fidelity_checks as c set
-          state = case
-            when ${failure.terminal}::boolean then 'failed'
-            when c.attempts + 1 >= ${MAX_ATTEMPTS} and exists (
-              select 1 from archive_fidelity_checks o
-              where o.viewer = c.viewer and o.judge = c.judge and o.state = 'done'
-                and o.archive_id <> c.archive_id and o.checked_at > c.first_failed_at
-            ) then 'failed'
-            else 'retry' end,
-          attempts = c.attempts + 1,
-          first_failed_at = coalesce(c.first_failed_at, ${iso(now)}::timestamptz),
-          error = ${failure.error}, lease_until = null, updated_at = ${iso(now)},
-          next_attempt_at = ${iso(now)}::timestamptz + make_interval(secs =>
-            case c.attempts when 0 then ${first}::int when 1 then ${second}::int else ${rest}::int end)
+        update archive_fidelity_checks as c set ${counted(failure, now)}
         where ${current(claim)}
         returning state`.execute(db);
       return result.rows[0]?.state ?? "lost";
@@ -215,9 +231,22 @@ export const failedByError = async (
   return rows.map((row) => ({ ...row, count: Number(row.count) }));
 };
 
-/** 名指した訳で失敗した行を、落ちた回数を 0 にして待ちへ戻す。戻した数を返す。 */
+/** 最も新しく作られた行の版。行が無ければ undefined。 */
+export const newestVersion = (db: Kysely<Database>): Promise<FidelityVersion | undefined> =>
+  db
+    .selectFrom("archiveFidelityChecks")
+    .select(["viewer", "judge"])
+    .orderBy("createdAt", "desc")
+    .limit(1)
+    .executeTakeFirst();
+
+/**
+ * その版の、名指した訳で失敗した行を、落ちた回数を 0 にして待ちへ戻す。戻した数を返す。周回は今の版の行しか拾わないので、
+ * 前の版の行は戻さない。
+ */
 export const reopenFailed = async (
   db: Kysely<Database>,
+  version: FidelityVersion,
   errors: readonly string[],
   now: Date,
 ): Promise<number> => {
@@ -230,6 +259,8 @@ export const reopenFailed = async (
       nextAttemptAt: iso(now),
       updatedAt: iso(now),
     })
+    .where("viewer", "=", version.viewer)
+    .where("judge", "=", version.judge)
     .where("state", "=", "failed")
     .where("error", "in", [...errors])
     .executeTakeFirst();

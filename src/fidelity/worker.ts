@@ -11,10 +11,11 @@
  *
  * | 答え | 扱い |
  * |---|---|
- * | 塞がっている (429)・版が変わった (409)・届かない | 数えずに戻し、この周を終える |
+ * | 塞がっている (429)・版が変わった (409) | 数えずに戻し、この周を終える |
+ * | 頼みの途中で切れた | 数えてやり直す。サービスが落ちたかもしれないので、この周は終える |
  * | 設定の誤り (token・宛先・外へ出られる形・再生用の待ち受け) | 数えずに 1 分後へ戻し、この周を終え、log に出す |
  * | WACZ が読めない・大きすぎる | やり直しても同じなので、失敗で終える |
- * | そのほか | 数えてやり直す。違う取り込みで 3 件続いたら、環境の誤りと見て、この周を終える |
+ * | そのほか (拾った後の思わぬ例外も) | 数えてやり直す。違う取り込みで 3 件続いたら、環境の誤りと見て、この周を終える |
  *
  * 何回落ちたら失敗にするかは `fidelity/store.ts` の `fail`。サービスが止まっていても、取り込みは今までどおり済む。
  * **log には取り込みの id と訳の語だけを出す** (署名つき URL もページの URL も出さない)。
@@ -61,11 +62,11 @@ export interface FidelityTick {
 }
 
 /** 誤りの扱い (頭の表)。 */
-export type Treatment = "yield" | "misconfigured" | "terminal" | "count";
+export type Treatment = "yield" | "misconfigured" | "terminal" | "count" | "count-and-stop";
 
 export const treatmentOf = (outcome: Exclude<CheckOutcome, { kind: "answered" }>): Treatment => {
-  // 時間切れは、その WACZ が重いだけの事も在るので数える
-  if (outcome.kind === "no-answer") return outcome.error === "timeout" ? "count" : "yield";
+  // 周の頭では答えていた。切れたのは、その WACZ がサービスを落としたためかもしれない (数えないと、列の頭で落とし続ける)
+  if (outcome.kind === "no-answer") return outcome.error === "timeout" ? "count" : "count-and-stop";
   if (outcome.status === 429 || outcome.status === 409) return "yield";
   switch (outcome.error) {
     case "unauthorized":
@@ -124,71 +125,83 @@ export const tickFidelity = async (
     const claim = await store.claim(status.version, deps.since, now(), LEASE_MS);
     if (claim === undefined) return { checked, failed };
 
-    /** 落ちた 1 件を数える。続きすぎたら true (この周を終える)。 */
-    const count = async (error: string, terminal: boolean): Promise<boolean> => {
+    /** 落ちた 1 件を数える。続きすぎたら、この周を終える訳を返す。 */
+    const count = async (error: string, terminal: boolean): Promise<string | undefined> => {
       const state = await store.fail(claim, { error, terminal }, now());
       failed += 1;
       log.warn({ archiveId: claim.archiveId, error, state }, "A replay check failed");
       if (terminal) {
         // サービスは WACZ を読んで答えている。環境の誤りの続きではない
         failing.clear();
-        return false;
+        return undefined;
       }
       failing.add(claim.archiveId);
-      return failing.size >= MAX_FAILURES_IN_A_ROW;
+      return failing.size >= MAX_FAILURES_IN_A_ROW ? "failures-in-a-row" : undefined;
     };
 
-    const { url } = await presignArchive(deps.presignS3, claim);
-    const outcome = await client.check(
-      { waczUrl: url, attemptId: claim.attemptId, version: status.version },
-      signal,
-    );
-    if (outcome.kind === "answered") {
-      let keys;
-      try {
-        keys = await putPictures(deps.s3, claim, outcome.answer.pictures);
-      } catch (err) {
-        log.warn(
-          { err, archiveId: claim.archiveId },
-          "The pictures of a replay check were not stored",
-        );
-        if (await count("pictures-not-stored", false)) {
-          return { checked, failed, stopped: "failures-in-a-row" };
+    /** 拾った 1 件を確かめる。返す語が在れば、それを訳にこの周を終える。 */
+    const checkOne = async (): Promise<string | undefined> => {
+      const { url } = await presignArchive(deps.presignS3, claim);
+      const outcome = await client.check(
+        { waczUrl: url, attemptId: claim.attemptId, version: status.version },
+        signal,
+      );
+      if (outcome.kind === "answered") {
+        let keys;
+        try {
+          keys = await putPictures(deps.s3, claim, outcome.answer.pictures);
+        } catch (err) {
+          log.warn(
+            { err, archiveId: claim.archiveId },
+            "The pictures of a replay check were not stored",
+          );
+          return count("pictures-not-stored", false);
         }
-        continue;
+        if (await store.finish(claim, { answer: outcome.answer, ...keys }, now())) {
+          checked += 1;
+        } else {
+          log.warn(
+            { archiveId: claim.archiveId },
+            "A replay check answered after its lease was taken",
+          );
+        }
+        failing.clear();
+        return undefined;
       }
-      if (await store.finish(claim, { answer: outcome.answer, ...keys }, now())) {
-        checked += 1;
-      } else {
-        log.warn(
-          { archiveId: claim.archiveId },
-          "A replay check answered after its lease was taken",
-        );
+      // 頼みを切ったのは、この process を止めるため。誤りではない
+      if (signal.aborted) {
+        await store.release(claim, { at: now(), error: null }, now());
+        return "shutdown";
       }
-      failing.clear();
-      continue;
-    }
-    // 頼みを切ったのは、この process を止めるため。誤りではない
-    if (signal.aborted) {
-      await store.release(claim, { at: now(), error: null }, now());
-      return { checked, failed, stopped: "shutdown" };
-    }
-    const treatment = treatmentOf(outcome);
-    if (treatment === "yield" || treatment === "misconfigured") {
-      const wait = treatment === "yield" ? 0 : MISCONFIGURED_DELAY_MS;
-      const at = new Date(now().getTime() + wait);
-      await store.release(claim, { at, error: outcome.error }, now());
-      if (treatment === "misconfigured") {
-        log.error(
-          { error: outcome.error },
-          "capture-fidelity refused to check: fix the settings of the replay check",
-        );
+      const treatment = treatmentOf(outcome);
+      if (treatment === "yield" || treatment === "misconfigured") {
+        const wait = treatment === "yield" ? 0 : MISCONFIGURED_DELAY_MS;
+        const at = new Date(now().getTime() + wait);
+        await store.release(claim, { at, error: outcome.error }, now());
+        if (treatment === "misconfigured") {
+          log.error(
+            { error: outcome.error },
+            "capture-fidelity refused to check: fix the settings of the replay check",
+          );
+        }
+        return outcome.error;
       }
-      return { checked, failed, stopped: outcome.error };
+      const stopped = await count(outcome.error, treatment === "terminal");
+      return treatment === "count-and-stop" ? outcome.error : stopped;
+    };
+
+    let stopped;
+    try {
+      stopped = await checkOne();
+    } catch (err) {
+      // 誤りの全体は出さない (DB の誤りは、行の中身 = ページの URL を持ちうる)
+      log.error(
+        { archiveId: claim.archiveId, message: err instanceof Error ? err.message : String(err) },
+        "A replay check threw",
+      );
+      stopped = await count("worker-error", false);
     }
-    if (await count(outcome.error, treatment === "terminal")) {
-      return { checked, failed, stopped: "failures-in-a-row" };
-    }
+    if (stopped !== undefined) return { checked, failed, stopped };
   }
 };
 
@@ -217,7 +230,7 @@ export const fidelityClock = (
           }
           lastStopped = tick.stopped;
         },
-        // **周回の例外で API を落とさない。** 期限の切れた行は後の周回が拾い直す
+        // **周回の例外で API を落とさない。** 期限の切れた行は、後の周回が数えて戻す
         (err: unknown) => {
           log.error({ err }, "Replay check worker tick failed");
         },

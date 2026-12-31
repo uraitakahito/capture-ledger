@@ -30,6 +30,14 @@ export interface FidelityConfig {
   since: Date;
 }
 
+/** capture-fidelity が起動で確かめるのと同じ形 (空白の無い ASCII で 32 字以上)。値は誤りの文に出さない。 */
+const tokenOf = (value: string): string => {
+  if (!/^[\x21-\x7e]{32,}$/.test(value)) {
+    throw new Error(`${TOKEN_ENV} must be at least 32 printable ASCII characters without spaces`);
+  }
+  return value;
+};
+
 /** `http://host:port` の形か。path や query が付いていたら投げる。 */
 const originOf = (name: string, value: string): string => {
   let url: URL | undefined;
@@ -78,7 +86,7 @@ export const fidelityFromEnv = (): FidelityConfig | undefined => {
   }
   return {
     url: originOf(URL_ENV, url),
-    token,
+    token: tokenOf(token),
     s3Endpoint: originOf(S3_ENDPOINT_ENV, s3Endpoint),
     since: sinceOf(since),
   };
