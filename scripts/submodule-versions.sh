@@ -29,7 +29,10 @@
 #
 # 一時的に外したいときは、変数を明示すれば計算ごと飛ぶ:
 #
-#   BROWSERHIVE_TAG=v8.12.0+wip pnpm run stack:up
+#   BROWSERHIVE_TAG=v8.12.0+wip BROWSERHIVE_REV="$(git -C .upstream/browserhive rev-parse --short HEAD)" pnpm run stack:up
+#
+# REV も一緒に渡す。TAG だけを渡すと REV は計算されず、compose の既定の `dev` になり、BrowserHive は
+# どの commit かを名乗れない build として起動を拒む。
 #
 # 渡す字は、頭の `v` を落とすと SemVer 2.0.0 の版の字になる物にする。BrowserHive は v35.8.0 から、字でない版の build の
 # 起動を拒む (WACZ Profile の `#build` が `build.version` をその字に決めている)。リリースの後の build は
