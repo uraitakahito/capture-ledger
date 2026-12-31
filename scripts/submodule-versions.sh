@@ -29,7 +29,11 @@
 #
 # 一時的に外したいときは、変数を明示すれば計算ごと飛ぶ:
 #
-#   BROWSERHIVE_TAG=v8.12.0-wip pnpm run stack:up
+#   BROWSERHIVE_TAG=v8.12.0+wip pnpm run stack:up
+#
+# 渡す字は、頭の `v` を落とすと SemVer 2.0.0 の版の字になる物にする。BrowserHive は v35.8.0 から、字でない版の build の
+# 起動を拒む (WACZ Profile の `#build` が `build.version` をその字に決めている)。リリースの後の build は
+# `-` でなく `+` で書く —— `-` は SemVer では「そのリリースより前」と読まれる。
 
 # 版を渡せるのはこの 4 つだけ。wacz-signer / tsa / chromium-server-docker の Dockerfile は
 # 版の ARG を持たない (上流の compose も渡していない)。
