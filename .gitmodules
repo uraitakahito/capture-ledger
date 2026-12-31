@@ -16,3 +16,6 @@
 [submodule ".upstream/capture-player"]
 	path = .upstream/capture-player
 	url = https://github.com/uraitakahito/capture-player.git
+[submodule ".upstream/capture-fidelity"]
+	path = .upstream/capture-fidelity
+	url = https://github.com/uraitakahito/capture-fidelity.git
