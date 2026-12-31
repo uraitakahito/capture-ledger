@@ -12,13 +12,20 @@
  * (`crawl level reports: ready | blocked | off`)。受けられないなら、その前の warn が
  * 足りない行を名指しする。
  *
+ * 待つ住所は並べられる (`127.0.0.1,192.168.67.1`。`listen-hosts.ts`)。並べた住所がまだ Mac に無い間は、
+ * 待ち直しの最中と言い、段の報告を `blocked` と言う (CAPTURE-614)。
+ *
  * 入出力を持たない。立っているもの (`StartupFacts`) を受け取り、言うこと (`Note`) を返す。
  * log に出すのは `server.ts`。
  */
 
+import { describeListen, isLoopbackAddress, isWildcard, RETRY_MS } from "./listen-hosts.js";
+
 export interface StartupFacts {
-  /** 待ち受けるアドレス (`CAPTURE_LEDGER_API_HOST`)。 */
+  /** 待ち受けるアドレス (`CAPTURE_LEDGER_API_HOST`)。カンマで並べた物はそのまま。 */
   host: string;
+  /** 並べた住所のうち、まだ待てていない物 (その住所が Mac に無く、待ち直している)。 */
+  waiting?: string[] | undefined;
   port: number;
   /** 接続を受ける範囲 (`CAPTURE_LEDGER_API_ALLOW_FROM`)。未設定なら `undefined` (誰でも)。 */
   allowFrom?: string[] | undefined;
@@ -39,7 +46,14 @@ export interface Note {
   fields?: Record<string, unknown>;
 }
 
-const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
+/** カンマで並べた待ち受けを住所に分ける (検めは `listen-hosts.ts` の `parseListenHosts`)。 */
+const hostsOf = (host: string): string[] => {
+  const hosts = host
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+  return hosts.length === 0 ? [host] : hosts;
+};
 
 /**
  * この Mac の中からしか届かないアドレスか。コンテナからは届かない —— コンテナから host の
@@ -48,7 +62,12 @@ const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
  * picker (`picker.ts`) も、この判定で「外に出ている」を画面に出す。起動ログと画面で判定が
  * 割れないように、ここ 1 か所に置く。
  */
-export const isLoopback = (host: string): boolean => LOOPBACK.has(host);
+export const isLoopback = (host: string): boolean =>
+  hostsOf(host).every((one) => one === "localhost" || isLoopbackAddress(one));
+
+/** 待ち受けを言う字。`127.0.0.1:7070, 192.168.67.1:7070` (住所 1 つなら今までどおり `0.0.0.0:7070`)。 */
+export const listenLabel = (host: string, port: number): string =>
+  describeListen(hostsOf(host), port);
 
 const DEV_HEADER_TRUSTED =
   "CAPTURE_LEDGER_DEV_IDENTITY=1 — callers are trusted on the X-Capture-ledger-Subject header. " +
@@ -62,6 +81,9 @@ const identityLabel = (identity: StartupFacts["identity"]): string => {
 export const startupNotes = (facts: StartupFacts): Note[] => {
   const { host, port, identity } = facts;
   const loopback = isLoopback(host);
+  const at = listenLabel(host, port);
+  const wildcard = hostsOf(host).some(isWildcard);
+  const waiting = facts.waiting ?? [];
   const notes: Note[] = [];
 
   // ① 名乗り方。ヘッダの警告は、ヘッダが実際に効いているときだけ出す。
@@ -88,21 +110,23 @@ export const startupNotes = (facts: StartupFacts): Note[] => {
     notes.push({
       level: "warn",
       msg:
-        `The dev header is trusted on ${host}:${String(port)} — anyone who can reach this port ` +
+        `The dev header is trusted on ${at} — anyone who can reach this port ` +
         "can act as any user. Set CAPTURE_LEDGER_API_HOST=127.0.0.1, or keep " +
         "CAPTURE_LEDGER_OIDC_ISSUER (the picker takes a token)",
     });
   }
 
   // ②' 外に出したポートを、誰にでも開いていないか。コンテナのために 0.0.0.0 で待つと、同じ LAN の
-  //    機械にも届く (CAPTURE-523)。範囲を書けば、その外の接続は切る (`allow-from.ts`)。
+  //    機械にも届く (CAPTURE-523)。gateway の住所だけで待っても、その住所に届く相手 (ほかの
+  //    network のコンテナ) は誰でも繋がる。範囲を書けば、その外の接続は切る (`allow-from.ts`)。
   if (!loopback && facts.allowFrom === undefined) {
     notes.push({
       level: "warn",
       msg:
-        `This API listens on ${host}:${String(port)} and accepts connections from any address, ` +
-        "including other machines on the network. Set CAPTURE_LEDGER_API_ALLOW_FROM to the " +
-        "container network (e.g. 192.168.64.0/22); loopback is always allowed",
+        `This API listens on ${at} and accepts connections from any address` +
+        (wildcard ? ", including other machines on the network" : " that can reach it") +
+        ". Set CAPTURE_LEDGER_API_ALLOW_FROM to the container network (e.g. 192.168.64.0/22); " +
+        "loopback is always allowed",
     });
   }
 
@@ -117,7 +141,22 @@ export const startupNotes = (facts: StartupFacts): Note[] => {
       level: "warn",
       msg:
         `Containers cannot reach this API: it listens on ${host}, and ` +
-        `${fromContainers.join(" and ")} come from containers. Set CAPTURE_LEDGER_API_HOST=0.0.0.0`,
+        `${fromContainers.join(" and ")} come from containers. Add the address containers use ` +
+        "to reach this Mac (their network gateway) to CAPTURE_LEDGER_API_HOST " +
+        "(e.g. 127.0.0.1,192.168.67.1)",
+    });
+  }
+
+  // ③' 並べた住所が、まだ Mac に無い (コンテナの network の bridge が起きる前に起こした)。初めの住所では
+  //    待っていて、無い住所だけを待ち直している。黙って 127.0.0.1 だけにならないよう、ここで言う。
+  const stalled = fromContainers.length > 0 && waiting.length > 0;
+  if (waiting.length > 0) {
+    notes.push({
+      level: "warn",
+      msg:
+        `Not listening on ${describeListen(waiting, port)} yet: the address does not exist on this Mac ` +
+        `(retrying every ${String(RETRY_MS / 1000)} s). Containers that reach this API through it ` +
+        "cannot connect until it appears",
     });
   }
 
@@ -133,17 +172,18 @@ export const startupNotes = (facts: StartupFacts): Note[] => {
   }
 
   // ⑤ 最後の 1 行。docs と capture-ledger の外の道具は、この行の ready / blocked を目印にする。
-  const reports = !facts.crawls ? "off" : unreachable || refused ? "blocked" : "ready";
+  const reports = !facts.crawls ? "off" : unreachable || refused || stalled ? "blocked" : "ready";
   notes.push({
     level: "info",
     msg:
-      `Archive API listening on ${host}:${String(port)} — identity: ${identityLabel(identity)}; ` +
+      `Archive API listening on ${at} — identity: ${identityLabel(identity)}; ` +
       `crawl level reports: ${reports}`,
     fields: {
       host,
       port,
       identity: identity.mode,
       ...(identity.mode === "jwt" && { issuer: identity.issuer }),
+      ...(waiting.length > 0 && { waiting }),
       ...(facts.allowFrom !== undefined && { allowFrom: facts.allowFrom }),
       crawls: facts.crawls,
       sink: facts.sink,

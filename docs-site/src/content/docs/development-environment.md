@@ -553,16 +553,16 @@ When the API starts, its **last line** says where it listens, how callers identi
 whether crawl level reports can get through (`src/api/startup-notes.ts`).
 
 ```text
-Archive API listening on 0.0.0.0:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
+Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
 ```
 
-| `crawl level reports` | Meaning                                                                                                                                                     |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ready`               | Level reports get through — the API listens where containers can reach it, and accepts JWTs                                                                 |
-| `blocked`             | They do not. The warnings above it name the missing lines (`CAPTURE_LEDGER_API_HOST=0.0.0.0` and `CAPTURE_LEDGER_OIDC_ISSUER`); crawls would stay `running` |
-| `off`                 | There is no crawl route (the two webhook lines are missing)                                                                                                 |
+| `crawl level reports` | Meaning                                                                                                                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ready`               | Level reports get through — the API listens where containers can reach it, and accepts JWTs                                                                                                                                    |
+| `blocked`             | They do not. The warnings above it name what is missing (the containers' address in `CAPTURE_LEDGER_API_HOST`, a listed address that does not exist on the Mac yet, `CAPTURE_LEDGER_OIDC_ISSUER`); crawls would stay `running` |
+| `off`                 | There is no crawl route (the two webhook lines are missing)                                                                                                                                                                    |
 
-Four more warnings exist: no identity is configured at all (every request is `401`), the API
+More warnings exist: no identity is configured at all (every request is `401`), the API
 trusts the dev header while listening beyond `127.0.0.1` (anyone who can reach the port can act as
 anyone; the picker makes the same call and shows a red notice at the top), the API listens beyond
 `127.0.0.1` without `CAPTURE_LEDGER_API_ALLOW_FROM` (it accepts every address —
@@ -572,62 +572,69 @@ in effect — with a JWT setup it says, at info level, that the variable is igno
 
 ### Who can reach port 7070
 
-With crawls on, the API listens on `0.0.0.0` (the line `connect` copies, [Quickstart §7](/capture-ledger/quickstart/#once-connect-capture-scheduler)):
-Windmill's worker runs in a container and reports each level to 7070, and a container cannot reach the
-host's `127.0.0.1`. So `lsof -nP -iTCP:7070 -sTCP:LISTEN` shows `*:7070`, and that is expected. What keeps
-other machines out is `CAPTURE_LEDGER_API_ALLOW_FROM`: a connection from outside its ranges is closed before
-any HTTP is read (`src/api/allow-from.ts`); loopback is always allowed. The TCP connection itself is accepted
-first, so another machine can still see that the port is open.
+With crawls on, the API listens on `127.0.0.1` and on the address Windmill's worker uses to reach this
+Mac — the gateway of the worker's network, for example `192.168.67.1` (the line `connect` copies,
+[Quickstart §7](/capture-ledger/quickstart/#once-connect-capture-scheduler)). The worker runs in a container
+and reports each level to 7070, and a container cannot reach the host's `127.0.0.1`. A comma-separated
+`CAPTURE_LEDGER_API_HOST` makes the API listen on exactly those addresses (`src/api/listen-hosts.ts`), so
+`lsof -nP -iTCP:7070 -sTCP:LISTEN` shows `127.0.0.1:7070` and `192.168.67.1:7070` and no `*:7070`, and a call
+to the Mac's LAN address is refused before any connection is made (CAPTURE-614). Handoffs from a capture-scheduler
+without CAPTURE-614 write `CAPTURE_LEDGER_API_HOST=0.0.0.0` instead: then `lsof` shows `*:7070`, and only the range
+below keeps other machines out.
 
-To check that the range is in effect:
+Any container on this Mac that can route to the gateway can still connect to it, so
+`CAPTURE_LEDGER_API_ALLOW_FROM` stays: a connection from outside its ranges is closed before any HTTP is read
+(`src/api/allow-from.ts`); loopback is always allowed. The handoff sets it to the worker's own network
+(for example `192.168.67.0/24`), read from the worker's address.
 
-1. The last line of the startup log (`.dev/logs/api.log` when `dev:up` started the API) has a field
+If a listed address does not exist yet when the API starts — the containers' network is not up — the API
+still listens on `127.0.0.1` and tries the missing address again every 5 seconds. Meanwhile the startup log
+warns `Not listening on 192.168.67.1:7070 yet …` and its last line ends in `crawl level reports: blocked`;
+when the address appears, the log says `Now listening on 192.168.67.1 …` and repeats the last line with
+`ready`. Any other failure to listen (the port is taken, an address in the list is not an IP address)
+stops the API at startup.
+
+To check what is in effect:
+
+1. `lsof -nP -iTCP:7070 -sTCP:LISTEN` lists `127.0.0.1:7070` and the gateway, and no `*:7070`.
+2. The last line of the startup log (`.dev/logs/api.log` when `dev:up` started the API) has a field
    `allowFrom` listing the ranges. No such field, with the warning `… accepts connections from any address …`
    above it, means anyone who can reach the port gets through.
-2. Call the API at the Mac's own LAN address, not at `127.0.0.1`:
+3. Call the API at the Mac's own LAN address, not at `127.0.0.1`:
 
    ```sh
    curl -sS "http://$(ipconfig getifaddr "$(route -n get default | awk '/interface:/ {print $2}')"):7070/healthz"
-   # curl: (56) Recv failure: Connection reset by peer
+   # curl: (7) Failed to connect to … port 7070 … Connection refused
    ```
 
    On a VPN the default route can go through `utun…`, which has no such address, and the URL ends up as
    `http://:7070/healthz`; then name the LAN interface yourself (`ipconfig getifaddr en0`, or `en1`).
-   The log then has `Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM` with the caller in
-   `peer`. This call does not leave the Mac, so it shows that the API refuses an address outside the range;
-   it does not show what another machine sees.
+   An API listening on `0.0.0.0` (an older handoff) answers `curl: (56) Recv failure: Connection reset by peer`
+   instead, and the log has `Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM` with the caller in
+   `peer`. This call does not leave the Mac, so it does not show what another machine sees.
 
-What the range does not cover:
+What this does not cover:
 
-- **Without the line, anyone gets through.** An API started without `CAPTURE_LEDGER_API_ALLOW_FROM` (an
-  old capture-scheduler handoff, or the line removed from `.env.local`) accepts every address, other
-  machines included. Only the startup warning says so; crawls run as usual. Run capture-scheduler's
-  `pnpm run windmill:bootstrap` again, then `connect`, then restart the API.
-- **The range is a block of addresses, not "containers".** The line is `192.168.64.0/22`, that is
-  `192.168.64.0`–`192.168.67.255`. A machine on the LAN or a VPN with an address in that block gets
-  through, and so does any container on this Mac whose network is in it — including the pages that
-  BrowserHive's browsers open. Past the range, what stands is the API's own check of who is calling.
-- **The containers' network can move out of the range.** Apple Container's `default` network is
-  `192.168.67.0/24` on the machine this was written on — the top of the range. If it is ever recreated
-  on `192.168.68.0/24` or above, the worker's reports come from outside the range and are refused: crawls
-  stay `running`, and the startup log still says `ready`, because the API cannot see the containers'
-  addresses. Check the worker's address:
+- **Without the range line, anyone who can reach the gateway gets through** — containers on other networks of
+  this Mac, and with `0.0.0.0` other machines too. Only the startup warning says so; crawls run as usual. Run
+  capture-scheduler's `pnpm run windmill:bootstrap` again, then `connect`, then restart the API.
+- **The range is a block of addresses, not "containers".** With `192.168.67.0/24`, every container on the
+  worker's network gets through — including the pages that BrowserHive's browsers open. Past the range, what
+  stands is the API's own check of who is calling.
+- **The gateway can change.** When Apple Container's `default` network is recreated on another subnet, the
+  worker gets a new gateway, while the API still listens on the old address: the worker's reports are refused,
+  crawls stay `running`, and capture-scheduler's `pnpm run doctor` marks container→api ✗. Read the worker's gateway:
 
   ```sh
-  container inspect windmill-worker.capture-scheduler | jq -r '.[0].status.networks[].ipv4Address'
+  container inspect windmill-worker.capture-scheduler | jq -r '.[0].status.networks[].ipv4Gateway'
   ```
 
-  An address outside `192.168.64.0`–`192.168.67.255` means this has happened, and `.dev/logs/api.log`
-  has `Refused a connection …` lines with that address in `peer`. To fix it, add the network to the line in
-  `.env.local` (comma-separated) and restart the API:
+  To follow it, run `pnpm run dev:up` (it runs capture-scheduler's `windmill:bootstrap`, `connect`, the API and
+  `windmill:capture-ledger-token` in that order), or the same four by hand. Before CAPTURE-614 a change inside
+  `192.168.64.0/22` needed only `windmill:capture-ledger-token`; now every change needs the API restarted.
 
-  ```sh
-  CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22,192.168.68.0/24
-  ```
-
-  The next `connect` writes capture-scheduler's value back over it. The value comes from
-  `CONTAINER_NETWORK` in capture-scheduler's `scripts/env.ts`; until that changes, add the network again
-  after each `connect`.
+- **Whether a bound address survives its network going away and coming back** (Apple Container's system
+  restarted while the API runs) has not been checked. If container→api turns ✗ afterwards, restart the API.
 
 ## Troubleshooting
 
