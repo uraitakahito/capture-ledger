@@ -156,7 +156,7 @@ that rule too.
 | `pnpm run site:dev` / `site:build`        | This documentation site.                                                                                                                                                                 |
 | `pnpm run site:check`                     | Build the site and verify its references.                                                                                                                                                |
 | `pnpm run docs:shots`                     | Retake the screenshots the docs embed (no stack needed).                                                                                                                                 |
-| `pnpm run docs:figures`                   | Redraw the figures on the Databases page (needs Archify, no stack).                                                                                                                      |
+| `pnpm run docs:figures`                   | Redraw the figures on the docs pages (needs Archify, no stack).                                                                                                                          |
 
 ### What runs on the host, not in the stack
 
@@ -828,12 +828,16 @@ is recorded in `docs-site/src/assets/picker/shots-manifest.json`, and `pnpm run 
 it differs from the current source — a comment-only change included. The script writes the manifest;
 do not edit it by hand.
 
-## Redrawing the database figures
+## Redrawing the figures on the docs pages
 
-Every figure on [Databases](/capture-ledger/databases/) is drawn by
-[Archify](https://github.com/tt-a1i/archify) from `docs-site/figures/databases.json`. That file holds the tables,
-columns, keys and links, and says which table goes in which figure. The SVG and HTML drawn from it are committed, so
-building the site does not need Archify.
+The figures on [Architecture](/capture-ledger/architecture/) and [Databases](/capture-ledger/databases/) are drawn by
+[Archify](https://github.com/tt-a1i/archify). The SVG and HTML it draws are committed, so building the site does not
+need Archify. What you edit is the source of each page.
+
+- **Architecture**: `docs-site/figures/architecture.json` holds the parts, arrows and positions of each figure, in
+  Archify's own format. Text is written in both Japanese and English.
+- **Databases**: `docs-site/figures/databases.json` holds the tables, columns, keys and links, and says which table goes
+  in which figure.
 
 ```sh
 git clone --depth 1 --branch v3.3.5 https://github.com/tt-a1i/archify ../archify   # first time only
@@ -841,12 +845,13 @@ ARCHIFY=../archify/archify/bin/archify.mjs pnpm run docs:figures
 ```
 
 **When you add a migration that changes a table or a column, edit `databases.json` and redraw.** CI fails if you forget.
-Two things are checked.
+Two things are checked. Nothing compares `architecture.json` with the code, so when you change how the parts talk to each
+other, check that page by eye.
 
 - **The figures against their source**: `pnpm run site:check` compares the sha256 of the source and the script at the
   time of drawing with the current ones. It also checks that the headings the figures link to exist on both the English
   and the Japanese page.
-- **The source against Postgres**: CI compares tables, columns, types, NULLs, primary keys, unique keys and foreign keys
+- **`databases.json` against Postgres**: CI compares tables, columns, types, NULLs, primary keys, unique keys and foreign keys
   with a Postgres that ran every migration (`src/tools/db-figures-smoke.ts`). The tables of OpenFGA are not compared,
   because OpenFGA creates them.
 

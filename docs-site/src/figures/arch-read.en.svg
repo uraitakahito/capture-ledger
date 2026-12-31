@@ -1,0 +1,94 @@
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8194b2f02d2c705a92d68944d811ddea8052a138f268f53da2239145498bff93 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="56 66 690 355" width="690" height="355" style="min-width:559px" class="arch-read" role="group" aria-label="Reading one archive">
+<defs>
+<marker id="arch-read-en-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+</marker>
+<marker id="arch-read-en-arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+</marker>
+<marker id="arch-read-en-arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-security" />
+</marker>
+</defs>
+<path d="M 132 142 L 132 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 311.33333333333337 142 L 311.33333333333337 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 490.6666666666667 142 L 490.6666666666667 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 670 142 L 670 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<g>
+<path d="M 139 176 L 304.33333333333337 176" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-read-en-arrowhead-emphasis)"/>
+<g>
+<rect x="166.26666666666668" y="156" width="110.8" height="16" rx="3" class="c-mask"/>
+<text x="221.66666666666669" y="166" class="t-edge-emphasis" font-size="9" text-anchor="middle">1. I want this WACZ</text>
+</g>
+</g>
+<g>
+<path d="M 318.33333333333337 230 L 483.6666666666667 230" class="a-security" stroke-width="1.4" marker-end="url(#arch-read-en-arrowhead-security)"/>
+<g>
+<rect x="343" y="210" width="116" height="16" rx="3" class="c-mask"/>
+<text x="401" y="220" class="t-edge-security" font-size="9" text-anchor="middle">2. may they view it?</text>
+</g>
+</g>
+<g>
+<path d="M 483.6666666666667 284 L 318.33333333333337 284" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arch-read-en-arrowhead)"/>
+<g>
+<rect x="379.4" y="264" width="43.2" height="16" rx="3" class="c-mask"/>
+<text x="401" y="274" class="t-muted" font-size="9" text-anchor="middle">3. yes</text>
+</g>
+</g>
+<g>
+<path d="M 304.33333333333337 338 L 139 338" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arch-read-en-arrowhead)"/>
+<g>
+<rect x="161.0666666666667" y="318" width="121.2" height="16" rx="3" class="c-mask"/>
+<text x="221.66666666666669" y="328" class="t-muted" font-size="9" text-anchor="middle">4. signed URL (300 s)</text>
+</g>
+</g>
+<g>
+<path d="M 139 392 L 663 392" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-read-en-arrowhead-emphasis)"/>
+<g>
+<rect x="278" y="372" width="246" height="16" rx="3" class="c-mask"/>
+<text x="401" y="382" class="t-edge-emphasis" font-size="9" text-anchor="middle">5. read straight from the store with that URL</text>
+</g>
+</g>
+<a href="/capture-ledger/archive-ledger/#identity"><g class="fig-node"><title>Identity</title>
+<rect x="62" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="62" y="72" width="140" height="60" rx="6" class="c-frontend" stroke-width="1.5"/>
+<g class="semantic-sigil s-frontend" transform="translate(68 78) scale(0.6875)">
+<rect x="2" y="3" width="12" height="10" rx="2"/>
+<path d="M2 6.5h12"/>
+<circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+<circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+</g>
+<text x="132" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Caller</text>
+<text x="132" y="115" class="t-muted" font-size="7" text-anchor="middle">brings a token</text>
+</g></a>
+<a href="/capture-ledger/archive-ledger/#handing-out-urls"><g class="fig-node"><title>Handing out URLs</title>
+<rect x="241.33333333333337" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="241.33333333333337" y="72" width="140" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
+<g class="semantic-sigil s-backend" transform="translate(247.33333333333337 78) scale(0.6875)">
+<path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+</g>
+<text x="311.33333333333337" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">capture-ledger</text>
+<text x="311.33333333333337" y="115" class="t-muted" font-size="7" text-anchor="middle">API</text>
+</g></a>
+<a href="/capture-ledger/archive-ledger/#the-authorization-model"><g class="fig-node"><title>The authorization model</title>
+<rect x="420.6666666666667" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="420.6666666666667" y="72" width="140" height="60" rx="6" class="c-security" stroke-width="1.5"/>
+<g class="semantic-sigil s-security" transform="translate(426.6666666666667 78) scale(0.6875)">
+<path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+<path d="m5.8 8 1.5 1.5 3-3"/>
+</g>
+<text x="490.6666666666667" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">OpenFGA</text>
+<text x="490.6666666666667" y="115" class="t-muted" font-size="7" text-anchor="middle">permissions</text>
+</g></a>
+<a href="/capture-ledger/architecture/#addresses-in-development"><g class="fig-node"><title>Addresses in development</title>
+<rect x="600" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="600" y="72" width="140" height="60" rx="6" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(606 78) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="670" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SeaweedFS</text>
+<text x="670" y="115" class="t-muted" font-size="7" text-anchor="middle">store</text>
+</g></a>
+</svg>

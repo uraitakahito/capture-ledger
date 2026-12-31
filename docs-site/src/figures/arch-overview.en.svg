@@ -1,0 +1,153 @@
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8194b2f02d2c705a92d68944d811ddea8052a138f268f53da2239145498bff93 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 34 736 508" width="736" height="508" style="min-width:596px" class="arch-overview" role="group" aria-label="capture-ledger and the parts around it">
+<defs>
+<marker id="arch-overview-en-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+</marker>
+<marker id="arch-overview-en-arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+</marker>
+</defs>
+<path d="M 402 100 L 402 176" class="a-default" stroke-width="1.5" marker-end="url(#arch-overview-en-arrowhead)"/>
+<g>
+<path d="M 314 274.9 L 216 274.9" class="fig-halo" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+<path d="M 314 274.9 L 216 274.9" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-overview-en-arrowhead-emphasis)"/>
+</g>
+<g>
+<path d="M 216 291 L 314 291" class="fig-halo" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+<path d="M 216 291 L 314 291" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-overview-en-arrowhead-emphasis)"/>
+</g>
+<path d="M 128 314 L 128 476" class="a-default" stroke-width="1.5" marker-end="url(#arch-overview-en-arrowhead)"/>
+<path d="M 216 506 L 314 506" class="a-default" stroke-width="1.5" marker-end="url(#arch-overview-en-arrowhead)"/>
+<path d="M 402 392 L 402 476" class="a-default" stroke-width="1.5" marker-end="url(#arch-overview-en-arrowhead)"/>
+<g>
+<path d="M 490 220 L 588 220" class="fig-halo" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+<path d="M 490 220 L 588 220" class="a-default" stroke-width="1.5" marker-end="url(#arch-overview-en-arrowhead)"/>
+</g>
+<g>
+<path d="M 490 284 L 588 284" class="fig-halo" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+<path d="M 490 284 L 588 284" class="a-default" stroke-width="1.5" marker-end="url(#arch-overview-en-arrowhead)"/>
+</g>
+<g>
+<path d="M 490 348 L 588 348" class="fig-halo" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+<path d="M 490 348 L 588 348" class="a-default" stroke-width="1.5" marker-end="url(#arch-overview-en-arrowhead)"/>
+</g>
+<a href="/capture-ledger/archive-ledger/#identity"><g class="fig-node"><title>Identity</title>
+<rect x="314" y="40" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="40" width="176" height="60" rx="8" class="c-frontend" stroke-width="1.5"/>
+<g class="semantic-sigil s-frontend" transform="translate(320 46) scale(0.6875)">
+<rect x="2" y="3" width="12" height="10" rx="2"/>
+<path d="M2 6.5h12"/>
+<circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+<circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+</g>
+<text x="402" y="68" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Caller</text>
+<text x="402" y="84" class="t-muted" font-size="10.5" text-anchor="middle">capture-workbench etc.</text>
+</g></a>
+<a href="/capture-ledger/architecture/#module-layout"><g class="fig-node"><title>Module layout</title>
+<rect x="314" y="176" width="176" height="216" rx="8" class="c-mask"/>
+<rect x="314" y="176" width="176" height="216" rx="8" class="c-backend" stroke-width="1.5"/>
+<g class="semantic-sigil s-backend" transform="translate(320 182) scale(0.6875)">
+<path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+</g>
+<text x="402" y="282" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">capture-ledger</text>
+<text x="402" y="298" class="t-muted" font-size="10.5" text-anchor="middle">API and schedules</text>
+</g></a>
+<a href="/capture-ledger/architecture/#a-crawl-goes-round-level-by-level"><g class="fig-node"><title>A crawl goes round level by level</title>
+<rect x="40" y="254" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="40" y="254" width="176" height="60" rx="8" class="c-messagebus" stroke-width="1.5"/>
+<g class="semantic-sigil s-messagebus" transform="translate(46 260) scale(0.6875)">
+<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+<circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+<circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+<circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+</g>
+<text x="128" y="282" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Crawl flow</text>
+<text x="128" y="298" class="t-muted" font-size="10.5" text-anchor="middle">runs on Windmill</text>
+</g></a>
+<a href="/capture-ledger/architecture/#a-crawl-goes-round-level-by-level"><g class="fig-node"><title>A crawl goes round level by level</title>
+<rect x="40" y="476" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="40" y="476" width="176" height="60" rx="8" class="c-cloud" stroke-width="1.5"/>
+<g class="semantic-sigil s-cloud" transform="translate(46 482) scale(0.6875)">
+<path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+</g>
+<text x="128" y="504" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">BrowserHive</text>
+<text x="128" y="520" class="t-muted" font-size="10.5" text-anchor="middle">captures with Chromium</text>
+</g></a>
+<a href="/capture-ledger/architecture/#every-read-asks-for-permission-first"><g class="fig-node"><title>Every read asks for permission first</title>
+<rect x="314" y="476" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="476" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(320 482) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="402" y="504" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">SeaweedFS</text>
+<text x="402" y="520" class="t-muted" font-size="10.5" text-anchor="middle">what was captured</text>
+</g></a>
+<a href="/capture-ledger/databases/"><g class="fig-node"><title>Databases</title>
+<rect x="588" y="176" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="176" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 182) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="204" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Postgres</text>
+<text x="676" y="220" class="t-muted" font-size="10.5" text-anchor="middle">crawls and records</text>
+</g></a>
+<a href="/capture-ledger/archive-ledger/#the-authorization-model"><g class="fig-node"><title>The authorization model</title>
+<rect x="588" y="254" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="254" width="176" height="60" rx="8" class="c-security" stroke-width="1.5"/>
+<g class="semantic-sigil s-security" transform="translate(594 260) scale(0.6875)">
+<path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+<path d="m5.8 8 1.5 1.5 3-3"/>
+</g>
+<text x="676" y="282" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OpenFGA</text>
+<text x="676" y="298" class="t-muted" font-size="10.5" text-anchor="middle">who may view what</text>
+</g></a>
+<a href="/capture-ledger/archive-ledger/#full-text-search"><g class="fig-node"><title>Full-text search</title>
+<rect x="588" y="332" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="332" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 338) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="360" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OpenSearch</text>
+<text x="676" y="376" class="t-muted" font-size="10.5" text-anchor="middle">index of page text</text>
+</g></a>
+<g>
+<rect x="414.6" y="128" width="62.8" height="14" rx="3" class="c-mask"/>
+<text x="446" y="138" class="t-edge-default" font-size="10" font-weight="500" textLength="58.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">start, read</text>
+</g>
+<g>
+<rect x="243.2" y="254.89999999999998" width="43.6" height="14" rx="3" class="c-mask"/>
+<text x="265" y="264.9" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">a level</text>
+</g>
+<g>
+<rect x="236" y="299" width="58" height="14" rx="3" class="c-mask"/>
+<text x="265" y="309" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">the report</text>
+</g>
+<g>
+<rect x="134" y="385" width="30" height="14" rx="3" class="c-mask"/>
+<text x="149" y="395" class="t-edge-default" font-size="10" font-weight="500" text-anchor="middle">URLs</text>
+</g>
+<g>
+<rect x="236" y="486" width="58" height="14" rx="3" class="c-mask"/>
+<text x="265" y="496" class="t-edge-default" font-size="10" font-weight="500" textLength="54" lengthAdjust="spacingAndGlyphs" text-anchor="middle">WACZ files</text>
+</g>
+<g>
+<rect x="416.8" y="424" width="72.4" height="14" rx="3" class="c-mask"/>
+<text x="453" y="434" class="t-edge-default" font-size="10" font-weight="500" textLength="68.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">reads results</text>
+</g>
+<g>
+<rect x="517.2" y="200" width="43.6" height="14" rx="3" class="c-mask"/>
+<text x="539" y="210" class="t-edge-default" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">records</text>
+</g>
+<g>
+<rect x="519.6" y="264" width="38.8" height="14" rx="3" class="c-mask"/>
+<text x="539" y="274" class="t-edge-default" font-size="10" font-weight="500" textLength="34.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">checks</text>
+</g>
+<g>
+<rect x="514.8" y="328" width="48.4" height="14" rx="3" class="c-mask"/>
+<text x="539" y="338" class="t-edge-default" font-size="10" font-weight="500" textLength="44.4" lengthAdjust="spacingAndGlyphs" text-anchor="middle">searches</text>
+</g>
+</svg>

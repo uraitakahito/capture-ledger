@@ -1,4 +1,4 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:d387ccfd2c9e991d40b46889726a4f773f4e1fd2d0f8e1af2260aee90661e60a -->
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:431c1e961d0acfcc265e0ebe88d3f65db552ae92bf2aba09d11634b7120ad7c0 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="26 34 832 344" width="832" height="344" style="min-width:706px" class="db-openfga" role="group" aria-label="The tables of the OpenFGA database">
 <defs>
 <marker id="db-openfga-en-er-one-optional-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">

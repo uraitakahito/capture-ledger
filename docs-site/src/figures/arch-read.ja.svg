@@ -1,0 +1,94 @@
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8194b2f02d2c705a92d68944d811ddea8052a138f268f53da2239145498bff93 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="56 66 690 355" width="690" height="355" style="min-width:559px" class="arch-read" role="group" aria-label="アーカイブを 1 つ読む時">
+<defs>
+<marker id="arch-read-ja-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+</marker>
+<marker id="arch-read-ja-arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+</marker>
+<marker id="arch-read-ja-arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-security" />
+</marker>
+</defs>
+<path d="M 132 142 L 132 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 311.33333333333337 142 L 311.33333333333337 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 490.6666666666667 142 L 490.6666666666667 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 670 142 L 670 415" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<g>
+<path d="M 139 176 L 304.33333333333337 176" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-read-ja-arrowhead-emphasis)"/>
+<g>
+<rect x="155.86666666666667" y="156" width="131.60000000000002" height="16" rx="3" class="c-mask"/>
+<text x="221.66666666666669" y="166" class="t-edge-emphasis" font-size="9" text-anchor="middle">1. この WACZ を読みたい</text>
+</g>
+</g>
+<g>
+<path d="M 318.33333333333337 230 L 483.6666666666667 230" class="a-security" stroke-width="1.4" marker-end="url(#arch-read-ja-arrowhead-security)"/>
+<g>
+<rect x="340.4" y="210" width="121.2" height="16" rx="3" class="c-mask"/>
+<text x="401" y="220" class="t-edge-security" font-size="9" text-anchor="middle">2. この人は見られるか</text>
+</g>
+</g>
+<g>
+<path d="M 483.6666666666667 284 L 318.33333333333337 284" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arch-read-ja-arrowhead)"/>
+<g>
+<rect x="366.4" y="264" width="69.2" height="16" rx="3" class="c-mask"/>
+<text x="401" y="274" class="t-muted" font-size="9" text-anchor="middle">3. 見られる</text>
+</g>
+</g>
+<g>
+<path d="M 304.33333333333337 338 L 139 338" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arch-read-ja-arrowhead)"/>
+<g>
+<rect x="150.66666666666669" y="318" width="142" height="16" rx="3" class="c-mask"/>
+<text x="221.66666666666669" y="328" class="t-muted" font-size="9" text-anchor="middle">4. 署名付き URL（300 秒）</text>
+</g>
+</g>
+<g>
+<path d="M 139 392 L 663 392" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-read-ja-arrowhead-emphasis)"/>
+<g>
+<rect x="337.8" y="372" width="126.4" height="16" rx="3" class="c-mask"/>
+<text x="401" y="382" class="t-edge-emphasis" font-size="9" text-anchor="middle">5. その URL で直に読む</text>
+</g>
+</g>
+<a href="/capture-ledger/ja/archive-ledger/#身元"><g class="fig-node"><title>身元</title>
+<rect x="62" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="62" y="72" width="140" height="60" rx="6" class="c-frontend" stroke-width="1.5"/>
+<g class="semantic-sigil s-frontend" transform="translate(68 78) scale(0.6875)">
+<rect x="2" y="3" width="12" height="10" rx="2"/>
+<path d="M2 6.5h12"/>
+<circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
+<circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
+</g>
+<text x="132" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">呼び出し元</text>
+<text x="132" y="115" class="t-muted" font-size="7" text-anchor="middle">トークンで名乗る</text>
+</g></a>
+<a href="/capture-ledger/ja/archive-ledger/#url-を発行する"><g class="fig-node"><title>URL を発行する</title>
+<rect x="241.33333333333337" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="241.33333333333337" y="72" width="140" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
+<g class="semantic-sigil s-backend" transform="translate(247.33333333333337 78) scale(0.6875)">
+<path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+</g>
+<text x="311.33333333333337" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">capture-ledger</text>
+<text x="311.33333333333337" y="115" class="t-muted" font-size="7" text-anchor="middle">API</text>
+</g></a>
+<a href="/capture-ledger/ja/archive-ledger/#認可モデル"><g class="fig-node"><title>認可モデル</title>
+<rect x="420.6666666666667" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="420.6666666666667" y="72" width="140" height="60" rx="6" class="c-security" stroke-width="1.5"/>
+<g class="semantic-sigil s-security" transform="translate(426.6666666666667 78) scale(0.6875)">
+<path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+<path d="m5.8 8 1.5 1.5 3-3"/>
+</g>
+<text x="490.6666666666667" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">OpenFGA</text>
+<text x="490.6666666666667" y="115" class="t-muted" font-size="7" text-anchor="middle">権限</text>
+</g></a>
+<a href="/capture-ledger/ja/architecture/#開発環境での宛先"><g class="fig-node"><title>開発環境での宛先</title>
+<rect x="600" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="600" y="72" width="140" height="60" rx="6" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(606 78) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="670" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SeaweedFS</text>
+<text x="670" y="115" class="t-muted" font-size="7" text-anchor="middle">置き場</text>
+</g></a>
+</svg>

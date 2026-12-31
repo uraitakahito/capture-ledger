@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// docs のデータベースの図を Archify (https://github.com/tt-a1i/archify。MIT) で描く・描いた物が元より古くないかを見る。
+// docs の「データベース」と「アーキテクチャ」の図を Archify (https://github.com/tt-a1i/archify。MIT) で描く・描いた物が元より
+// 古くないかを見る。
 //
-//   元        docs-site/figures/databases.json   表・列・結び・図ごとの置き場。日本語と英語を 1 つの file に持つ
+//   元        docs-site/figures/databases.json      表・列・結び・図ごとの置き場。日本語と英語を 1 つの file に持つ
+//             docs-site/figures/architecture.json   図ごとの Archify の入力 (spec) と、箱から飛ぶ先。言語の持ち方は同じ
 //   描いた物  docs-site/public/figures/databases/index.html・docs-site/public/ja/figures/databases/index.html
 //               全部の表と列の図 (Archify の操作できるページ。1 つの file で閉じ、どこへも取りに行かない)
-//             docs-site/src/figures/db-<名>.<言語>.svg
-//               「データベース」のページの中の図。ページの色を読み、表から解説へ飛べる (src/plugins/hast-db-figure.ts が埋める)
+//             docs-site/src/figures/db-<名>.<言語>.svg・docs-site/src/figures/arch-<名>.<言語>.svg
+//               ページの中の図。ページの色を読み、表や箱から解説へ飛べる (src/plugins/hast-docs-figure.ts が埋める)
 //
 //   ARCHIFY=<Archify の bin/archify.mjs の path> node scripts/docs-figures.mjs   描き直す
 //   node scripts/docs-figures.mjs --check   描いた物が元と合うか・図の link の先の見出しが在るかを見る (site:check が走らせる。Archify は要らない)
@@ -13,7 +15,7 @@
 //
 // 描いた物は repo に入れ、手で直さない。元と、この script (ARCHIFY_VERSION も中に在る) の sha256 を描いた物に書き、
 // --check は、その sha256 と今の物を比べる。元の表と列が本物の DB と合うかは src/tools/db-figures-smoke.ts が CI で見る。
-// 描き直し方は docs の「開発環境」の「データベースの図を描き直す」。
+// 描き直し方は docs の「開発環境」の「ページの図を描き直す」。
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -34,27 +36,36 @@ const BASE = "/capture-ledger/";
 const LANGS = ["en", "ja"];
 
 // ページの中の図は、本文の欄に合わせて縮む (src/styles/figures.css)。読ませる字が、映って MIN_TEXT_PX を割る幅までは
-// 縮めない (それより狭い欄では横に送る)。読ませる字は、表の図では列の名と型 (Archify の 10.5px)、全体像では箱の名前
-// (figures.css の 12px)。
+// 縮めない (それより狭い欄では横に送る)。読ませる字は、表の図では列の名と型 (Archify の 10.5px)、DB の全体像では箱の名前
+// (figures.css の 12px)、「アーキテクチャ」の図では線の名前 (figures.css の 11px)。
 const TEXT_PX = 10.5;
-const OVERVIEW_TEXT_PX = 12;
+const BOX_TEXT_PX = 12;
+const EDGE_TEXT_PX = 11;
 const MIN_TEXT_PX = 8.9;
 // 広い画面での本文の欄 (Starlight の --sl-content-width の 45rem)。最小の幅がこれを超える図は、どの画面でも右端が切れる。
 const COLUMN_PX = 720;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SOURCE = join(root, "docs-site/figures/databases.json");
 const SVG_DIR = join(root, "docs-site/src/figures");
 const pageOf = (lang) =>
   join(root, "docs-site/public", lang === "en" ? "" : lang, "figures/databases/index.html");
 const docsOf = (lang) => join(root, "docs-site/src/content/docs", lang === "en" ? "" : lang);
 
-const source = JSON.parse(readFileSync(SOURCE, "utf8"));
-const digest = createHash("sha256")
-  .update(readFileSync(SOURCE))
-  .update(readFileSync(fileURLToPath(import.meta.url)))
-  .digest("hex");
-const NOTE = `<!-- docs-site/figures/databases.json から Archify ${ARCHIFY_VERSION} で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:${digest} -->`;
+/** 図の元 1 つと、それから描いた物の頭に書く覚え書き。 */
+const readSource = (name) => {
+  const file = `docs-site/figures/${name}.json`;
+  const bytes = readFileSync(join(root, file));
+  const digest = createHash("sha256")
+    .update(bytes)
+    .update(readFileSync(fileURLToPath(import.meta.url)))
+    .digest("hex");
+  return {
+    json: JSON.parse(bytes.toString("utf8")),
+    note: `<!-- ${file} から Archify ${ARCHIFY_VERSION} で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:${digest} -->`,
+  };
+};
+const { json: source, note: DB_NOTE } = readSource("databases");
+const { json: architecture, note: ARCH_NOTE } = readSource("architecture");
 
 const fail = (message) => {
   console.error(`NG: ${message}`);
@@ -284,7 +295,7 @@ const extentOf = (body) => {
  * src/styles/figures.css が class に付ける (明るい・暗いに付いていく)。表は解説への link で包む。
  * 印の id は、1 ページに何枚も埋めても混ざらないように、図の名を頭に付ける。
  */
-const embeddable = (svg, name, { title, own, links, textPx = TEXT_PX }) => {
+const embeddable = (svg, name, { note, title, own, links, textPx = TEXT_PX }) => {
   let body = svg
     .replaceAll(/<style[\s\S]*?<\/style>/g, "")
     .replaceAll(/<metadata[\s\S]*?<\/metadata>/g, "")
@@ -354,7 +365,7 @@ const embeddable = (svg, name, { title, own, links, textPx = TEXT_PX }) => {
     );
   }
   return [
-    NOTE,
+    note,
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}" style="min-width:${minWidth}px" class="${name.slice(0, -3)}" role="group" aria-label="${escapeText(title)}">`,
     out,
     "</svg>",
@@ -389,30 +400,35 @@ const draw = () => {
     return readFileSync(join(work, `${name}.svg`), "utf8");
   };
 
+  /** 元が Archify の入力 (spec) をそのまま持つ図。表の図と違い、箱ごとに飛ぶ先 (links) を持つ。 */
+  const putSpec = (note, name, figure, lang, textPx) => {
+    const spec = localize(figure.spec, lang);
+    put(
+      join(SVG_DIR, `${name}.${lang}.svg`),
+      embeddable(svgOf(spec.diagram_type, `${name}.${lang}`, spec), `${name}-${lang}`, {
+        note,
+        title: figure.title[lang],
+        textPx,
+        own: () => true,
+        links: (id) => {
+          const link = figure.links[id];
+          return link && { href: hrefOf(link.page, lang), title: link.title[lang] };
+        },
+      }),
+    );
+  };
+
   rmSync(SVG_DIR, { recursive: true, force: true });
   for (const lang of LANGS) {
     const html = join(work, `whole.${lang}.html`);
     archify("render", "erd", input(`whole.${lang}`, wholeErd(lang)), html, "--quality", "standard");
     const page = linkCards(readFileSync(html, "utf8"), lang);
-    put(pageOf(lang), page.replace("\n", `\n${NOTE}\n`));
+    put(pageOf(lang), page.replace("\n", `\n${DB_NOTE}\n`));
 
-    const { overview } = source;
-    put(
-      join(SVG_DIR, `db-overview.${lang}.svg`),
-      embeddable(
-        svgOf("architecture", `overview.${lang}`, localize(overview.spec, lang)),
-        `db-overview-${lang}`,
-        {
-          title: overview.title[lang],
-          textPx: OVERVIEW_TEXT_PX,
-          own: () => true,
-          links: (id) => {
-            const link = overview.links[id];
-            return link && { href: hrefOf(link.page, lang), title: link.title[lang] };
-          },
-        },
-      ),
-    );
+    putSpec(DB_NOTE, "db-overview", source.overview, lang, BOX_TEXT_PX);
+    for (const figure of architecture.figures) {
+      putSpec(ARCH_NOTE, `arch-${figure.id}`, figure, lang, EDGE_TEXT_PX);
+    }
     for (const figure of source.figures) {
       put(
         join(SVG_DIR, `db-${figure.id}.${lang}.svg`),
@@ -420,6 +436,7 @@ const draw = () => {
           svgOf("erd", `${figure.id}.${lang}`, partErd(figure, lang)),
           `db-${figure.id}-${lang}`,
           {
+            note: DB_NOTE,
             title: figure.title[lang],
             own: (id) => tables.get(id).group === figure.id,
             links: (id) => ({
@@ -447,18 +464,23 @@ const slug = (heading) =>
 
 const check = () => {
   const problems = [];
-  const expected = new Set(
+  const expected = new Map(
     LANGS.flatMap((lang) => [
-      pageOf(lang),
-      ...["overview", ...source.figures.map((figure) => figure.id)].map((name) =>
+      [pageOf(lang), DB_NOTE],
+      ...["overview", ...source.figures.map((figure) => figure.id)].map((name) => [
         join(SVG_DIR, `db-${name}.${lang}.svg`),
-      ),
+        DB_NOTE,
+      ]),
+      ...architecture.figures.map((figure) => [
+        join(SVG_DIR, `arch-${figure.id}.${lang}.svg`),
+        ARCH_NOTE,
+      ]),
     ]),
   );
-  for (const file of expected) {
+  for (const [file, note] of expected) {
     const name = relative(root, file);
     if (!existsSync(file)) problems.push(`${name} が無い`);
-    else if (!readFileSync(file, "utf8").slice(0, 1000).includes(NOTE)) {
+    else if (!readFileSync(file, "utf8").slice(0, 1000).includes(note)) {
       problems.push(`${name} が、元か描く script の今の中身で描いた物でない`);
     }
   }
@@ -469,7 +491,9 @@ const check = () => {
 
   const pages = [
     ...[...tables.values()].map((table) => table.page),
-    ...Object.values(source.overview.links).map((link) => link.page),
+    ...[source.overview, ...architecture.figures].flatMap(({ links }) =>
+      Object.values(links).map((link) => link.page),
+    ),
   ];
   for (const lang of LANGS) {
     for (const destination of pages) {
@@ -481,7 +505,7 @@ const check = () => {
         ? [...readFileSync(file, "utf8").matchAll(/^#{2,6} (.+)$/gm)].map((m) => slug(m[1]))
         : undefined;
       if (headings === undefined || (anchor !== undefined && !headings.includes(anchor))) {
-        problems.push(`databases.json の link の先が無い (${lang}): ${target}`);
+        problems.push(`図の link の先が無い (${lang}): ${target}`);
       }
     }
   }
@@ -503,7 +527,7 @@ const check = () => {
     console.error("描き直しは scripts/docs-figures.mjs (元と一緒に commit する)");
     process.exit(1);
   }
-  console.log(`データベースの図は元と合う (${expected.size} 個の file)`);
+  console.log(`docs の図は元と合う (${expected.size} 個の file)`);
 };
 
 /**
@@ -512,20 +536,26 @@ const check = () => {
  */
 const checkBuilt = () => {
   const dist = join(root, "docs-site/dist");
-  const count = 1 + source.figures.length;
+  const pages = [
+    { page: "databases/", count: 1 + source.figures.length },
+    { page: "architecture/", count: architecture.figures.length },
+  ];
   const problems = [];
   let links = 0;
   for (const lang of LANGS) {
     const at = lang === "en" ? "" : `${lang}/`;
-    const html = readFileSync(join(dist, at, "databases/index.html"), "utf8");
-    const figures = [
-      ...html.matchAll(/<figure class="db-figure not-content"><svg[\s\S]*?<\/figure>/g),
-    ].map((m) => m[0]);
-    if (figures.length !== count || html.includes("data-db-figure")) {
-      problems.push(`${at}databases/ の図が ${count} 枚でない (${figures.length} 枚)`);
-    }
-    figures.forEach((svg, i) => {
-      if (!svg.includes("<a ")) problems.push(`${at}databases/ の ${i + 1} 枚目の図に link が無い`);
+    const figures = pages.flatMap(({ page, count }) => {
+      const html = readFileSync(join(dist, at, page, "index.html"), "utf8");
+      const found = [
+        ...html.matchAll(/<figure class="docs-figure not-content"><svg[\s\S]*?<\/figure>/g),
+      ].map((m) => m[0]);
+      if (found.length !== count || html.includes("data-docs-figure")) {
+        problems.push(`${at}${page} の図が ${count} 枚でない (${found.length} 枚)`);
+      }
+      found.forEach((svg, i) => {
+        if (!svg.includes("<a ")) problems.push(`${at}${page} の ${i + 1} 枚目の図に link が無い`);
+      });
+      return found;
     });
     const hrefs = figures.flatMap((svg) => [...svg.matchAll(/ href="([^"]+)"/g)].map((m) => m[1]));
     for (const href of new Set(hrefs)) {
@@ -544,7 +574,7 @@ const checkBuilt = () => {
   }
   if (problems.length > 0) fail(problems.join("\nNG: "));
   console.log(
-    `ビルドしたサイトに図が入っている (${count} 枚 × ${LANGS.length} 言語・link ${links} 本)`,
+    `ビルドしたサイトに図が入っている (${pages.reduce((sum, { count }) => sum + count, 0)} 枚 × ${LANGS.length} 言語・link ${links} 本)`,
   );
 };
 

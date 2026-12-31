@@ -81,7 +81,7 @@
     "crawl: AI の担当がクロールを始める・様子を見る (`src/tools/crawl.ts`。CAPTURE-450)。app client ai の token で叩く。",
     "client の secret は .dev/idp-ai.env (idp:bootstrap が書く) から読み、secret も token も出さない。止める命令は無い (ai の scope は始める・読むだけ)。",
     "docs:shots: CI では走らない。`src/api/picker.ts` を変えたら撮り直す (しないと site:check が落ちる)。",
-    "docs:figures: データベースのページの図を描き直す (`scripts/docs-figures.mjs`)。ARCHIFY に Archify の bin/archify.mjs の path が要る。",
+    "docs:figures: docs のページ (アーキテクチャ・データベース) の図を描き直す (`scripts/docs-figures.mjs`)。ARCHIFY に Archify の bin/archify.mjs の path が要る。",
     "表や列を足したら docs-site/figures/databases.json を直して描き直す (しないと CI の Database figures against Postgres が落ちる)。",
     "fix:eval: 直す係の評価 (`src/tools/fix-eval.ts`)。**Claude を本当に呼ぶので、お金が掛かる**",
     "(見本ごとと合計の費用を出す)。CI では走らない。鍵と ts-compile の宛先が要る。",

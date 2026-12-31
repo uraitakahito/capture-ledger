@@ -6,7 +6,7 @@ description: capture-ledger と OpenFGA がそれぞれ持つ Postgres と、そ
 capture-ledger の開発スタックには **Postgres が 2 つ**あります。別々のものを入れる、
 別々のデータベースです。
 
-<figure data-db-figure="overview"></figure>
+<figure data-docs-figure="db-overview"></figure>
 
 <p class="sr-only">図：capture-ledger は、自分の Postgres（postgres）に SQL で読み書きする。その DB の表は、取り込みとアーカイブ・クロール・robots.txt・Capture scripts・前回からの変化・Kysely の帳簿の 6 つのまとまりに分かれる。OpenFGA へは HTTP API で書き、OpenFGA だけが自分の Postgres（openfga-db）に SQL で読み書きする。</p>
 
@@ -46,7 +46,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 取り込みを投げた記録から、できた WACZ の記録と、OpenFGA へ送る予定のタプルまでです。
 
-<figure data-db-figure="captures"></figure>
+<figure data-docs-figure="db-captures"></figure>
 
 <p class="sr-only">図：archives の 1 行に、archive_pages・archive_screenshots・archive_fidelity_checks の行が外部キーで付く。archives は crawl_id で crawls を指し、task_id の値で capture_submissions と結ぶ。fga_outbox は、payload の中の値で archives を指す。</p>
 
@@ -63,7 +63,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 `crawls` の 1 行がクロール 1 本で、段・ページ・リンク・規則の決めたことが、その下に付きます。
 
-<figure data-db-figure="crawls"></figure>
+<figure data-docs-figure="db-crawls"></figure>
 
 <p class="sr-only">図：crawls の 1 行に、crawl_levels・crawl_pages・crawl_links・crawl_decisions・crawl_requests の行が外部キーで付く。crawls は schedule_id で crawl_schedules を指す。crawl_links は from_page で crawl_pages を指す。crawl_pages は task_id の値で capture_submissions と結ぶ。</p>
 
@@ -82,7 +82,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 段を起こすたびに読んだ robots.txt と、それでも撮ってよいと決めた例外です。
 
-<figure data-db-figure="robots"></figure>
+<figure data-docs-figure="db-robots"></figure>
 
 <p class="sr-only">図：crawls の 1 行に crawl_robots の行が付き、その 1 行に crawl_robots_lines の行が付く。crawl_robots は body_sha256 で robots_txt_bodies を指す。crawl_pages は robots_exemption_id で robots_exemptions を指す。</p>
 
@@ -97,7 +97,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 クロールが名指す capture scripts と、中身を隠した物の控えの表です。
 
-<figure data-db-figure="scripts"></figure>
+<figure data-docs-figure="db-scripts"></figure>
 
 <p class="sr-only">図：crawls は、capture_scripts 列の中の値で capture_scripts の版と hidden_script_sources を指す。hidden_script_disclosures は crawl_id の外部キーで crawls に付く。host_types は、どの表とも結ばない。</p>
 
@@ -112,7 +112,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 定期の回どうしを比べた結果です。差分は WACZ から作り直せる物、`derivations` は Claude が作った物で、表を分けてあります。
 
-<figure data-db-figure="changes"></figure>
+<figure data-docs-figure="db-changes"></figure>
 
 <p class="sr-only">図：crawl_changes は crawl_id で crawls を、derivation_id で derivations を指す。page_changes は crawl_id で crawls を、archive_id で archives を指す。derivations は archive_id で archives を指す。</p>
 
@@ -128,7 +128,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 OpenFGA が自分で作る表です。表どうしに外部キーは無く、どれも `store` の値で仕切られます。
 
-<figure data-db-figure="openfga"></figure>
+<figure data-docs-figure="db-openfga"></figure>
 
 <p class="sr-only">図：authorization_model・tuple・changelog・assertion は、store 列の値で store の行と結ぶ（外部キーは無い）。goose_db_version は、どの表とも結ばない。</p>
 
