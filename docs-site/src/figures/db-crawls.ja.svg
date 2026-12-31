@@ -1,0 +1,429 @@
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:0419ec6c1664e0ee4cf6d109ba153fea43cdc94a37e2e9ded2861bb75267a158 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="26 34 832 680" width="832" height="680" style="min-width:714px" class="db-crawls" role="group" aria-label="クロールの表">
+<defs>
+<marker id="db-crawls-ja-er-one-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">
+<path d="M 5 1 L 5 15"/>
+</marker>
+<marker id="db-crawls-ja-er-one-optional-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">
+<path d="M 5 1 L 5 15"/>
+<circle cx="18.5" cy="8" r="2.6" class="c-mask"/>
+<circle cx="18.5" cy="8" r="2.6"/>
+</marker>
+<marker id="db-crawls-ja-er-many-optional-end" markerWidth="24" markerHeight="18" refX="22" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">
+<path d="M 8 8 L 22 1 M 8 8 L 22 8 M 8 8 L 22 15"/>
+<circle cx="3.5" cy="8" r="2.6" class="c-mask"/>
+<circle cx="3.5" cy="8" r="2.6"/>
+</marker>
+</defs>
+<path d="M 596 160 L 596 372" class="a-default" stroke-width="1.5"/>
+<path d="M 322 240 L 264 240 Q 256 240 256 248 L 256 296" class="a-default" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<path d="M 272 136 L 322 136" class="a-default" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-optional-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<path d="M 454 256 L 454 296" class="a-default" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<path d="M 562 136 L 612 136" class="a-default" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<path d="M 562 160 L 596 160 M 596 372 L 612 372" class="a-default" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<path d="M 562 396 L 612 396" class="a-default" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<path d="M 562 176 L 578 176 Q 586 176 586 184 L 586 612 Q 586 620 578 620 L 562 620" class="a-default" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<path d="M 256 532 L 256 484 Q 256 476 264 476 L 322 476" class="a-dashed" stroke-width="1.5" marker-start="url(#db-crawls-ja-er-one-optional-start)" marker-end="url(#db-crawls-ja-er-many-optional-end)"/>
+<a href="/capture-ledger/ja/databases/crawl-schedules/"><g class="fig-node er-hue-database"><title>crawl_schedules — 定期実行の予定</title>
+<rect x="32" y="40" width="240" height="176" rx="8" class="c-mask"/>
+<rect x="32" y="40" width="240" height="176" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 40 40 H 264 A 8 8 0 0 1 272 48 V 70 H 32 V 48 A 8 8 0 0 1 40 40 Z"/>
+<path class="er-table-cap" d="M 44 41.4 H 260" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(40 47) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="152" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">crawl_schedules</text>
+<line x1="32" y1="70" x2="272" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="32" y1="70" x2="272" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="42" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="53" y="85" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="74" y="85" class="t-primary er-name-pk" font-size="11">id</text>
+<text x="260" y="85" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="32" y1="90" x2="272" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="36" y="91" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="74" y="105" class="t-primary" font-size="11">org_id</text>
+<text x="260" y="105" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="32" y1="110" x2="272" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="74" y="125" class="t-primary" font-size="11">name</text>
+<text x="260" y="125" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="32" y1="130" x2="272" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="36" y="131" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="74" y="145" class="t-primary" font-size="11">cron</text>
+<text x="260" y="145" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="32" y1="150" x2="272" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="74" y="165" class="t-primary" font-size="11">next_run_at</text>
+<text x="260" y="165" class="er-type" font-size="10.5" text-anchor="end">timestamptz</text>
+</g>
+<g>
+<line x1="32" y1="170" x2="272" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="36" y="171" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="74" y="185" class="t-primary" font-size="11">recipe</text>
+<text x="260" y="185" class="er-type" font-size="10.5" text-anchor="end">jsonb</text>
+</g>
+<g>
+<line x1="32" y1="190" x2="272" y2="190" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="74" y="205" class="t-primary" font-size="11">ほか 11 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/crawl-requests/"><g class="fig-node er-hue-database"><title>crawl_requests — クロールを始める要求の鍵</title>
+<rect x="32" y="296" width="240" height="136" rx="8" class="c-mask"/>
+<rect x="32" y="296" width="240" height="136" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 40 296 H 264 A 8 8 0 0 1 272 304 V 326 H 32 V 304 A 8 8 0 0 1 40 296 Z"/>
+<path class="er-table-cap" d="M 44 297.4 H 260" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(40 303) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="152" y="315" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">crawl_requests</text>
+<line x1="32" y1="326" x2="272" y2="326" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="32" y1="326" x2="272" y2="326" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="42" y="331" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="53" y="341" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="74" y="341" class="t-primary er-name-pk" font-size="11">org_id</text>
+<text x="260" y="341" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="32" y1="346" x2="272" y2="346" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="36" y="347" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="42" y="351" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="53" y="361" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="74" y="361" class="t-primary er-name-pk" font-size="11">key</text>
+<text x="260" y="361" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="32" y1="366" x2="272" y2="366" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="42" y="371" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="53" y="381" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="74" y="381" class="t-primary" font-size="11">crawl_id</text>
+<text x="260" y="381" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="32" y1="386" x2="272" y2="386" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="36" y="387" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="74" y="401" class="t-primary" font-size="11">answer</text>
+<text x="260" y="401" class="er-type" font-size="10.5" text-anchor="end">jsonb</text>
+</g>
+<g>
+<line x1="32" y1="406" x2="272" y2="406" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="74" y="421" class="t-primary" font-size="11">ほか 2 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/#crawls"><g class="fig-node er-hue-database"><title>crawls — クロール</title>
+<rect x="322" y="40" width="240" height="216" rx="8" class="c-mask"/>
+<rect x="322" y="40" width="240" height="216" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 330 40 H 554 A 8 8 0 0 1 562 48 V 70 H 322 V 48 A 8 8 0 0 1 330 40 Z"/>
+<path class="er-table-cap" d="M 334 41.4 H 550" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(330 47) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="442" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">crawls</text>
+<line x1="322" y1="70" x2="562" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="322" y1="70" x2="562" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="332" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="343" y="85" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="364" y="85" class="t-primary er-name-pk" font-size="11">id</text>
+<text x="550" y="85" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="322" y1="90" x2="562" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="91" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="332" y="95" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="343" y="105" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="364" y="105" class="t-primary" font-size="11">schedule_id</text>
+<text x="550" y="105" class="er-type" font-size="10.5" text-anchor="end">uuid?</text>
+</g>
+<g>
+<line x1="322" y1="110" x2="562" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="364" y="125" class="t-primary" font-size="11">org_id</text>
+<text x="550" y="125" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="322" y1="130" x2="562" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="131" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="364" y="145" class="t-primary" font-size="11">requested_by</text>
+<text x="550" y="145" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="322" y1="150" x2="562" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="364" y="165" class="t-primary" font-size="11">state</text>
+<text x="550" y="165" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="322" y1="170" x2="562" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="171" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="364" y="185" class="t-primary" font-size="11">stop_reason</text>
+<text x="550" y="185" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+</g>
+<g>
+<line x1="322" y1="190" x2="562" y2="190" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="364" y="205" class="t-primary" font-size="11">seeds</text>
+<text x="550" y="205" class="er-type" font-size="10.5" text-anchor="end">text[]</text>
+</g>
+<g>
+<line x1="322" y1="210" x2="562" y2="210" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="211" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="364" y="225" class="t-primary" font-size="11">rules</text>
+<text x="550" y="225" class="er-type" font-size="10.5" text-anchor="end">jsonb</text>
+</g>
+<g>
+<line x1="322" y1="230" x2="562" y2="230" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="364" y="245" class="t-primary" font-size="11">ほか 38 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/#crawl_pages"><g class="fig-node er-hue-database"><title>crawl_pages — クロールが触った URL</title>
+<rect x="322" y="296" width="240" height="196" rx="8" class="c-mask"/>
+<rect x="322" y="296" width="240" height="196" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 330 296 H 554 A 8 8 0 0 1 562 304 V 326 H 322 V 304 A 8 8 0 0 1 330 296 Z"/>
+<path class="er-table-cap" d="M 334 297.4 H 550" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(330 303) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="442" y="315" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">crawl_pages</text>
+<line x1="322" y1="326" x2="562" y2="326" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="322" y1="326" x2="562" y2="326" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="332" y="331" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="343" y="341" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="384" y="341" class="t-primary er-name-pk" font-size="11">id</text>
+<text x="550" y="341" class="er-type" font-size="10.5" text-anchor="end">bigint</text>
+</g>
+<g>
+<line x1="322" y1="346" x2="562" y2="346" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="347" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="332" y="351" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="uk"/><text x="343" y="361" class="t-muted" font-size="9" font-weight="600">UK</text><rect x="357" y="351" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="368" y="361" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="384" y="361" class="t-primary" font-size="11">crawl_id</text>
+<text x="550" y="361" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="322" y1="366" x2="562" y2="366" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="384" y="381" class="t-primary" font-size="11">url</text>
+<text x="550" y="381" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="322" y1="386" x2="562" y2="386" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="387" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="384" y="401" class="t-primary" font-size="11">depth</text>
+<text x="550" y="401" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+</g>
+<g>
+<line x1="322" y1="406" x2="562" y2="406" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="384" y="421" class="t-primary" font-size="11">state</text>
+<text x="550" y="421" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="322" y1="426" x2="562" y2="426" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="427" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="384" y="441" class="t-primary" font-size="11">task_id</text>
+<text x="550" y="441" class="er-type" font-size="10.5" text-anchor="end">uuid?</text>
+</g>
+<g>
+<line x1="322" y1="446" x2="562" y2="446" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="332" y="451" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="343" y="461" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="384" y="461" class="t-primary" font-size="11">discovered_from</text>
+<text x="550" y="461" class="er-type" font-size="10.5" text-anchor="end">bigint?</text>
+</g>
+<g>
+<line x1="322" y1="466" x2="562" y2="466" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="467" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="384" y="481" class="t-primary" font-size="11">ほか 10 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/crawl-levels/"><g class="fig-node er-hue-database"><title>crawl_levels — クロールの段</title>
+<rect x="612" y="40" width="240" height="156" rx="8" class="c-mask"/>
+<rect x="612" y="40" width="240" height="156" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 620 40 H 844 A 8 8 0 0 1 852 48 V 70 H 612 V 48 A 8 8 0 0 1 620 40 Z"/>
+<path class="er-table-cap" d="M 624 41.4 H 840" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(620 47) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="732" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">crawl_levels</text>
+<line x1="612" y1="70" x2="852" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="612" y1="70" x2="852" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="622" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="633" y="85" class="t-database" font-size="9" font-weight="600">PK</text><rect x="647" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="658" y="85" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="674" y="85" class="t-primary er-name-pk" font-size="11">crawl_id</text>
+<text x="840" y="85" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="612" y1="90" x2="852" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="91" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="622" y="95" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="633" y="105" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="674" y="105" class="t-primary er-name-pk" font-size="11">depth</text>
+<text x="840" y="105" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+</g>
+<g>
+<line x1="612" y1="110" x2="852" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="622" y="115" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="uk"/><text x="633" y="125" class="t-muted" font-size="9" font-weight="600">UK</text>
+<text x="674" y="125" class="t-primary" font-size="11">job_id</text>
+<text x="840" y="125" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="612" y1="130" x2="852" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="131" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="674" y="145" class="t-primary" font-size="11">state</text>
+<text x="840" y="145" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="612" y1="150" x2="852" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="674" y="165" class="t-primary" font-size="11">args</text>
+<text x="840" y="165" class="er-type" font-size="10.5" text-anchor="end">jsonb</text>
+</g>
+<g>
+<line x1="612" y1="170" x2="852" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="171" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="674" y="185" class="t-primary" font-size="11">ほか 12 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/crawl-links/"><g class="fig-node er-hue-database"><title>crawl_links — ページにあったリンク</title>
+<rect x="612" y="296" width="240" height="176" rx="8" class="c-mask"/>
+<rect x="612" y="296" width="240" height="176" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 620 296 H 844 A 8 8 0 0 1 852 304 V 326 H 612 V 304 A 8 8 0 0 1 620 296 Z"/>
+<path class="er-table-cap" d="M 624 297.4 H 840" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(620 303) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="732" y="315" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">crawl_links</text>
+<line x1="612" y1="326" x2="852" y2="326" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="612" y1="326" x2="852" y2="326" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="622" y="331" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="633" y="341" class="t-database" font-size="9" font-weight="600">PK</text><rect x="647" y="331" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="658" y="341" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="674" y="341" class="t-primary er-name-pk" font-size="11">from_page</text>
+<text x="840" y="341" class="er-type" font-size="10.5" text-anchor="end">bigint</text>
+</g>
+<g>
+<line x1="612" y1="346" x2="852" y2="346" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="347" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="622" y="351" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="633" y="361" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="674" y="361" class="t-primary er-name-pk" font-size="11">seq</text>
+<text x="840" y="361" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+</g>
+<g>
+<line x1="612" y1="366" x2="852" y2="366" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="622" y="371" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="633" y="381" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="674" y="381" class="t-primary" font-size="11">crawl_id</text>
+<text x="840" y="381" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="612" y1="386" x2="852" y2="386" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="387" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="674" y="401" class="t-primary" font-size="11">url</text>
+<text x="840" y="401" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="612" y1="406" x2="852" y2="406" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="674" y="421" class="t-primary" font-size="11">rule</text>
+<text x="840" y="421" class="er-type" font-size="10.5" text-anchor="end">integer?</text>
+</g>
+<g>
+<line x1="612" y1="426" x2="852" y2="426" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="427" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="674" y="441" class="t-primary" font-size="11">outcome</text>
+<text x="840" y="441" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="612" y1="446" x2="852" y2="446" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="674" y="461" class="t-primary" font-size="11">ほか 3 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/capture-submissions/"><g class="fig-node er-hue-database"><title>capture_submissions — 取り込みを投げた記録</title>
+<rect x="32" y="532" width="240" height="136" rx="8" class="c-mask"/>
+<rect x="32" y="532" width="240" height="136" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 40 532 H 264 A 8 8 0 0 1 272 540 V 562 H 32 V 540 A 8 8 0 0 1 40 532 Z"/>
+<path class="er-table-cap" d="M 44 533.4 H 260" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(40 539) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="152" y="551" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">capture_submissions</text>
+<line x1="32" y1="562" x2="272" y2="562" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="32" y1="562" x2="272" y2="562" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="42" y="567" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="53" y="577" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="74" y="577" class="t-primary er-name-pk" font-size="11">task_id</text>
+<text x="260" y="577" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="32" y1="582" x2="272" y2="582" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="36" y="583" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="74" y="597" class="t-primary" font-size="11">org_id</text>
+<text x="260" y="597" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="32" y1="602" x2="272" y2="602" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="74" y="617" class="t-primary" font-size="11">submitted_by</text>
+<text x="260" y="617" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+</g>
+<g>
+<line x1="32" y1="622" x2="272" y2="622" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="36" y="623" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="74" y="637" class="t-primary" font-size="11">manifest_key</text>
+<text x="260" y="637" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+</g>
+<g>
+<line x1="32" y1="642" x2="272" y2="642" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="74" y="657" class="t-primary" font-size="11">ほか 3 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/#crawl_decisions"><g class="fig-node er-hue-database"><title>crawl_decisions — 規則がリンクをどう決めたか</title>
+<rect x="322" y="532" width="240" height="176" rx="8" class="c-mask"/>
+<rect x="322" y="532" width="240" height="176" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 330 532 H 554 A 8 8 0 0 1 562 540 V 562 H 322 V 540 A 8 8 0 0 1 330 532 Z"/>
+<path class="er-table-cap" d="M 334 533.4 H 550" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(330 539) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="442" y="551" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">crawl_decisions</text>
+<line x1="322" y1="562" x2="562" y2="562" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="322" y1="562" x2="562" y2="562" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="332" y="567" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="343" y="577" class="t-database" font-size="9" font-weight="600">PK</text><rect x="357" y="567" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="368" y="577" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="384" y="577" class="t-primary er-name-pk" font-size="11">crawl_id</text>
+<text x="550" y="577" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="322" y1="582" x2="562" y2="582" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="583" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="332" y="587" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="343" y="597" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="384" y="597" class="t-primary er-name-pk" font-size="11">depth</text>
+<text x="550" y="597" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+</g>
+<g>
+<line x1="322" y1="602" x2="562" y2="602" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="332" y="607" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="343" y="617" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="384" y="617" class="t-primary er-name-pk" font-size="11">rule</text>
+<text x="550" y="617" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+</g>
+<g>
+<line x1="322" y1="622" x2="562" y2="622" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="623" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="332" y="627" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="343" y="637" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="384" y="637" class="t-primary er-name-pk" font-size="11">hostname</text>
+<text x="550" y="637" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="322" y1="642" x2="562" y2="642" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="384" y="657" class="t-primary" font-size="11">action</text>
+<text x="550" y="657" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="322" y1="662" x2="562" y2="662" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="326" y="663" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="384" y="677" class="t-primary" font-size="11">links</text>
+<text x="550" y="677" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+</g>
+<g>
+<line x1="322" y1="682" x2="562" y2="682" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="384" y="697" class="t-primary" font-size="11">ほか 1 列</text>
+</g>
+</g></a>
+</svg>

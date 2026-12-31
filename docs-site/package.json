@@ -7,7 +7,7 @@
     "持っているだけなので、CI で黙って欠けると、画像のあるページのビルドが落ちる。だから明示の依存に",
     "して、版も固定した。いま画像を持つのは picker のページ。",
     "@astrojs/markdown-satteri と satteri: Astro 7.2 からの既定の Markdown 処理系。astro.config.ts が",
-    "src/plugins/ の 2 つの plugin を差し込むために、直接 import している。"
+    "src/plugins/ の 3 つの plugin を差し込むために、直接 import している。"
   ],
   "name": "capture-ledger-docs-site",
   "type": "module",

@@ -4,6 +4,7 @@ import mermaid from "astro-mermaid";
 import { satteri } from "@astrojs/markdown-satteri";
 import mdastCodeRegion from "./src/plugins/mdast-code-region";
 import hastRebaseLinks from "./src/plugins/hast-rebase-links";
+import hastDbFigure from "./src/plugins/hast-db-figure";
 
 const BASE = "/capture-ledger";
 
@@ -34,7 +35,7 @@ export default defineConfig({
     mermaid({ mermaidConfig: { flowchart: { wrappingWidth: 200 } } }),
     starlight({
       title: "capture-ledger Docs",
-      customCss: ["./src/styles/tables.css"],
+      customCss: ["./src/styles/tables.css", "./src/styles/figures.css"],
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },
@@ -97,6 +98,12 @@ export default defineConfig({
               translations: { ja: "データベース" },
               items: [
                 { label: "Overview", translations: { ja: "全体像" }, slug: "databases" },
+                // docs-site/public/figures/databases/ の、Archify の操作できるページ (scripts/docs-figures.mjs が描く)。
+                {
+                  label: "Every table and column",
+                  translations: { ja: "全部の表と列の図" },
+                  link: "/figures/databases/",
+                },
                 { label: "capture_submissions", slug: "databases/capture-submissions" },
                 { label: "archives", slug: "databases/archives" },
                 { label: "crawl_schedules", slug: "databases/crawl-schedules" },
@@ -124,7 +131,7 @@ export default defineConfig({
     // @astrojs/markdown-remark(unified) を要求するので、そちらは使わない。
     processor: satteri({
       mdastPlugins: [mdastCodeRegion],
-      hastPlugins: [hastRebaseLinks],
+      hastPlugins: [hastRebaseLinks, hastDbFigure],
     }),
   },
 });

@@ -233,6 +233,12 @@ jobs:
       - name: Robots exemptions against Postgres
         run: pnpm run build:tools && node dist/tools/robots-exemptions-smoke.js
 
+      # docs のデータベースの図の元 (docs-site/figures/databases.json) の表・列・鍵を、migration を当てた Postgres と比べる。
+      #
+      # migration で表や列を足して図を直し忘れると、ここが落ちる。読むだけで、何も書かない。
+      - name: Database figures against Postgres
+        run: pnpm run build:tools && node dist/tools/db-figures-smoke.js
+
       # 契約 (openapi.json) から生成した型が、コミットされた物と一致するか。
       - name: OpenAPI types drift check
         run: pnpm run openapi:check

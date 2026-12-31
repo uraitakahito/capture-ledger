@@ -43,6 +43,7 @@ on:
       - "model/**"
       - "scripts/check-api-docs.mjs"
       - "scripts/docs-redoc.sh"
+      - "scripts/docs-figures.mjs"
       # The pinned BrowserHive version is read out of this submodule at build
       # time, so a bump can break the build (an off-tag pin fails `git
       # describe`) while touching nothing else the filter lists.
@@ -63,6 +64,7 @@ on:
       - "model/**"
       - "scripts/check-api-docs.mjs"
       - "scripts/docs-redoc.sh"
+      - "scripts/docs-figures.mjs"
       # The pinned BrowserHive version is read out of this submodule at build
       # time, so a bump can break the build (an off-tag pin fails `git
       # describe`) while touching nothing else the filter lists.
