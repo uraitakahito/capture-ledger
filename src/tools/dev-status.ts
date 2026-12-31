@@ -19,6 +19,7 @@ import pg from "pg";
 import { IDP_HANDOFF, IDP_READY_URL } from "./idp.js";
 import { ROOT } from "./root.js";
 import type { HostProcess } from "./daemons.js";
+import { fidelityPin, fidelityRunning } from "./fidelity-stack.js";
 import {
   HOST_PROCESSES,
   behindHead,
@@ -236,6 +237,25 @@ if (searchUrl === undefined) {
     else text += `${running}  pin は ${pin} —— 起こし直す: pnpm run dev:up --from stack`;
     console.log(row(label, text));
   }
+}
+
+// ── 再生の確かめ ────────────────────────────────────────────────────
+// capture-fidelity (submodule の stack.sh が起こす)。起こし直しは段 fidelity。
+{
+  const url = settingOf("CAPTURE_LEDGER_FIDELITY_URL");
+  const pin = fidelityPin();
+  const running = await fidelityRunning(url ?? "http://127.0.0.1:18500");
+  const again = "pnpm run dev:up --from fidelity";
+  let text = running === undefined ? "答えない" : `capture-fidelity ${running.tag ?? "(タグなし)"}`;
+  if (running !== undefined) {
+    text += running.chromium === null ? "  Chromium に届かない" : `  ${running.chromium}`;
+  }
+  if (pin === undefined) text += "  pin を読めない (.upstream/capture-fidelity)";
+  else if (running?.tag === pin) text += "  pin と同じ";
+  else text += `  pin は ${pin} —— 起こす: ${again}`;
+  console.log(row("確かめ", text));
+  if (url === undefined)
+    console.log(row("", `設定が無いので、API は確かめない (書くのは ${again})`));
 }
 
 // ── 保管庫 ──────────────────────────────────────────────────────────

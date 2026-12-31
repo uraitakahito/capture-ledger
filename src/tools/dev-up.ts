@@ -186,6 +186,9 @@ const STEPS: Step[] = [
     run: "pnpm run idp:bootstrap",
     waitFor: { label: "floci", url: IDP_READY_URL, timeoutMs: 120_000 },
   },
+  // 再生の確かめ (CAPTURE-512) のサービスと、再生に使う専用の Chromium。**api より前** —— API は、この段が .env.local に
+  // 書く設定 4 つを起動の時に読む。pin の版で動いていれば、起こし直さない (道具が自分で見る)。
+  { id: "fidelity", run: "pnpm run fidelity:up" },
   { id: "api", daemon: api, ready: "http://127.0.0.1:7070/healthz" },
   // flow が名乗る app client と、picker・workbench を開く人。**両方に要る** —— 前者が無いと
   // クロールを始められず、後者が無いと画面が空。許可は名前でなく sub に付く (idp:grant が読む)。

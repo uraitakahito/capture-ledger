@@ -204,6 +204,16 @@ starts, so **restarting 7080 does not sign you out** (CAPTURE-604; only with a l
 not after the pool was made again — then it sends you to sign in). The file holds cookie values and
 tokens. **Do not open it** (treat it like `.dev/idp.env`). `dev:down` leaves it in place.
 
+The step `fidelity` starts what [checks replays](/capture-ledger/archive-ledger/#checking-replays): the
+service and a Chromium of its own, from the submodule `.upstream/capture-fidelity`. It builds the
+image once per version, then writes the four `CAPTURE_LEDGER_FIDELITY_*` settings to `.env.local`,
+which is why it runs before `api`. The token is made once and never printed. Only archives captured
+after the first run are checked: that time is `CAPTURE_LEDGER_FIDELITY_SINCE`, and later runs keep it
+(deleting `.env.local` starts it again from now). When the pinned version is already running the step
+does nothing, so it does not cut a check in progress. By itself it is `pnpm run fidelity:up`.
+`dev:down` stops both containers, and `dev:status` says which version runs. To stop checking, stop them
+and delete the four lines from `.env.local`, then restart the API; captures work the same without it.
+
 capture-deck (a second screen, with a Rust server) is started by `dev:up` **only when its built
 binary is there**. `dev:up` does not run a Rust build (a release build keeps the CPU busy for a long
 time). Without `../capture-deck/target/release/capture-deck-server`, the step `deck` prints the one

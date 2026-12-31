@@ -1,0 +1,38 @@
+/**
+ * 再生の確かめの一式 (submodule `.upstream/capture-fidelity`) の、pin と動いている版。`dev:up` の段 fidelity・`dev:down`・
+ * `dev:status` が使う。
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { ROOT } from "./root.js";
+
+export const FIDELITY_ROOT = resolve(ROOT, ".upstream/capture-fidelity");
+
+/** submodule の居るタグ。タグの上に無い・初期化していないなら undefined。 */
+export const fidelityPin = (): string | undefined => {
+  // 初期化していない folder で git に訊くと、この repo のタグが返る
+  if (!existsSync(resolve(FIDELITY_ROOT, ".git"))) return undefined;
+  const result = spawnSync("git", ["-C", FIDELITY_ROOT, "describe", "--tags", "--exact-match"], {
+    encoding: "utf8",
+  });
+  return result.status === 0 ? result.stdout.trim() : undefined;
+};
+
+/** 動いているサービスのタグと、届いている Chromium の版 (届いていなければ null)。答えなければ undefined。 */
+export const fidelityRunning = async (
+  url: string,
+): Promise<{ tag: string | null; chromium: string | null } | undefined> => {
+  try {
+    const response = await fetch(`${url}/__version`, { signal: AbortSignal.timeout(3000) });
+    if (!response.ok) return undefined;
+    const { tag, chromium } = (await response.json()) as Record<string, unknown>;
+    return {
+      tag: typeof tag === "string" ? tag : null,
+      chromium: typeof chromium === "string" ? chromium : null,
+    };
+  } catch {
+    return undefined;
+  }
+};

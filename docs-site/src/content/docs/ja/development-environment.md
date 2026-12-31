@@ -193,6 +193,15 @@ pnpm run dev:down     # ホストで動かしたもの → 両 repo のコンテ
 （CAPTURE-604。issuer が loopback の時だけ。プールが作り直されていれば、読まずにサインインへ回ります）。
 file には cookie の値と token が載ります。**開かないでください**（`.dev/idp.env` と同じ扱い）。`dev:down` は消しません。
 
+段 `fidelity` は、[再生の確かめ](/capture-ledger/ja/archive-ledger/#再生の確かめ)の一式（サービスと、再生に使う専用の
+Chromium）を、submodule `.upstream/capture-fidelity` から起こします。image は版ごとに 1 度だけ建て、設定
+`CAPTURE_LEDGER_FIDELITY_*` の 4 つを `.env.local` に書きます（API が起動の時に読むので、段 `api` より前です）。token は初めの
+1 度だけ作り、値は印字しません。確かめるのは、初めに起こした時より後に撮った物だけです。その時刻が
+`CAPTURE_LEDGER_FIDELITY_SINCE` で、2 度目からは変えません（`.env.local` を消すと、その時からになります）。
+submodule の版で動いていれば、この段は何もしないので、確かめの途中の 1 件を切りません。単独で打つなら
+`pnpm run fidelity:up`。`dev:down` は 2 つの container も落とし、`dev:status` は動いている版を言います。確かめを止めるなら、2 つを
+落として `.env.local` の 4 行を消し、API を起こし直します。取り込みは、無くても今までどおり動きます。
+
 capture-deck（もう 1 つの画面。Rust の server）は、**建てた binary が在る時だけ** `dev:up` が起こします。
 `dev:up` は Rust の build を流しません（release の build は CPU を長く使うためです）。
 `../capture-deck/target/release/capture-deck-server` が無ければ、段 `deck` は、建て方の 1 行を出して飛ばします。
