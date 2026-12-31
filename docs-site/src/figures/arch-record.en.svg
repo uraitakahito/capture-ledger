@@ -1,0 +1,132 @@
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8194b2f02d2c705a92d68944d811ddea8052a138f268f53da2239145498bff93 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 32 754 416" width="754" height="416" style="min-width:611px" class="arch-record" role="group" aria-label="How a capture gets recorded">
+<defs>
+<marker id="arch-record-en-arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+</marker>
+<marker id="arch-record-en-arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
+</marker>
+</defs>
+<rect x="296" y="38" width="212" height="174" rx="12" class="c-region" stroke-width="1"/>
+<rect x="570" y="268" width="212" height="174" rx="12" class="c-region" stroke-width="1"/>
+<path d="M 216 162 L 314 162" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-en-arrowhead-emphasis)"/>
+<path d="M 490 162 L 588 162" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-en-arrowhead-emphasis)"/>
+<path d="M 676 192 L 676 290" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-en-arrowhead-emphasis)"/>
+<path d="M 588 392 L 216 392" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-en-arrowhead-emphasis)"/>
+<path d="M 402 192 L 402 290" class="a-dashed" stroke-width="1.5" marker-end="url(#arch-record-en-arrowhead-dashed)"/>
+<path d="M 490 320 L 588 320" class="a-dashed" stroke-width="1.5" marker-end="url(#arch-record-en-arrowhead-dashed)"/>
+<a href="/capture-ledger/architecture/#a-crawl-goes-round-level-by-level"><g class="fig-node"><title>A crawl goes round level by level</title>
+<rect x="40" y="132" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="40" y="132" width="176" height="60" rx="8" class="c-messagebus" stroke-width="1.5"/>
+<g class="semantic-sigil s-messagebus" transform="translate(46 138) scale(0.6875)">
+<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+<circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+<circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+<circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+</g>
+<text x="128" y="160" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Crawl flow</text>
+<text x="128" y="176" class="t-muted" font-size="10.5" text-anchor="middle">reports a level</text>
+</g></a>
+<a href="/capture-ledger/databases/#crawl_pages"><g class="fig-node"><title>crawl_pages</title>
+<rect x="314" y="60" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="60" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(320 66) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="402" y="88" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">crawl_pages</text>
+<text x="402" y="104" class="t-muted" font-size="10.5" text-anchor="middle">result of each page</text>
+</g></a>
+<a href="/capture-ledger/databases/capture-submissions/"><g class="fig-node"><title>capture_submissions</title>
+<rect x="314" y="132" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="132" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(320 138) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="402" y="160" class="t-primary" font-size="11.2" font-weight="600" text-anchor="middle">capture_submissions</text>
+<text x="402" y="176" class="t-muted" font-size="10.5" text-anchor="middle">org and manifest key</text>
+</g></a>
+<a href="/capture-ledger/architecture/#addresses-in-development"><g class="fig-node"><title>Addresses in development</title>
+<rect x="588" y="132" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="132" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 138) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="160" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">Manifest</text>
+<text x="676" y="176" class="t-muted" font-size="10.5" text-anchor="middle">.result.json on SeaweedFS</text>
+</g></a>
+<a href="/capture-ledger/databases/archives/"><g class="fig-node"><title>archives</title>
+<rect x="588" y="290" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="290" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 296) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="318" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">archives</text>
+<text x="676" y="334" class="t-muted" font-size="10.5" text-anchor="middle">one row per WACZ</text>
+</g></a>
+<a href="/capture-ledger/archive-ledger/#why-the-outbox-exists"><g class="fig-node"><title>Why the outbox exists</title>
+<rect x="588" y="362" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="362" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 368) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="390" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">fga_outbox</text>
+<text x="676" y="406" class="t-muted" font-size="10.5" text-anchor="middle">waiting for OpenFGA</text>
+</g></a>
+<a href="/capture-ledger/archive-ledger/#filling-the-ledger"><g class="fig-node"><title>Filling the ledger</title>
+<rect x="314" y="290" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="290" width="176" height="60" rx="8" class="c-backend" stroke-width="1.5"/>
+<g class="semantic-sigil s-backend" transform="translate(320 296) scale(0.6875)">
+<path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+</g>
+<text x="402" y="318" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">reconcile</text>
+<text x="402" y="334" class="t-muted" font-size="10.5" text-anchor="middle">command for leftovers</text>
+</g></a>
+<a href="/capture-ledger/archive-ledger/#the-authorization-model"><g class="fig-node"><title>The authorization model</title>
+<rect x="40" y="362" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="40" y="362" width="176" height="60" rx="8" class="c-security" stroke-width="1.5"/>
+<g class="semantic-sigil s-security" transform="translate(46 368) scale(0.6875)">
+<path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+<path d="m5.8 8 1.5 1.5 3-3"/>
+</g>
+<text x="128" y="390" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OpenFGA</text>
+<text x="128" y="406" class="t-muted" font-size="10.5" text-anchor="middle">who may view it</text>
+</g></a>
+<g>
+<rect x="230.4" y="142" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+<text x="257" y="152" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">1. report</text>
+</g>
+<g>
+<rect x="517.2" y="142" width="43.6" height="14" rx="3" class="c-mask"/>
+<text x="539" y="152" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="39.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">2. read</text>
+</g>
+<g>
+<rect x="571.6" y="226" width="86.8" height="14" rx="3" class="c-mask"/>
+<text x="615" y="236" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">3. write if WACZ</text>
+</g>
+<g>
+<rect x="344.2" y="372" width="115.6" height="14" rx="3" class="c-mask"/>
+<text x="402" y="382" class="t-edge-emphasis" font-size="10" font-weight="500" textLength="111.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">4. send until accepted</text>
+</g>
+<g>
+<rect x="422.4" y="240" width="101.2" height="14" rx="3" class="c-mask"/>
+<text x="473" y="250" class="t-edge-dashed" font-size="10" font-weight="500" textLength="97.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">keys with no record</text>
+</g>
+<g>
+<rect x="507.4" y="300" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+<text x="534" y="310" class="t-edge-dashed" font-size="10" font-weight="500" textLength="49.199999999999996" lengthAdjust="spacingAndGlyphs" text-anchor="middle">same 2, 3</text>
+</g>
+<g>
+<rect x="300" y="40" width="69.4" height="16" rx="3" class="c-mask"/>
+<text x="304" y="53" class="t-cloud" font-size="9" font-weight="600">transaction</text>
+</g>
+<g>
+<rect x="574" y="270" width="69.4" height="16" rx="3" class="c-mask"/>
+<text x="578" y="283" class="t-cloud" font-size="9" font-weight="600">transaction</text>
+</g>
+</svg>

@@ -1,149 +1,193 @@
-/* 「データベース」のページの図（src/figures/db-*.svg を src/plugins/hast-db-figure.ts が埋めた物）の色と幅。
-   SVG は Archify の class だけを持ち、色を持たない（scripts/docs-figures.mjs が落とす）。ここで Starlight の色に
-   結ぶので、図は明るい・暗いの切り替えに付いていく。 */
+/* 「データベース」と「アーキテクチャ」のページの図（src/figures/db-*.svg と arch-*.svg を src/plugins/hast-docs-figure.ts が
+   埋めた物）の色と幅。SVG は Archify の class だけを持ち、色を持たない（scripts/docs-figures.mjs が落とす）。ここで
+   Starlight の色に結ぶので、図は明るい・暗いの切り替えに付いていく。 */
 
 /* 図は本文の欄に合わせて縮むが、字が読める幅までは縮めない（最小の幅は図ごとに SVG が持つ）。
    欄より広い分は横に送る。Starlight が絵に付ける max-width は not-content の中には付かないので、ここで付ける。 */
-.db-figure {
+.docs-figure {
   margin-block: 1rem;
   overflow-x: auto;
 }
-.db-figure svg {
+.docs-figure svg {
   display: block;
   max-width: 100%;
   height: auto;
   margin-inline: auto;
   font-family: var(--sl-font-mono), var(--sl-font);
 }
-.db-figure text {
+.docs-figure text {
   fill: var(--sl-color-white);
 }
 /* 箱の名前は、図の中で大きさをそろえる（Archify は字によって大きさを変える） */
-.db-figure .db-overview .t-primary {
+.docs-figure .db-overview .t-primary {
   font-size: 12px;
 }
-.db-figure .db-overview .t-cloud,
-.db-figure .db-overview .t-edge-default {
+.docs-figure .db-overview .t-cloud,
+.docs-figure .db-overview .t-edge-default {
   font-size: 10.5px;
 }
-.db-figure .t-muted,
-.db-figure .t-dim,
-.db-figure .er-type {
+.docs-figure .t-muted,
+.docs-figure .t-dim,
+.docs-figure .er-type {
   fill: var(--sl-color-gray-3);
 }
 
 /* 線と、線の端の印（鳥の足）。点線は値だけの結び。 */
-.db-figure .a-default,
-.db-figure .a-emphasis,
-.db-figure .a-security,
-.db-figure .a-dashed {
+.docs-figure .a-default,
+.docs-figure .a-emphasis,
+.docs-figure .a-security,
+.docs-figure .a-dashed {
   fill: none;
   stroke: var(--sl-color-gray-3);
 }
-.db-figure .a-dashed {
+.docs-figure .a-dashed {
   stroke-dasharray: 5 4;
 }
-.db-figure marker .a-dashed,
-.db-figure marker.a-dashed {
+.docs-figure marker .a-dashed,
+.docs-figure marker.a-dashed {
   stroke-dasharray: none;
 }
-.db-figure .m-default,
-.db-figure .m-emphasis,
-.db-figure .m-security,
-.db-figure .m-dashed {
+.docs-figure .m-default,
+.docs-figure .m-emphasis,
+.docs-figure .m-security,
+.docs-figure .m-dashed {
   fill: var(--sl-color-gray-3);
 }
 
 /* 線が箱や字と重なる所を抜く縁 */
-.db-figure .fig-halo {
+.docs-figure .fig-halo {
   fill: none;
   stroke: var(--sl-color-bg);
 }
 
 /* 表と箱 */
-.db-figure .c-mask {
+.docs-figure .c-mask {
   fill: var(--sl-color-bg);
   stroke: none;
 }
-.db-figure .c-database,
-.db-figure .c-backend,
-.db-figure .c-security {
+.docs-figure .c-database,
+.docs-figure .c-backend,
+.docs-figure .c-security,
+.docs-figure .c-frontend,
+.docs-figure .c-cloud,
+.docs-figure .c-messagebus {
   fill: var(--sl-color-bg);
   stroke: var(--sl-color-gray-5);
 }
-.db-figure .er-table-header {
+.docs-figure .er-table-header {
   fill: var(--sl-color-accent-low);
   stroke: none;
 }
-.db-figure .er-table-cap {
+.docs-figure .er-table-cap {
   stroke: var(--sl-color-text-accent);
 }
-.db-figure .er-header-rule {
+.docs-figure .er-header-rule {
   stroke: var(--sl-color-gray-5);
 }
-.db-figure .er-row-rule {
+.docs-figure .er-row-rule {
   stroke: none;
 }
-.db-figure .er-zebra {
+.docs-figure .er-zebra {
   fill: var(--sl-color-gray-6);
   fill-opacity: 0.6;
 }
-.db-figure .er-key-badge {
+.docs-figure .er-key-badge {
   fill: var(--sl-color-accent-low);
 }
-.db-figure .er-key-badge + text {
+.docs-figure .er-key-badge + text {
   text-anchor: middle;
 }
-.db-figure .t-database {
+.docs-figure .t-database {
   fill: var(--sl-color-text-accent);
 }
-.db-figure .er-key-badge[data-er-badge="fk"] {
+.docs-figure .er-key-badge[data-er-badge="fk"] {
   fill: var(--sl-color-orange-low);
 }
-.db-figure .t-messagebus {
+.docs-figure .t-messagebus {
   fill: var(--sl-color-orange-high);
 }
-.db-figure .er-key-badge[data-er-badge="uk"] {
+.docs-figure .er-key-badge[data-er-badge="uk"] {
   fill: none;
   stroke: var(--sl-color-gray-4);
 }
-.db-figure .er-name-pk {
+.docs-figure .er-name-pk {
   font-weight: 700;
 }
-.db-figure .semantic-sigil {
+.docs-figure .semantic-sigil {
   fill: none;
   stroke: var(--sl-color-text-accent);
   stroke-width: 1.5;
 }
-.db-figure .c-region,
-.db-figure .c-security-group {
+.docs-figure .c-region,
+.docs-figure .c-security-group {
   fill: none;
   stroke: var(--sl-color-gray-4);
   stroke-dasharray: 6 4;
 }
 
 /* ほかのまとまりの表は、淡く置く */
-.db-figure .fig-guest .er-table-header {
+.docs-figure .fig-guest .er-table-header {
   fill: var(--sl-color-gray-6);
 }
-.db-figure .fig-guest .er-table-cap,
-.db-figure .fig-guest .semantic-sigil {
+.docs-figure .fig-guest .er-table-cap,
+.docs-figure .fig-guest .semantic-sigil {
   stroke: var(--sl-color-gray-4);
 }
 
-/* 表は解説への link */
-.db-figure a {
+/* 「アーキテクチャ」の図（arch-*）。色の付いた箱が capture-ledger、色の付いた線が主な流れ。字は、箱の名前・線の名前・
+   添え書きの 3 つの大きさにそろえる。線の名前は、線と重なっても読めるように地の色で縁取る。 */
+.docs-figure [class^="arch-"] .t-primary {
+  font-size: 12.5px;
+}
+.docs-figure [class^="arch-"] text:not(.t-primary) {
+  font-size: 11px;
+}
+.docs-figure [class^="arch-"] .fig-node .t-muted {
+  font-size: 10.5px;
+}
+.docs-figure [class^="arch-"] g:not(.fig-node) > text {
+  fill: var(--sl-color-white);
+  stroke: var(--sl-color-bg);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+.docs-figure [class^="arch-"] g:not(.fig-node) > .c-mask {
+  fill: none;
+}
+.docs-figure [class^="arch-"] .c-backend {
+  fill: var(--sl-color-accent-low);
+  stroke: var(--sl-color-text-accent);
+}
+.docs-figure [class^="arch-"] .a-emphasis {
+  stroke: var(--sl-color-text-accent);
+}
+.docs-figure [class^="arch-"] .m-emphasis {
+  fill: var(--sl-color-text-accent);
+}
+.docs-figure .sigil-fill {
+  fill: var(--sl-color-text-accent);
+  stroke: none;
+}
+
+/* 表と箱は解説への link */
+.docs-figure a {
   text-decoration: none;
 }
-.db-figure a:hover .c-database,
-.db-figure a:hover .c-backend,
-.db-figure a:hover .c-security,
-.db-figure a:focus-visible .c-database,
-.db-figure a:focus-visible .c-backend,
-.db-figure a:focus-visible .c-security {
+.docs-figure a:hover .c-database,
+.docs-figure a:hover .c-backend,
+.docs-figure a:hover .c-security,
+.docs-figure a:hover .c-frontend,
+.docs-figure a:hover .c-cloud,
+.docs-figure a:hover .c-messagebus,
+.docs-figure a:focus-visible .c-database,
+.docs-figure a:focus-visible .c-backend,
+.docs-figure a:focus-visible .c-security,
+.docs-figure a:focus-visible .c-frontend,
+.docs-figure a:focus-visible .c-cloud,
+.docs-figure a:focus-visible .c-messagebus {
   stroke: var(--sl-color-text-accent);
   stroke-width: 2;
 }
-.db-figure a:focus-visible {
+.docs-figure a:focus-visible {
   outline: none;
 }

@@ -1,0 +1,104 @@
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8194b2f02d2c705a92d68944d811ddea8052a138f268f53da2239145498bff93 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="56 66 690 427" width="690" height="427" style="min-width:559px" class="arch-level" role="group" aria-label="クロールの 1 段">
+<defs>
+<marker id="arch-level-ja-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-default" />
+</marker>
+<marker id="arch-level-ja-arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+</marker>
+</defs>
+<path d="M 132 142 L 132 487" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 311.33333333333337 142 L 311.33333333333337 487" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 490.6666666666667 142 L 490.6666666666667 487" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<path d="M 670 142 L 670 487" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+<g>
+<path d="M 139 176 L 304.33333333333337 176" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-level-ja-arrowhead-emphasis)"/>
+<g>
+<rect x="161.0666666666667" y="156" width="121.2" height="16" rx="3" class="c-mask"/>
+<text x="221.66666666666669" y="166" class="t-edge-emphasis" font-size="9" text-anchor="middle">1. URL と段の鍵を渡す</text>
+</g>
+</g>
+<g>
+<path d="M 318.33333333333337 222 L 483.6666666666667 222" class="a-default" stroke-width="1.4" marker-end="url(#arch-level-ja-arrowhead)"/>
+<g>
+<rect x="324.8" y="202" width="152.4" height="16" rx="3" class="c-mask"/>
+<text x="401" y="212" class="t-muted" font-size="9" text-anchor="middle">2. URL ごとに取り込みを頼む</text>
+</g>
+</g>
+<g>
+<path d="M 497.6666666666667 268 L 663 268" class="a-default" stroke-width="1.4" marker-end="url(#arch-level-ja-arrowhead)"/>
+<g>
+<rect x="504.1333333333334" y="248" width="152.4" height="16" rx="3" class="c-mask"/>
+<text x="580.3333333333334" y="258" class="t-muted" font-size="9" text-anchor="middle">3. WACZ・リンク・結果を置く</text>
+</g>
+</g>
+<g>
+<path d="M 483.6666666666667 314 L 318.33333333333337 314" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arch-level-ja-arrowhead)"/>
+<g>
+<rect x="366.4" y="294" width="69.2" height="16" rx="3" class="c-mask"/>
+<text x="401" y="304" class="t-muted" font-size="9" text-anchor="middle">4. 撮れたか</text>
+</g>
+</g>
+<g>
+<path d="M 304.33333333333337 360 L 139 360" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-level-ja-arrowhead-emphasis)"/>
+<g>
+<rect x="161.0666666666667" y="340" width="121.2" height="16" rx="3" class="c-mask"/>
+<text x="221.66666666666669" y="350" class="t-edge-emphasis" font-size="9" text-anchor="middle">5. 段の結果を報告する</text>
+</g>
+</g>
+<g>
+<path d="M 139 406 L 663 406" class="a-default" stroke-width="1.4" marker-end="url(#arch-level-ja-arrowhead)"/>
+<g>
+<rect x="270.2" y="386" width="261.6" height="16" rx="3" class="c-mask"/>
+<text x="401" y="396" class="t-muted" font-size="9" text-anchor="middle">6. 結果とリンクを読み、記録して次の URL を決める</text>
+</g>
+</g>
+<g>
+<path d="M 139 452 L 304.33333333333337 452" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-level-ja-arrowhead-emphasis)"/>
+<g>
+<rect x="155.86666666666667" y="432" width="131.60000000000002" height="16" rx="3" class="c-mask"/>
+<text x="221.66666666666669" y="442" class="t-edge-emphasis" font-size="9" text-anchor="middle">7. 次の段を渡す（1 へ）</text>
+</g>
+</g>
+<a href="/capture-ledger/ja/architecture/#モジュール構成"><g class="fig-node"><title>モジュール構成</title>
+<rect x="62" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="62" y="72" width="140" height="60" rx="6" class="c-backend" stroke-width="1.5"/>
+<g class="semantic-sigil s-backend" transform="translate(68 78) scale(0.6875)">
+<path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+</g>
+<text x="132" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">capture-ledger</text>
+<text x="132" y="115" class="t-muted" font-size="7" text-anchor="middle">API</text>
+</g></a>
+<a href="/capture-ledger/ja/archive-ledger/#段の鍵"><g class="fig-node"><title>段の鍵</title>
+<rect x="241.33333333333337" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="241.33333333333337" y="72" width="140" height="60" rx="6" class="c-messagebus" stroke-width="1.5"/>
+<g class="semantic-sigil s-messagebus" transform="translate(247.33333333333337 78) scale(0.6875)">
+<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+<circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+<circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+<circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+</g>
+<text x="311.33333333333337" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">クロールの flow</text>
+<text x="311.33333333333337" y="115" class="t-muted" font-size="7" text-anchor="middle">Windmill</text>
+</g></a>
+<a href="/capture-ledger/ja/capture-options/"><g class="fig-node"><title>キャプチャオプション</title>
+<rect x="420.6666666666667" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="420.6666666666667" y="72" width="140" height="60" rx="6" class="c-cloud" stroke-width="1.5"/>
+<g class="semantic-sigil s-cloud" transform="translate(426.6666666666667 78) scale(0.6875)">
+<path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
+</g>
+<text x="490.6666666666667" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">BrowserHive</text>
+<text x="490.6666666666667" y="115" class="t-muted" font-size="7" text-anchor="middle">Chromium</text>
+</g></a>
+<a href="/capture-ledger/ja/architecture/#開発環境での宛先"><g class="fig-node"><title>開発環境での宛先</title>
+<rect x="600" y="72" width="140" height="60" rx="6" class="c-mask"/>
+<rect x="600" y="72" width="140" height="60" rx="6" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(606 78) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="670" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">SeaweedFS</text>
+<text x="670" y="115" class="t-muted" font-size="7" text-anchor="middle">置き場</text>
+</g></a>
+</svg>

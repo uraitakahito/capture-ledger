@@ -147,7 +147,7 @@ NAME=value     # 値を渡す
 | `pnpm run site:dev` / `site:build`        | このドキュメントサイト。                                                                                                                                                    |
 | `pnpm run site:check`                     | サイトをビルドし、参照の整合を検証。                                                                                                                                        |
 | `pnpm run docs:shots`                     | docs に載せる画面の絵を撮り直す (スタックは要らない)。                                                                                                                      |
-| `pnpm run docs:figures`                   | データベースのページの図を描き直す (Archify が要る。スタックは要らない)。                                                                                                   |
+| `pnpm run docs:figures`                   | docs のページの図を描き直す (Archify が要る。スタックは要らない)。                                                                                                          |
 
 ### ホストで動くもの
 
@@ -773,11 +773,14 @@ pnpm run docs:shots
 `pnpm run site:check` が落ちます。コメントだけの変更でも同じです。manifest は script が書くので、
 手では直さないでください。
 
-## データベースの図を描き直す
+## ページの図を描き直す
 
-[データベース](/capture-ledger/ja/databases/)の図は、どれも `docs-site/figures/databases.json` から
-[Archify](https://github.com/tt-a1i/archify) で描いた生成物です。このファイルに、表・列・鍵・結びと、
-どの表をどの図に置くかを書きます。描いた SVG と HTML は commit してあるので、サイトのビルドに Archify は要りません。
+[アーキテクチャ](/capture-ledger/ja/architecture/)と[データベース](/capture-ledger/ja/databases/)の図は、
+[Archify](https://github.com/tt-a1i/archify) で描いた生成物です。描いた SVG と HTML は commit してあるので、
+サイトのビルドに Archify は要りません。手で直すのは、ページごとの元のファイルです。
+
+- **アーキテクチャ**: `docs-site/figures/architecture.json`。図ごとの部品・矢印・位置を、Archify の書式で書きます。文字は日本語と英語の両方を書きます。
+- **データベース**: `docs-site/figures/databases.json`。表・列・鍵・結びと、どの表をどの図に置くかを書きます。
 
 ```sh
 git clone --depth 1 --branch v3.3.5 https://github.com/tt-a1i/archify ../archify   # 初回だけ
@@ -785,11 +788,11 @@ ARCHIFY=../archify/archify/bin/archify.mjs pnpm run docs:figures
 ```
 
 **表や列を変えるマイグレーションを足したら、`databases.json` を直して描き直してください。** 忘れると CI が落ちます。
-見ている所は 2 つです。
+見ている所は 2 つです。`architecture.json` とコードを照らす検査は無いので、部品どうしのやり取りを変えたら、ページを目で確かめてください。
 
 - **図と元のファイル**: `pnpm run site:check` が、描いた時の元と script の sha256 をいまの物と照らします。
   図の表から飛ぶ先の見出しが、英語と日本語の両方のページに在ることも見ます。
-- **元のファイルと Postgres**: CI が、全部のマイグレーションを流した Postgres と、表・列・型・NULL・主キー・一意・外部キーを
+- **`databases.json` と Postgres**: CI が、全部のマイグレーションを流した Postgres と、表・列・型・NULL・主キー・一意・外部キーを
   照らします（`src/tools/db-figures-smoke.ts`）。OpenFGA の表は OpenFGA が作るので、ここでは照らしません。
 
 ## リポジトリの約束

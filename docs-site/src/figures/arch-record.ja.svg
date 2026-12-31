@@ -1,0 +1,132 @@
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8194b2f02d2c705a92d68944d811ddea8052a138f268f53da2239145498bff93 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 32 754 416" width="754" height="416" style="min-width:611px" class="arch-record" role="group" aria-label="撮れた物を記録する順">
+<defs>
+<marker id="arch-record-ja-arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
+</marker>
+<marker id="arch-record-ja-arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+<polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
+</marker>
+</defs>
+<rect x="296" y="38" width="212" height="174" rx="12" class="c-region" stroke-width="1"/>
+<rect x="570" y="268" width="212" height="174" rx="12" class="c-region" stroke-width="1"/>
+<path d="M 216 162 L 314 162" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-ja-arrowhead-emphasis)"/>
+<path d="M 490 162 L 588 162" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-ja-arrowhead-emphasis)"/>
+<path d="M 676 192 L 676 290" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-ja-arrowhead-emphasis)"/>
+<path d="M 588 392 L 216 392" class="a-emphasis" stroke-width="1.8" marker-end="url(#arch-record-ja-arrowhead-emphasis)"/>
+<path d="M 402 192 L 402 290" class="a-dashed" stroke-width="1.5" marker-end="url(#arch-record-ja-arrowhead-dashed)"/>
+<path d="M 490 320 L 588 320" class="a-dashed" stroke-width="1.5" marker-end="url(#arch-record-ja-arrowhead-dashed)"/>
+<a href="/capture-ledger/ja/architecture/#クロールは段ごとに回る"><g class="fig-node"><title>クロールは段ごとに回る</title>
+<rect x="40" y="132" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="40" y="132" width="176" height="60" rx="8" class="c-messagebus" stroke-width="1.5"/>
+<g class="semantic-sigil s-messagebus" transform="translate(46 138) scale(0.6875)">
+<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+<circle cx="5" cy="4.5" r="1" class="sigil-fill"/>
+<circle cx="10.5" cy="8" r="1" class="sigil-fill"/>
+<circle cx="7" cy="11.5" r="1" class="sigil-fill"/>
+</g>
+<text x="128" y="160" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">クロールの flow</text>
+<text x="128" y="176" class="t-muted" font-size="10.5" text-anchor="middle">段の結果を報告</text>
+</g></a>
+<a href="/capture-ledger/ja/databases/#crawl_pages"><g class="fig-node"><title>crawl_pages</title>
+<rect x="314" y="60" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="60" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(320 66) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="402" y="88" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">crawl_pages</text>
+<text x="402" y="104" class="t-muted" font-size="9" text-anchor="middle">ページごとの結果</text>
+</g></a>
+<a href="/capture-ledger/ja/databases/capture-submissions/"><g class="fig-node"><title>capture_submissions</title>
+<rect x="314" y="132" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="132" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(320 138) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="402" y="160" class="t-primary" font-size="11.2" font-weight="600" text-anchor="middle">capture_submissions</text>
+<text x="402" y="176" class="t-muted" font-size="10.5" text-anchor="middle">組織とマニフェストの鍵</text>
+</g></a>
+<a href="/capture-ledger/ja/architecture/#開発環境での宛先"><g class="fig-node"><title>開発環境での宛先</title>
+<rect x="588" y="132" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="132" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 138) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="160" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">マニフェスト</text>
+<text x="676" y="176" class="t-muted" font-size="10.5" text-anchor="middle">SeaweedFS の .result.json</text>
+</g></a>
+<a href="/capture-ledger/ja/databases/archives/"><g class="fig-node"><title>archives</title>
+<rect x="588" y="290" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="290" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 296) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="318" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">archives</text>
+<text x="676" y="334" class="t-muted" font-size="10.5" text-anchor="middle">WACZ ごとの記録</text>
+</g></a>
+<a href="/capture-ledger/ja/archive-ledger/#なぜ-outbox-が要るのか"><g class="fig-node"><title>なぜ outbox が要るのか</title>
+<rect x="588" y="362" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="588" y="362" width="176" height="60" rx="8" class="c-database" stroke-width="1.5"/>
+<g class="semantic-sigil s-database" transform="translate(594 368) scale(0.6875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="676" y="390" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">fga_outbox</text>
+<text x="676" y="406" class="t-muted" font-size="10.5" text-anchor="middle">OpenFGA へ送る予定</text>
+</g></a>
+<a href="/capture-ledger/ja/archive-ledger/#記録を埋める-2-つの経路"><g class="fig-node"><title>記録を埋める 2 つの経路</title>
+<rect x="314" y="290" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="314" y="290" width="176" height="60" rx="8" class="c-backend" stroke-width="1.5"/>
+<g class="semantic-sigil s-backend" transform="translate(320 296) scale(0.6875)">
+<path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
+</g>
+<text x="402" y="318" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">reconcile</text>
+<text x="402" y="334" class="t-muted" font-size="10.5" text-anchor="middle">漏れを拾うコマンド</text>
+</g></a>
+<a href="/capture-ledger/ja/archive-ledger/#認可モデル"><g class="fig-node"><title>認可モデル</title>
+<rect x="40" y="362" width="176" height="60" rx="8" class="c-mask"/>
+<rect x="40" y="362" width="176" height="60" rx="8" class="c-security" stroke-width="1.5"/>
+<g class="semantic-sigil s-security" transform="translate(46 368) scale(0.6875)">
+<path d="M8 2.2 13 4v3.5c0 3.1-1.8 5.4-5 6.5-3.2-1.1-5-3.4-5-6.5V4Z"/>
+<path d="m5.8 8 1.5 1.5 3-3"/>
+</g>
+<text x="128" y="390" class="t-primary" font-size="14" font-weight="600" text-anchor="middle">OpenFGA</text>
+<text x="128" y="406" class="t-muted" font-size="10.5" text-anchor="middle">誰が見られるか</text>
+</g></a>
+<g>
+<rect x="235.2" y="142" width="43.6" height="14" rx="3" class="c-mask"/>
+<text x="257" y="152" class="t-edge-emphasis" font-size="9.9" font-weight="500" text-anchor="middle">1. 報告</text>
+</g>
+<g>
+<rect x="517.2" y="142" width="43.6" height="14" rx="3" class="c-mask"/>
+<text x="539" y="152" class="t-edge-emphasis" font-size="9.9" font-weight="500" text-anchor="middle">2. 読む</text>
+</g>
+<g>
+<rect x="556" y="226" width="106" height="14" rx="3" class="c-mask"/>
+<text x="609" y="236" class="t-edge-emphasis" font-size="8.9" font-weight="500" text-anchor="middle">3. WACZ があれば書く</text>
+</g>
+<g>
+<rect x="361" y="372" width="82" height="14" rx="3" class="c-mask"/>
+<text x="402" y="382" class="t-edge-emphasis" font-size="9.2" font-weight="500" text-anchor="middle">4. 届くまで送る</text>
+</g>
+<g>
+<rect x="409.2" y="240" width="67.6" height="14" rx="3" class="c-mask"/>
+<text x="443" y="250" class="t-edge-dashed" font-size="9.6" font-weight="500" text-anchor="middle">記録の無い鍵</text>
+</g>
+<g>
+<rect x="507.4" y="300" width="53.199999999999996" height="14" rx="3" class="c-mask"/>
+<text x="534" y="310" class="t-edge-dashed" font-size="8" text-anchor="middle">同じ 2・3</text>
+</g>
+<g>
+<rect x="300" y="40" width="96.39999999999999" height="16" rx="3" class="c-mask"/>
+<text x="304" y="53" class="t-cloud" font-size="9" font-weight="600">トランザクション</text>
+</g>
+<g>
+<rect x="574" y="270" width="96.39999999999999" height="16" rx="3" class="c-mask"/>
+<text x="578" y="283" class="t-cloud" font-size="9" font-weight="600">トランザクション</text>
+</g>
+</svg>

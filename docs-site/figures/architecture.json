@@ -1,0 +1,984 @@
+{
+  "figures": [
+    {
+      "id": "overview",
+      "title": {
+        "ja": "capture-ledger とまわりの部品",
+        "en": "capture-ledger and the parts around it"
+      },
+      "links": {
+        "caller": {
+          "page": {
+            "ja": "archive-ledger/#身元",
+            "en": "archive-ledger/#identity"
+          },
+          "title": {
+            "ja": "身元",
+            "en": "Identity"
+          }
+        },
+        "flow": {
+          "page": {
+            "ja": "architecture/#クロールは段ごとに回る",
+            "en": "architecture/#a-crawl-goes-round-level-by-level"
+          },
+          "title": {
+            "ja": "クロールは段ごとに回る",
+            "en": "A crawl goes round level by level"
+          }
+        },
+        "hive": {
+          "page": {
+            "ja": "architecture/#クロールは段ごとに回る",
+            "en": "architecture/#a-crawl-goes-round-level-by-level"
+          },
+          "title": {
+            "ja": "クロールは段ごとに回る",
+            "en": "A crawl goes round level by level"
+          }
+        },
+        "store": {
+          "page": {
+            "ja": "architecture/#読む時は毎回権限を訊く",
+            "en": "architecture/#every-read-asks-for-permission-first"
+          },
+          "title": {
+            "ja": "読む時は毎回権限を訊く",
+            "en": "Every read asks for permission first"
+          }
+        },
+        "ledger": {
+          "page": {
+            "ja": "architecture/#モジュール構成",
+            "en": "architecture/#module-layout"
+          },
+          "title": {
+            "ja": "モジュール構成",
+            "en": "Module layout"
+          }
+        },
+        "postgres": {
+          "page": {
+            "ja": "databases/",
+            "en": "databases/"
+          },
+          "title": {
+            "ja": "データベース",
+            "en": "Databases"
+          }
+        },
+        "openfga": {
+          "page": {
+            "ja": "archive-ledger/#認可モデル",
+            "en": "archive-ledger/#the-authorization-model"
+          },
+          "title": {
+            "ja": "認可モデル",
+            "en": "The authorization model"
+          }
+        },
+        "opensearch": {
+          "page": {
+            "ja": "archive-ledger/#全文検索",
+            "en": "archive-ledger/#full-text-search"
+          },
+          "title": {
+            "ja": "全文検索",
+            "en": "Full-text search"
+          }
+        }
+      },
+      "spec": {
+        "schema_version": 1,
+        "diagram_type": "architecture",
+        "meta": {
+          "title": {
+            "ja": "capture-ledger とまわりの部品",
+            "en": "capture-ledger and the parts around it"
+          },
+          "locale": {
+            "ja": "ja",
+            "en": "en"
+          },
+          "output": "figure.html",
+          "feedback_links": false,
+          "legend": {
+            "mode": "hidden"
+          }
+        },
+        "components": [
+          {
+            "id": "caller",
+            "type": "frontend",
+            "label": {
+              "ja": "呼び出し元",
+              "en": "Caller"
+            },
+            "sublabel": {
+              "ja": "capture-workbench など",
+              "en": "capture-workbench etc."
+            },
+            "pos": [314, 40],
+            "size": [176, 60]
+          },
+          {
+            "id": "ledger",
+            "type": "backend",
+            "label": "capture-ledger",
+            "sublabel": {
+              "ja": "API と定期実行",
+              "en": "API and schedules"
+            },
+            "pos": [314, 176],
+            "size": [176, 216],
+            "emphasis": true
+          },
+          {
+            "id": "flow",
+            "type": "messagebus",
+            "label": {
+              "ja": "クロールの flow",
+              "en": "Crawl flow"
+            },
+            "sublabel": {
+              "ja": "Windmill で動く",
+              "en": "runs on Windmill"
+            },
+            "pos": [40, 254],
+            "size": [176, 60]
+          },
+          {
+            "id": "hive",
+            "type": "cloud",
+            "label": "BrowserHive",
+            "sublabel": {
+              "ja": "Chromium でページを撮る",
+              "en": "captures with Chromium"
+            },
+            "pos": [40, 476],
+            "size": [176, 60]
+          },
+          {
+            "id": "store",
+            "type": "database",
+            "label": "SeaweedFS",
+            "sublabel": {
+              "ja": "撮れた物の置き場",
+              "en": "what was captured"
+            },
+            "pos": [314, 476],
+            "size": [176, 60]
+          },
+          {
+            "id": "postgres",
+            "type": "database",
+            "label": "Postgres",
+            "sublabel": {
+              "ja": "クロールと記録",
+              "en": "crawls and records"
+            },
+            "pos": [588, 176],
+            "size": [176, 60]
+          },
+          {
+            "id": "openfga",
+            "type": "security",
+            "label": "OpenFGA",
+            "sublabel": {
+              "ja": "誰が何を見られるか",
+              "en": "who may view what"
+            },
+            "pos": [588, 254],
+            "size": [176, 60]
+          },
+          {
+            "id": "opensearch",
+            "type": "database",
+            "label": "OpenSearch",
+            "sublabel": {
+              "ja": "本文の索引",
+              "en": "index of page text"
+            },
+            "pos": [588, 332],
+            "size": [176, 60]
+          }
+        ],
+        "connections": [
+          {
+            "id": "start",
+            "from": "caller",
+            "to": "ledger",
+            "label": {
+              "ja": "始める・読む",
+              "en": "start, read"
+            },
+            "labelAt": {
+              "ja": [443, 138],
+              "en": [446, 138]
+            },
+            "fromSide": "bottom",
+            "toSide": "top",
+            "route": "straight"
+          },
+          {
+            "id": "level",
+            "from": "ledger",
+            "to": "flow",
+            "label": {
+              "ja": "段を渡す",
+              "en": "a level"
+            },
+            "variant": "emphasis",
+            "fromSide": "left",
+            "toSide": "right"
+          },
+          {
+            "id": "report",
+            "from": "flow",
+            "to": "ledger",
+            "label": {
+              "ja": "結果を報告",
+              "en": "the report"
+            },
+            "labelDy": 28,
+            "variant": "emphasis",
+            "fromSide": "right",
+            "toSide": "left"
+          },
+          {
+            "id": "capture",
+            "from": "flow",
+            "to": "hive",
+            "label": {
+              "ja": "URL を渡す",
+              "en": "URLs"
+            },
+            "labelAt": {
+              "ja": [166, 395],
+              "en": [149, 395]
+            },
+            "fromSide": "bottom",
+            "toSide": "top",
+            "route": "straight"
+          },
+          {
+            "id": "put",
+            "from": "hive",
+            "to": "store",
+            "label": {
+              "ja": "WACZ を置く",
+              "en": "WACZ files"
+            },
+            "fromSide": "right",
+            "toSide": "left",
+            "route": "straight"
+          },
+          {
+            "id": "get",
+            "from": "ledger",
+            "to": "store",
+            "label": {
+              "ja": "結果を読む",
+              "en": "reads results"
+            },
+            "labelAt": {
+              "ja": [438, 434],
+              "en": [453, 434]
+            },
+            "fromSide": "bottom",
+            "toSide": "top",
+            "route": "straight"
+          },
+          {
+            "id": "sql",
+            "from": "ledger",
+            "to": "postgres",
+            "label": {
+              "ja": "記録する",
+              "en": "records"
+            },
+            "fromSide": "right",
+            "toSide": "left"
+          },
+          {
+            "id": "check",
+            "from": "ledger",
+            "to": "openfga",
+            "label": {
+              "ja": "権限を訊く",
+              "en": "checks"
+            },
+            "fromSide": "right",
+            "toSide": "left"
+          },
+          {
+            "id": "search",
+            "from": "ledger",
+            "to": "opensearch",
+            "label": {
+              "ja": "探す",
+              "en": "searches"
+            },
+            "fromSide": "right",
+            "toSide": "left"
+          }
+        ]
+      }
+    },
+    {
+      "id": "level",
+      "title": {
+        "ja": "クロールの 1 段",
+        "en": "One level of a crawl"
+      },
+      "links": {
+        "ledger": {
+          "page": {
+            "ja": "architecture/#モジュール構成",
+            "en": "architecture/#module-layout"
+          },
+          "title": {
+            "ja": "モジュール構成",
+            "en": "Module layout"
+          }
+        },
+        "flow": {
+          "page": {
+            "ja": "archive-ledger/#段の鍵",
+            "en": "archive-ledger/#level-keys"
+          },
+          "title": {
+            "ja": "段の鍵",
+            "en": "Level keys"
+          }
+        },
+        "hive": {
+          "page": {
+            "ja": "capture-options/",
+            "en": "capture-options/"
+          },
+          "title": {
+            "ja": "キャプチャオプション",
+            "en": "Capture options"
+          }
+        },
+        "store": {
+          "page": {
+            "ja": "architecture/#開発環境での宛先",
+            "en": "architecture/#addresses-in-development"
+          },
+          "title": {
+            "ja": "開発環境での宛先",
+            "en": "Addresses in development"
+          }
+        }
+      },
+      "spec": {
+        "schema_version": 1,
+        "diagram_type": "sequence",
+        "meta": {
+          "title": {
+            "ja": "クロールの 1 段",
+            "en": "One level of a crawl"
+          },
+          "locale": {
+            "ja": "ja",
+            "en": "en"
+          },
+          "output": "figure.html",
+          "feedback_links": false,
+          "legend": {
+            "mode": "hidden"
+          },
+          "viewBox": [780, 552]
+        },
+        "participants": [
+          {
+            "id": "ledger",
+            "type": "backend",
+            "label": "capture-ledger",
+            "sublabel": "API"
+          },
+          {
+            "id": "flow",
+            "type": "messagebus",
+            "label": {
+              "ja": "クロールの flow",
+              "en": "Crawl flow"
+            },
+            "sublabel": "Windmill"
+          },
+          {
+            "id": "hive",
+            "type": "cloud",
+            "label": "BrowserHive",
+            "sublabel": "Chromium"
+          },
+          {
+            "id": "store",
+            "type": "database",
+            "label": "SeaweedFS",
+            "sublabel": {
+              "ja": "置き場",
+              "en": "store"
+            }
+          }
+        ],
+        "messages": [
+          {
+            "id": "m1",
+            "from": "ledger",
+            "to": "flow",
+            "label": {
+              "ja": "1. URL と段の鍵を渡す",
+              "en": "1. URLs and a level key"
+            },
+            "y": 176,
+            "variant": "emphasis"
+          },
+          {
+            "id": "m2",
+            "from": "flow",
+            "to": "hive",
+            "label": {
+              "ja": "2. URL ごとに取り込みを頼む",
+              "en": "2. one capture per URL"
+            },
+            "y": 222
+          },
+          {
+            "id": "m3",
+            "from": "hive",
+            "to": "store",
+            "label": {
+              "ja": "3. WACZ・リンク・結果を置く",
+              "en": "3. WACZ, links, result"
+            },
+            "y": 268
+          },
+          {
+            "id": "m4",
+            "from": "hive",
+            "to": "flow",
+            "label": {
+              "ja": "4. 撮れたか",
+              "en": "4. captured or not"
+            },
+            "y": 314,
+            "variant": "return"
+          },
+          {
+            "id": "m5",
+            "from": "flow",
+            "to": "ledger",
+            "label": {
+              "ja": "5. 段の結果を報告する",
+              "en": "5. report the level"
+            },
+            "y": 360,
+            "variant": "emphasis"
+          },
+          {
+            "id": "m6",
+            "from": "ledger",
+            "to": "store",
+            "label": {
+              "ja": "6. 結果とリンクを読み、記録して次の URL を決める",
+              "en": "6. read results and links, record, pick the next URLs"
+            },
+            "y": 406
+          },
+          {
+            "id": "m7",
+            "from": "ledger",
+            "to": "flow",
+            "label": {
+              "ja": "7. 次の段を渡す（1 へ）",
+              "en": "7. next level (to 1)"
+            },
+            "y": 452,
+            "variant": "emphasis"
+          }
+        ]
+      }
+    },
+    {
+      "id": "record",
+      "title": {
+        "ja": "撮れた物を記録する順",
+        "en": "How a capture gets recorded"
+      },
+      "links": {
+        "flow": {
+          "page": {
+            "ja": "architecture/#クロールは段ごとに回る",
+            "en": "architecture/#a-crawl-goes-round-level-by-level"
+          },
+          "title": {
+            "ja": "クロールは段ごとに回る",
+            "en": "A crawl goes round level by level"
+          }
+        },
+        "pages": {
+          "page": {
+            "ja": "databases/#crawl_pages",
+            "en": "databases/#crawl_pages"
+          },
+          "title": {
+            "ja": "crawl_pages",
+            "en": "crawl_pages"
+          }
+        },
+        "submissions": {
+          "page": {
+            "ja": "databases/capture-submissions/",
+            "en": "databases/capture-submissions/"
+          },
+          "title": {
+            "ja": "capture_submissions",
+            "en": "capture_submissions"
+          }
+        },
+        "manifest": {
+          "page": {
+            "ja": "architecture/#開発環境での宛先",
+            "en": "architecture/#addresses-in-development"
+          },
+          "title": {
+            "ja": "開発環境での宛先",
+            "en": "Addresses in development"
+          }
+        },
+        "archives": {
+          "page": {
+            "ja": "databases/archives/",
+            "en": "databases/archives/"
+          },
+          "title": {
+            "ja": "archives",
+            "en": "archives"
+          }
+        },
+        "outbox": {
+          "page": {
+            "ja": "archive-ledger/#なぜ-outbox-が要るのか",
+            "en": "archive-ledger/#why-the-outbox-exists"
+          },
+          "title": {
+            "ja": "なぜ outbox が要るのか",
+            "en": "Why the outbox exists"
+          }
+        },
+        "reconcile": {
+          "page": {
+            "ja": "archive-ledger/#記録を埋める-2-つの経路",
+            "en": "archive-ledger/#filling-the-ledger"
+          },
+          "title": {
+            "ja": "記録を埋める 2 つの経路",
+            "en": "Filling the ledger"
+          }
+        },
+        "openfga": {
+          "page": {
+            "ja": "archive-ledger/#認可モデル",
+            "en": "archive-ledger/#the-authorization-model"
+          },
+          "title": {
+            "ja": "認可モデル",
+            "en": "The authorization model"
+          }
+        }
+      },
+      "spec": {
+        "schema_version": 1,
+        "diagram_type": "architecture",
+        "meta": {
+          "title": {
+            "ja": "撮れた物を記録する順",
+            "en": "How a capture gets recorded"
+          },
+          "locale": {
+            "ja": "ja",
+            "en": "en"
+          },
+          "output": "figure.html",
+          "feedback_links": false,
+          "legend": {
+            "mode": "hidden"
+          }
+        },
+        "components": [
+          {
+            "id": "flow",
+            "type": "messagebus",
+            "label": {
+              "ja": "クロールの flow",
+              "en": "Crawl flow"
+            },
+            "sublabel": {
+              "ja": "段の結果を報告",
+              "en": "reports a level"
+            },
+            "pos": [40, 132],
+            "size": [176, 60]
+          },
+          {
+            "id": "pages",
+            "type": "database",
+            "label": "crawl_pages",
+            "sublabel": {
+              "ja": "ページごとの結果",
+              "en": "result of each page"
+            },
+            "pos": [314, 60],
+            "size": [176, 60]
+          },
+          {
+            "id": "submissions",
+            "type": "database",
+            "label": "capture_submissions",
+            "sublabel": {
+              "ja": "組織とマニフェストの鍵",
+              "en": "org and manifest key"
+            },
+            "pos": [314, 132],
+            "size": [176, 60]
+          },
+          {
+            "id": "manifest",
+            "type": "database",
+            "label": {
+              "ja": "マニフェスト",
+              "en": "Manifest"
+            },
+            "sublabel": {
+              "ja": "SeaweedFS の .result.json",
+              "en": ".result.json on SeaweedFS"
+            },
+            "pos": [588, 132],
+            "size": [176, 60]
+          },
+          {
+            "id": "archives",
+            "type": "database",
+            "label": "archives",
+            "sublabel": {
+              "ja": "WACZ ごとの記録",
+              "en": "one row per WACZ"
+            },
+            "pos": [588, 290],
+            "size": [176, 60]
+          },
+          {
+            "id": "outbox",
+            "type": "database",
+            "label": "fga_outbox",
+            "sublabel": {
+              "ja": "OpenFGA へ送る予定",
+              "en": "waiting for OpenFGA"
+            },
+            "pos": [588, 362],
+            "size": [176, 60]
+          },
+          {
+            "id": "reconcile",
+            "type": "backend",
+            "label": "reconcile",
+            "sublabel": {
+              "ja": "漏れを拾うコマンド",
+              "en": "command for leftovers"
+            },
+            "pos": [314, 290],
+            "size": [176, 60]
+          },
+          {
+            "id": "openfga",
+            "type": "security",
+            "label": "OpenFGA",
+            "sublabel": {
+              "ja": "誰が見られるか",
+              "en": "who may view it"
+            },
+            "pos": [40, 362],
+            "size": [176, 60]
+          }
+        ],
+        "boundaries": [
+          {
+            "kind": "region",
+            "label": {
+              "ja": "トランザクション",
+              "en": "transaction"
+            },
+            "wraps": ["pages", "submissions"],
+            "pad": 18
+          },
+          {
+            "kind": "region",
+            "label": {
+              "ja": "トランザクション",
+              "en": "transaction"
+            },
+            "wraps": ["archives", "outbox"],
+            "pad": 18
+          }
+        ],
+        "connections": [
+          {
+            "id": "r1",
+            "from": "flow",
+            "to": "submissions",
+            "label": {
+              "ja": "1. 報告",
+              "en": "1. report"
+            },
+            "labelDx": -8,
+            "route": "straight",
+            "fromSide": "right",
+            "toSide": "left",
+            "variant": "emphasis"
+          },
+          {
+            "id": "r2",
+            "from": "submissions",
+            "to": "manifest",
+            "label": {
+              "ja": "2. 読む",
+              "en": "2. read"
+            },
+            "route": "straight",
+            "fromSide": "right",
+            "toSide": "left",
+            "variant": "emphasis"
+          },
+          {
+            "id": "r3",
+            "from": "manifest",
+            "to": "archives",
+            "label": {
+              "ja": "3. WACZ があれば書く",
+              "en": "3. write if WACZ"
+            },
+            "labelAt": {
+              "ja": [609, 236],
+              "en": [615, 236]
+            },
+            "route": "straight",
+            "fromSide": "bottom",
+            "toSide": "top",
+            "variant": "emphasis"
+          },
+          {
+            "id": "r4",
+            "from": "outbox",
+            "to": "openfga",
+            "label": {
+              "ja": "4. 届くまで送る",
+              "en": "4. send until accepted"
+            },
+            "route": "straight",
+            "fromSide": "left",
+            "toSide": "right",
+            "variant": "emphasis"
+          },
+          {
+            "id": "r5",
+            "from": "submissions",
+            "to": "reconcile",
+            "label": {
+              "ja": "記録の無い鍵",
+              "en": "keys with no record"
+            },
+            "labelAt": {
+              "ja": [443, 250],
+              "en": [473, 250]
+            },
+            "route": "straight",
+            "fromSide": "bottom",
+            "toSide": "top",
+            "variant": "dashed"
+          },
+          {
+            "id": "r6",
+            "from": "reconcile",
+            "to": "archives",
+            "label": {
+              "ja": "同じ 2・3",
+              "en": "same 2, 3"
+            },
+            "labelDx": -5,
+            "route": "straight",
+            "fromSide": "right",
+            "toSide": "left",
+            "variant": "dashed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "read",
+      "title": {
+        "ja": "アーカイブを 1 つ読む時",
+        "en": "Reading one archive"
+      },
+      "links": {
+        "caller": {
+          "page": {
+            "ja": "archive-ledger/#身元",
+            "en": "archive-ledger/#identity"
+          },
+          "title": {
+            "ja": "身元",
+            "en": "Identity"
+          }
+        },
+        "ledger": {
+          "page": {
+            "ja": "archive-ledger/#url-を発行する",
+            "en": "archive-ledger/#handing-out-urls"
+          },
+          "title": {
+            "ja": "URL を発行する",
+            "en": "Handing out URLs"
+          }
+        },
+        "openfga": {
+          "page": {
+            "ja": "archive-ledger/#認可モデル",
+            "en": "archive-ledger/#the-authorization-model"
+          },
+          "title": {
+            "ja": "認可モデル",
+            "en": "The authorization model"
+          }
+        },
+        "store": {
+          "page": {
+            "ja": "architecture/#開発環境での宛先",
+            "en": "architecture/#addresses-in-development"
+          },
+          "title": {
+            "ja": "開発環境での宛先",
+            "en": "Addresses in development"
+          }
+        }
+      },
+      "spec": {
+        "schema_version": 1,
+        "diagram_type": "sequence",
+        "meta": {
+          "title": {
+            "ja": "アーカイブを 1 つ読む時",
+            "en": "Reading one archive"
+          },
+          "locale": {
+            "ja": "ja",
+            "en": "en"
+          },
+          "output": "figure.html",
+          "feedback_links": false,
+          "legend": {
+            "mode": "hidden"
+          },
+          "viewBox": [780, 480]
+        },
+        "participants": [
+          {
+            "id": "caller",
+            "type": "frontend",
+            "label": {
+              "ja": "呼び出し元",
+              "en": "Caller"
+            },
+            "sublabel": {
+              "ja": "トークンで名乗る",
+              "en": "brings a token"
+            }
+          },
+          {
+            "id": "ledger",
+            "type": "backend",
+            "label": "capture-ledger",
+            "sublabel": "API"
+          },
+          {
+            "id": "openfga",
+            "type": "security",
+            "label": "OpenFGA",
+            "sublabel": {
+              "ja": "権限",
+              "en": "permissions"
+            }
+          },
+          {
+            "id": "store",
+            "type": "database",
+            "label": "SeaweedFS",
+            "sublabel": {
+              "ja": "置き場",
+              "en": "store"
+            }
+          }
+        ],
+        "messages": [
+          {
+            "id": "m1",
+            "from": "caller",
+            "to": "ledger",
+            "label": {
+              "ja": "1. この WACZ を読みたい",
+              "en": "1. I want this WACZ"
+            },
+            "y": 176,
+            "variant": "emphasis"
+          },
+          {
+            "id": "m2",
+            "from": "ledger",
+            "to": "openfga",
+            "label": {
+              "ja": "2. この人は見られるか",
+              "en": "2. may they view it?"
+            },
+            "y": 230,
+            "variant": "security"
+          },
+          {
+            "id": "m3",
+            "from": "openfga",
+            "to": "ledger",
+            "label": {
+              "ja": "3. 見られる",
+              "en": "3. yes"
+            },
+            "y": 284,
+            "variant": "return"
+          },
+          {
+            "id": "m4",
+            "from": "ledger",
+            "to": "caller",
+            "label": {
+              "ja": "4. 署名付き URL（300 秒）",
+              "en": "4. signed URL (300 s)"
+            },
+            "y": 338,
+            "variant": "return"
+          },
+          {
+            "id": "m5",
+            "from": "caller",
+            "to": "store",
+            "label": {
+              "ja": "5. その URL で直に読む",
+              "en": "5. read straight from the store with that URL"
+            },
+            "y": 392,
+            "variant": "emphasis"
+          }
+        ]
+      }
+    }
+  ]
+}

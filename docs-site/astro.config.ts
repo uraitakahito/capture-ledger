@@ -4,7 +4,7 @@ import mermaid from "astro-mermaid";
 import { satteri } from "@astrojs/markdown-satteri";
 import mdastCodeRegion from "./src/plugins/mdast-code-region";
 import hastRebaseLinks from "./src/plugins/hast-rebase-links";
-import hastDbFigure from "./src/plugins/hast-db-figure";
+import hastDocsFigure from "./src/plugins/hast-docs-figure";
 
 const BASE = "/capture-ledger";
 
@@ -27,8 +27,8 @@ export default defineConfig({
     // astro-mermaid の max-width: 100%)。16px で描いた図の幅が欄を超えた分だけ文字が小さくなる
     // ので、横に段が並ぶ図は縦向き (flowchart TB) にするか、何枚かに割る。
     //
-    // 配置の既定は mermaid 12 の ELK。architecture の図は図の頭で `layout: dagre` を指定している
-    // —— 縦向きでは ELK より線の回り込みが少なく、背も低くなった (CAPTURE-286 で両方を撮って比べた)。
+    // 配置の既定は mermaid 12 の ELK。縦向きの図は、図の頭で `layout: dagre` を指定すると線の回り込みが
+    // 少なく、背も低くなることがある (CAPTURE-286 で両方を撮って比べた)。
     //
     // 色は astro-mermaid の autoTheme が Starlight のテーマに合わせて default と dark を選ぶので、
     // theme は書かない (書いても使われない)。
@@ -131,7 +131,7 @@ export default defineConfig({
     // @astrojs/markdown-remark(unified) を要求するので、そちらは使わない。
     processor: satteri({
       mdastPlugins: [mdastCodeRegion],
-      hastPlugins: [hastRebaseLinks, hastDbFigure],
+      hastPlugins: [hastRebaseLinks, hastDocsFigure],
     }),
   },
 });

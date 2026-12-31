@@ -15,7 +15,7 @@ generated
 build/smithy
 docs-site/public/api-reference/redoc
 
-# データベースの図。scripts/docs-figures.mjs の生成物で、手でも prettier でも直さない。
+# docs のページの図。scripts/docs-figures.mjs の生成物で、手でも prettier でも直さない。
 docs-site/public/figures
 docs-site/public/ja/figures
 docs-site/src/figures

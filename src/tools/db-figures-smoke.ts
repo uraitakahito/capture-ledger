@@ -156,7 +156,7 @@ if (problems.length > 0) {
   console.error(`${SOURCE} が DB と違う:\n`);
   for (const problem of problems) console.error(`  ${problem}`);
   console.error(
-    "\n元を直し、図を描き直して一緒に commit する (docs の「開発環境」の「データベースの図を描き直す」)。",
+    "\n元を直し、図を描き直して一緒に commit する (docs の「開発環境」の「ページの図を描き直す」)。",
   );
   process.exit(1);
 }

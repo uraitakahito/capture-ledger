@@ -6,7 +6,7 @@ description: The two Postgres instances behind capture-ledger and OpenFGA, and t
 The capture-ledger dev stack runs **two Postgres instances**. They hold different things
 and are different databases.
 
-<figure data-db-figure="overview"></figure>
+<figure data-docs-figure="db-overview"></figure>
 
 <p class="sr-only">Figure: capture-ledger reads and writes its own Postgres (postgres) with SQL. The tables there fall into six groups: captures and archives, crawling, robots.txt, capture scripts, changes since last time, and the bookkeeping of Kysely. capture-ledger writes to OpenFGA over its HTTP API, and only OpenFGA reads and writes its own Postgres (openfga-db) with SQL.</p>
 
@@ -46,7 +46,7 @@ Every figure here reads the same way.
 
 From the record of what was submitted, to the record of the WACZ that came out and the tuples waiting to reach OpenFGA.
 
-<figure data-db-figure="captures"></figure>
+<figure data-docs-figure="db-captures"></figure>
 
 <p class="sr-only">Figure: rows of archive_pages, archive_screenshots and archive_fidelity_checks hang from one archives row by foreign key. archives points at crawls by crawl_id, and joins capture_submissions by the value of task_id. fga_outbox points at archives by a value inside payload.</p>
 
@@ -63,7 +63,7 @@ From the record of what was submitted, to the record of the WACZ that came out a
 
 One `crawls` row is one crawl. Its levels, pages, links and what its rules decided hang from it.
 
-<figure data-db-figure="crawls"></figure>
+<figure data-docs-figure="db-crawls"></figure>
 
 <p class="sr-only">Figure: rows of crawl_levels, crawl_pages, crawl_links, crawl_decisions and crawl_requests hang from one crawls row by foreign key. crawls points at crawl_schedules by schedule_id. crawl_links points at crawl_pages by from_page. crawl_pages joins capture_submissions by the value of task_id.</p>
 
@@ -82,7 +82,7 @@ One `crawls` row is one crawl. Its levels, pages, links and what its rules decid
 
 What reading robots.txt got each time a level started, and the exemptions that allow a capture anyway.
 
-<figure data-db-figure="robots"></figure>
+<figure data-docs-figure="db-robots"></figure>
 
 <p class="sr-only">Figure: rows of crawl_robots hang from one crawls row, and rows of crawl_robots_lines from one of those. crawl_robots points at robots_txt_bodies by body_sha256. crawl_pages points at robots_exemptions by robots_exemption_id.</p>
 
@@ -97,7 +97,7 @@ What reading robots.txt got each time a level started, and the exemptions that a
 
 The capture scripts a crawl can name, and what is kept about the ones whose code was hidden.
 
-<figure data-db-figure="scripts"></figure>
+<figure data-docs-figure="db-scripts"></figure>
 
 <p class="sr-only">Figure: crawls points at versions of capture_scripts and at hidden_script_sources by values inside its capture_scripts column. hidden_script_disclosures hangs from crawls by the foreign key crawl_id. host_types is joined to no table.</p>
 
@@ -112,7 +112,7 @@ The capture scripts a crawl can name, and what is kept about the ones whose code
 
 What came of comparing the runs of a schedule. A diff can be rebuilt from the WACZ files; a row of `derivations` is something Claude made. The two are kept in separate tables.
 
-<figure data-db-figure="changes"></figure>
+<figure data-docs-figure="db-changes"></figure>
 
 <p class="sr-only">Figure: crawl_changes points at crawls by crawl_id and at derivations by derivation_id. page_changes points at crawls by crawl_id and at archives by archive_id. derivations points at archives by archive_id.</p>
 
@@ -128,7 +128,7 @@ Besides these there are Kysely's two bookkeeping tables, `kysely_migration` and 
 
 The tables OpenFGA creates for itself. No foreign key joins them; the value of `store` partitions them all.
 
-<figure data-db-figure="openfga"></figure>
+<figure data-docs-figure="db-openfga"></figure>
 
 <p class="sr-only">Figure: authorization_model, tuple, changelog and assertion join a store row by the value of their store column, with no foreign key. goose_db_version is joined to no table.</p>
 
