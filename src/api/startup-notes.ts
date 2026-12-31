@@ -19,7 +19,7 @@
  * log に出すのは `server.ts`。
  */
 
-import { describeListen, isWildcard, RETRY_MS } from "./listen-hosts.js";
+import { describeListen, isLoopbackAddress, isWildcard, RETRY_MS } from "./listen-hosts.js";
 
 export interface StartupFacts {
   /** 待ち受けるアドレス (`CAPTURE_LEDGER_API_HOST`)。カンマで並べた物はそのまま。 */
@@ -46,8 +46,6 @@ export interface Note {
   fields?: Record<string, unknown>;
 }
 
-const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
-
 /** カンマで並べた待ち受けを住所に分ける (検めは `listen-hosts.ts` の `parseListenHosts`)。 */
 const hostsOf = (host: string): string[] => {
   const hosts = host
@@ -65,7 +63,7 @@ const hostsOf = (host: string): string[] => {
  * 割れないように、ここ 1 か所に置く。
  */
 export const isLoopback = (host: string): boolean =>
-  hostsOf(host).every((one) => LOOPBACK.has(one));
+  hostsOf(host).every((one) => one === "localhost" || isLoopbackAddress(one));
 
 /** 待ち受けを言う字。`127.0.0.1:7070, 192.168.67.1:7070` (住所 1 つなら今までどおり `0.0.0.0:7070`)。 */
 export const listenLabel = (host: string, port: number): string =>

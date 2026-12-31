@@ -31,6 +31,20 @@ const missing = (): NodeJS.ErrnoException =>
 
 const opened: ExtraListeners[] = [];
 
+/**
+ * 初めの住所で待つ HTTP の server（server.ts の Fastify の役）。**待たせてから使う** —— Node の
+ * http.Server は、空いた繋がりの数え (closeIdleConnections が見る物) を listening の時に立てるので、
+ * 待っていない server では keep-alive の繋がりが閉じきれず、足した待ち受けの close が待たされる。
+ */
+const listeningHttp = async (
+  handler?: Parameters<typeof createHttpServer>[1],
+): Promise<ReturnType<typeof createHttpServer>> => {
+  const http = handler === undefined ? createHttpServer() : createHttpServer(handler);
+  servers.push(http);
+  await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
+  return http;
+};
+
 /** 待ち受けを作って待つ。閉じ忘れないよう、afterEach の一覧に積む。 */
 const listenOn = async (
   sink: Parameters<typeof extraListeners>[0],
@@ -95,7 +109,7 @@ describe("describeListen", () => {
 
 describe("extraListeners", () => {
   it("足した待ち受けに来た繋がりを、HTTP server に渡して答えさせる", async () => {
-    const http = createHttpServer((_request, response) => {
+    const http = await listeningHttp((_request, response) => {
       response.end("from the first server");
     });
     const seen: string[] = [];
@@ -114,7 +128,7 @@ describe("extraListeners", () => {
   });
 
   it("閉じた後は、足した待ち受けが残らない", async () => {
-    const http = createHttpServer((_request, response) => response.end("ok"));
+    const http = await listeningHttp((_request, response) => response.end("ok"));
     const port = await freePort();
     const listeners = await listenOn(http, ["127.0.0.1"], port);
     http.closeAllConnections();
@@ -180,13 +194,10 @@ describe("extraListeners", () => {
   });
 
   it("keep-alive の繋がりが残っていても、HTTP の server を閉じれば、足した待ち受けもすぐ閉じ終わる", async () => {
-    const http = createHttpServer((_request, response) => response.end("ok"));
+    // server.ts と同じく、HTTP の server は初めの住所で待っている (`listeningHttp` の注)。
+    const http = await listeningHttp((_request, response) => response.end("ok"));
     // 閉じる順を間違えると、この長さまで止まる（Fastify の既定は 72 秒）
     http.keepAliveTimeout = 10_000;
-    // server.ts と同じく、HTTP の server は初めの住所で待っている。**待っていないと閉じきれない** ——
-    // Node の http.Server は、空いた繋がりの数え (closeIdleConnections が見る物) を listening の時に立てる。
-    servers.push(http);
-    await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
     const port = await freePort();
     const listeners = extraListeners(http, ["127.0.0.1"], {});
     await listeners.listen(port);

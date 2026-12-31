@@ -18,8 +18,12 @@ import { isIP, createServer, type Server as NetServer, type Socket } from "node:
 
 const WILDCARDS = new Set(["0.0.0.0", "::"]);
 
-/** この Mac の中からしか届かない IP の住所か (`127.0.0.0/8`・`::1`)。 */
-const isLoopbackAddress = (host: string): boolean => host === "::1" || host.startsWith("127.");
+/**
+ * この Mac の中からしか届かない IP の住所か (`127.0.0.0/8`・`::1`)。起動ログと picker の `isLoopback`
+ * (`startup-notes.ts`) も、これで見る (並べ替えと「外に出ている」の判じが割れないため)。
+ */
+export const isLoopbackAddress = (host: string): boolean =>
+  host === "::1" || host.startsWith("127.");
 
 /** 全ての住所 (interface) で待つ住所か。 */
 export const isWildcard = (host: string): boolean => WILDCARDS.has(host);
