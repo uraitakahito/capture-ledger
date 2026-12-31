@@ -143,6 +143,21 @@ describe("名乗り方ごとの picker", () => {
     expect(body).toContain("同じネットワークの誰もが、誰にでもなれる");
   });
 
+  it("開発用ヘッダの設定で gateway も並べて待つなら、住所を並べて同じ注意を出す（CAPTURE-614）", async () => {
+    const body = await open({
+      identity: HEADER,
+      listen: { host: "127.0.0.1,192.168.67.1", port: 7070 },
+    });
+    expect(body).toContain(
+      '<p class="notice warn" id="notice">この API は 127.0.0.1:7070, 192.168.67.1:7070 で待ちながら',
+    );
+  });
+
+  it("開発用ヘッダの設定で loopback だけを並べて待つなら、その注意は出さない", async () => {
+    const body = await open({ identity: HEADER, listen: { host: "127.0.0.1,::1", port: 7070 } });
+    expect(body).not.toContain('id="notice"');
+  });
+
   it("開発用ヘッダの設定でも 127.0.0.1 で待つなら、その注意は出さない", async () => {
     const body = await open({ identity: HEADER, listen: LOOPBACK });
     expect(body).not.toContain('id="notice"');
