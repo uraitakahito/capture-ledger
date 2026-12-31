@@ -54,6 +54,10 @@ import { historyReadsOf } from "../changes/history.js";
 import { pairSummaryReadsOf } from "../changes/pair-summary.js";
 import { changeStoreOf } from "../changes/store.js";
 import { changeClock } from "../changes/worker.js";
+import { fidelityFromEnv } from "../config/fidelity.js";
+import { createFidelityClient } from "../fidelity/client.js";
+import { fidelityStoreOf } from "../fidelity/store.js";
+import { fidelityClock } from "../fidelity/worker.js";
 import { registerSinkRoutes, type SinkConfig } from "./sink.js";
 import { createSearchClient, ensureSearchReady } from "../search/client.js";
 import { createWindmillDispatcher } from "../crawl/dispatch.js";
@@ -405,6 +409,28 @@ const start = async (options: ServerOptions): Promise<void> => {
     now: () => new Date(),
   });
 
+  // 再生の確かめ (CAPTURE-512)。設定の無い配備では周回ごと無い。署名つき URL を作る S3 だけは、capture-fidelity から
+  // 見た宛先で組む (署名は宛先の host を含むので、後から書き換えられない)
+  const fidelityConfig = fidelityFromEnv();
+  const fidelity =
+    fidelityConfig &&
+    fidelityClock({
+      store: fidelityStoreOf(db),
+      client: createFidelityClient(fidelityConfig),
+      s3,
+      presignS3: createS3Client({ ...storage, endpoint: fidelityConfig.s3Endpoint }),
+      since: fidelityConfig.since,
+      now: () => new Date(),
+    });
+  if (fidelityConfig === undefined) {
+    logger.info("CAPTURE_LEDGER_FIDELITY_URL is not set — replays are not checked");
+  } else {
+    logger.info(
+      { url: fidelityConfig.url, since: fidelityConfig.since },
+      "Replays of new archives are checked",
+    );
+  }
+
   const drainTimer = setInterval(() => {
     void drainOutbox(db, fga).catch((err: unknown) => {
       logger.error({ err }, "Scheduled outbox drain failed");
@@ -459,6 +485,7 @@ const start = async (options: ServerOptions): Promise<void> => {
     await clock?.stop();
     await levelClockHere?.stop();
     await changes.stop();
+    await fidelity?.stop();
     await app.close();
     await extraClosed;
     await db.destroy();
@@ -476,6 +503,7 @@ const start = async (options: ServerOptions): Promise<void> => {
   clock?.start();
   levelClockHere?.start();
   changes.start();
+  fidelity?.start();
   // 最後に、待ち受け・名乗り方と、段の報告を受けられるかを言う (`startup-notes.ts`)。
   // 開発用ヘッダの警告もここから出る —— ヘッダが実際に効いているときだけ。
   const notes = startupNotes(facts());

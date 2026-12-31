@@ -1927,6 +1927,55 @@ timestamp from a self-made TSA passes (step 7 does not); and say `valid` with a 
 time (`Time stamp` in `openssl ts -reply -in token.tsr -text`, as epoch seconds) to `-attime`.
 LibreSSL (macOS's `/usr/bin/openssl`) has no `-attime`; use OpenSSL.
 
+## Checking replays
+
+capture-ledger can have each new archive replayed and compared with the screenshot taken at capture time, to find archives
+that do not replay the way they were captured. [capture-fidelity](https://github.com/uraitakahito/capture-fidelity), a
+separate service, does the replaying and the judging. capture-ledger decides what to check, hands over the WACZ as a
+presigned URL, and keeps the answer in [`archive_fidelity_checks`](/capture-ledger/databases/#archive_fidelity_checks).
+
+The API process looks for work every 30 seconds and asks for one archive at a time, oldest capture first. The check comes
+after the capture: when capture-fidelity is down, captures finish as usual and the archives wait.
+
+| Verdict        | Meaning                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `same`         | The replay looks the way the page looked when it was captured                                          |
+| `differs`      | It does not; the picture of the differences shows where                                                |
+| `undetermined` | It cannot be told, for example because the WACZ has no screenshot or the browser versions do not match |
+
+The replayed picture and the picture of the differences are written next to the archives, under
+`org/<organization>/fidelity/<archive id>/<attempt id>/`.
+
+### Settings of the replay check
+
+Set all four, or none. With none, nothing is checked. With only some of them, the API does not start.
+
+| Variable                              | What                                                                                                                                                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CAPTURE_LEDGER_FIDELITY_URL`         | Where capture-fidelity takes requests (`http://host:port`)                                                                                                                                         |
+| `CAPTURE_LEDGER_FIDELITY_TOKEN`       | The bearer token it expects (its `FIDELITY_TOKEN`)                                                                                                                                                 |
+| `CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT` | The object store **as capture-fidelity sees it** (its `FIDELITY_WACZ_ORIGIN`). Used only to sign the WACZ's URL; it differs from `CAPTURE_LEDGER_S3_ENDPOINT` when the service runs in a container |
+| `CAPTURE_LEDGER_FIDELITY_SINCE`       | Only archives captured at or after this time are checked (UTC, `2026-12-31T00:00:00Z`)                                                                                                             |
+
+### When a check fails
+
+| What happened                                                                        | What capture-ledger does                                                     |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| The service is busy or does not answer                                               | Puts the archive back without counting, and ends the round                   |
+| The service refuses the token, the URL's host, or its own network                    | The same, one minute later, with an error in the log: a setting is wrong     |
+| The WACZ cannot be read or is too large                                              | Marks it `failed`: trying again gives the same answer                        |
+| Anything else (the WACZ could not be fetched, the replay crashed, no answer in time) | Tries again after 1, 5 and then every 30 minutes; three in a row end a round |
+
+An archive that failed three times becomes `failed` **only if another archive was judged after its first failure**. While
+nothing gets through, the fault is taken to be in the service, the store or the settings, and the archives keep waiting.
+
+```sh
+# How many failed, by reason (changes nothing)
+pnpm run fidelity:retry
+# Put the ones that failed for a reason back, after fixing it
+pnpm run fidelity:retry --error wacz-not-found
+```
+
 ## Picking an archive in a browser
 
 `capture-api` also serves a picker at `/` — the list above, rendered, with each

@@ -48,7 +48,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 <figure data-db-figure="captures"></figure>
 
-<p class="sr-only">図：archives の 1 行に、archive_pages と archive_screenshots の行が外部キーで付く。archives は crawl_id で crawls を指し、task_id の値で capture_submissions と結ぶ。fga_outbox は、payload の中の値で archives を指す。</p>
+<p class="sr-only">図：archives の 1 行に、archive_pages・archive_screenshots・archive_fidelity_checks の行が外部キーで付く。archives は crawl_id で crawls を指し、task_id の値で capture_submissions と結ぶ。fga_outbox は、payload の中の値で archives を指す。</p>
 
 | テーブル                                                                   | 役割                                                                                                            |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -56,6 +56,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 | [`archives`](/capture-ledger/ja/databases/archives/)                       | WACZ の記録。アーカイブを生んだ取り込みだけ                                                                     |
 | [`archive_pages`](#archive_pages)                                          | WACZ のページの一覧の写し                                                                                       |
 | [`archive_screenshots`](#archive_screenshots)                              | 節目のスクリーンショットの、WACZ の中の在り処                                                                   |
+| [`archive_fidelity_checks`](#archive_fidelity_checks)                      | 撮った時と同じ見た目で再生できるかを確かめた結果                                                                |
 | [`fga_outbox`](/capture-ledger/ja/databases/fga-outbox/)                   | OpenFGA へ送る予定のタプル                                                                                      |
 
 #### クロール
@@ -230,6 +231,25 @@ capture-ledger の文を持っていた行にも鍵と値を入れました。�
 
 WACZ を検める時に書き、絵そのものは写しません。まだ検めていないアーカイブと、絵の無いアーカイブは、
 `archives.screenshots_recorded_at` で見分けます。
+
+### archive_fidelity_checks
+
+[再生の確かめ](/capture-ledger/ja/archive-ledger/#再生の確かめ)の仕事と結果です（`058`）。アーカイブと確かめの版の組ごとに
+1 行です。確かめの版は、ビューアのタグ（`viewer`）と、判定の決まりの版（`judge`）の組です。どちらかが上がると、新しい行で
+確かめ直します。前の版の行は残ります。
+
+| `state`    | 意味                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------- |
+| `checking` | 確かめている。`lease_until` を過ぎると、次の周回が拾い直す                                                 |
+| `retry`    | 落ちたか、戻した。`next_attempt_at` に拾い直す。訳は `error`                                               |
+| `done`     | 判定が出た。`verdict` は `same`・`differs`・`undetermined` のどれか。`same` のほかは、訳が `reason` に入る |
+| `failed`   | 判定を出せなかった。訳は `error`。`pnpm run fidelity:retry` で待ちへ戻せる                                 |
+
+行の無いアーカイブは、まだ拾っていません。`attempt_id` は拾うたびに替わり、書き込みは今の値の行にだけ当たります。遅れて
+届いた答えが、後の試行を書き換えることはありません。
+
+撮った時の絵は写しません。`capture_offset`・`capture_length` が、WACZ の中の位置を言います。再生した絵と差の絵は、
+アーカイブと同じ bucket のオブジェクトです（`replay_key`・`diff_key`）。
 
 ### crawls
 

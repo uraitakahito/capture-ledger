@@ -48,7 +48,7 @@ From the record of what was submitted, to the record of the WACZ that came out a
 
 <figure data-db-figure="captures"></figure>
 
-<p class="sr-only">Figure: rows of archive_pages and archive_screenshots hang from one archives row by foreign key. archives points at crawls by crawl_id, and joins capture_submissions by the value of task_id. fga_outbox points at archives by a value inside payload.</p>
+<p class="sr-only">Figure: rows of archive_pages, archive_screenshots and archive_fidelity_checks hang from one archives row by foreign key. archives points at crawls by crawl_id, and joins capture_submissions by the value of task_id. fga_outbox points at archives by a value inside payload.</p>
 
 | Table                                                                   | Role                                                                                                                                                |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,6 +56,7 @@ From the record of what was submitted, to the record of the WACZ that came out a
 | [`archives`](/capture-ledger/databases/archives/)                       | The ledger — captures that produced an archive                                                                                                      |
 | [`archive_pages`](#archive_pages)                                       | A copy of the page list inside the WACZ                                                                                                             |
 | [`archive_screenshots`](#archive_screenshots)                           | Where the stage screenshots are inside the WACZ                                                                                                     |
+| [`archive_fidelity_checks`](#archive_fidelity_checks)                   | Whether the archive replays the way it was captured                                                                                                 |
 | [`fga_outbox`](/capture-ledger/databases/fga-outbox/)                   | Tuples waiting to reach OpenFGA                                                                                                                     |
 
 #### Crawling
@@ -236,6 +237,25 @@ stage (`stage`), in exactly one of these shapes (a CHECK in `041`).
 
 Rows are written when the WACZ is inspected, and the picture itself is not copied. `archives.screenshots_recorded_at`
 tells an archive not inspected yet from one with no pictures.
+
+### archive_fidelity_checks
+
+The work and the result of [checking replays](/capture-ledger/archive-ledger/#checking-replays) (`058`). There is one row
+per archive and version of the check: the viewer's tag (`viewer`) and the version of the rules that judge (`judge`). When
+either goes up, archives are checked again into new rows, and the old rows stay.
+
+| `state`    | Meaning                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| `checking` | Being checked. Past `lease_until`, the next round takes it again                                    |
+| `retry`    | Failed or put back; taken again at `next_attempt_at`. `error` says why                              |
+| `done`     | Judged: `verdict` is `same`, `differs` or `undetermined`, and `reason` says why unless it is `same` |
+| `failed`   | Could not be judged; `error` says why. `pnpm run fidelity:retry` puts it back                       |
+
+An archive with no row has not been taken yet. `attempt_id` changes every time a row is taken, and every write is
+addressed to the current one, so an answer that arrives late cannot overwrite a newer attempt.
+
+The picture taken at capture time is not copied: `capture_offset` / `capture_length` say where it is inside the WACZ. The
+replayed picture and the picture of the differences are objects in the archive's bucket (`replay_key` / `diff_key`).
 
 ### crawls
 
