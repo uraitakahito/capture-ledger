@@ -578,8 +578,8 @@ Mac — the gateway of the worker's network, for example `192.168.67.1` (the lin
 and reports each level to 7070, and a container cannot reach the host's `127.0.0.1`. A comma-separated
 `CAPTURE_LEDGER_API_HOST` makes the API listen on exactly those addresses (`src/api/listen-hosts.ts`), so
 `lsof -nP -iTCP:7070 -sTCP:LISTEN` shows `127.0.0.1:7070` and `192.168.67.1:7070` and no `*:7070`, and a call
-to the Mac's LAN address is refused before any connection is made (CAPTURE-614). Handoffs from capture-scheduler
-before v0.49.0 write `CAPTURE_LEDGER_API_HOST=0.0.0.0` instead: then `lsof` shows `*:7070`, and only the range
+to the Mac's LAN address is refused before any connection is made (CAPTURE-614). Handoffs from a capture-scheduler
+without CAPTURE-614 write `CAPTURE_LEDGER_API_HOST=0.0.0.0` instead: then `lsof` shows `*:7070`, and only the range
 below keeps other machines out.
 
 Any container on this Mac that can route to the gateway can still connect to it, so

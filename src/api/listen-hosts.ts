@@ -18,6 +18,9 @@ import { isIP, createServer, type Server as NetServer, type Socket } from "node:
 
 const WILDCARDS = new Set(["0.0.0.0", "::"]);
 
+/** この Mac の中からしか届かない IP の住所か (`127.0.0.0/8`・`::1`)。 */
+const isLoopbackAddress = (host: string): boolean => host === "::1" || host.startsWith("127.");
+
 /** 全ての住所 (interface) で待つ住所か。 */
 export const isWildcard = (host: string): boolean => WILDCARDS.has(host);
 
@@ -26,6 +29,10 @@ export const isWildcard = (host: string): boolean => WILDCARDS.has(host);
  * 今までの動き)。2 つ以上なら、どれも IP の字で、重ならず、全ての住所で待つ物 (`0.0.0.0`・`::`) を含まない
  * こと —— それと並べても、ほかの住所は同じ port を取れずに落ちるだけなので、書き誤りとして
  * 起動で落とす。
+ *
+ * **loopback を先頭に並べ替える。** 待ち直すのは 2 つ目からの住所だけで、初めの住所は起動で待つ
+ * (無ければ落ちる)。`192.168.67.1,127.0.0.1` と書いても、bridge が起きる前に 127.0.0.1 を落とさない。
+ * loopback の無い並びでは、書いた順の初めの住所が待ち直されない。
  */
 export const parseListenHosts = (raw: string): string[] => {
   const hosts = raw
@@ -45,7 +52,7 @@ export const parseListenHosts = (raw: string): string[] => {
   if (twice !== undefined) {
     throw new Error(`CAPTURE_LEDGER_API_HOST: "${twice}" is listed twice`);
   }
-  return hosts;
+  return [...hosts.filter(isLoopbackAddress), ...hosts.filter((host) => !isLoopbackAddress(host))];
 };
 
 /** 待ち受けを人に言う字。`127.0.0.1:7070, 192.168.67.1:7070`。 */
@@ -65,7 +72,11 @@ export interface ExtraListeners {
   listen(port: number): Promise<void>;
   /** まだ待てていない住所 (その住所が、この Mac に無い)。 */
   waiting(): string[];
-  /** 足した待ち受けと、待ち直しの時計を止める。 */
+  /**
+   * 足した待ち受けと、待ち直しの時計を止める。受け付けはすぐ止まるが、返す Promise が済むのは、
+   * 受けた繋がりがみな切れた時 (`net.Server.close` の決まり)。渡した先の HTTP の server が空いた
+   * keep-alive の繋がりを閉じるまで済まないので、**待つのは HTTP の server を閉じた後にする**。
+   */
   close(): Promise<void>;
 }
 
@@ -77,6 +88,11 @@ type Listen = (server: NetServer, host: string, port: number) => Promise<void>;
 export interface ExtraListenOptions {
   /** 待ち直しの末に、その住所で待てた時。 */
   bound?: (host: string) => void;
+  /**
+   * 待ち直しで、住所が無い (`EADDRNOTAVAIL`) のほかの誤りに当たった時 (使われている・権限が無い)。
+   * 同じ住所で同じ code が続く間は 1 度だけ呼ぶ。待ち直しは続ける (塞いでいる物が退けば待てる)。
+   */
+  failed?: (host: string, code: string) => void;
   /** 待ち直しの間 (既定 `RETRY_MS`)。 */
   retryMs?: number;
   /**
@@ -126,16 +142,20 @@ export const extraListeners = (
   hosts: readonly string[],
   options: ExtraListenOptions = {},
 ): ExtraListeners => {
-  const { bound, retryMs = RETRY_MS, listen = listenOnce } = options;
+  const { bound, failed, retryMs = RETRY_MS, listen = listenOnce } = options;
   const servers = new Map(
     hosts.map((host) => [
       host,
-      createServer((socket) => {
+      // 初めの住所で待つ http.Server と同じ設定にする (Node の http は noDelay と allowHalfOpen を
+      // 立てる)。同じ HTTP の server に、待ち受けによって違う設定の繋がりが入らないため。
+      createServer({ noDelay: true, allowHalfOpen: true }, (socket) => {
         sink.emit("connection", socket);
       }),
     ]),
   );
   const waiting = new Set<string>();
+  /** 住所ごとに、最後に言った誤りの code (同じ物を言い直さないため)。 */
+  const lastFailure = new Map<string, string>();
   let timer: NodeJS.Timeout | undefined;
   let retrying = false;
   let closed = false;
@@ -159,8 +179,16 @@ export const extraListeners = (
         if (server === undefined || closed) continue;
         try {
           await listen(server, host, port);
-        } catch {
-          // まだ無い (か、別の誤り)。次の回に待ち直す —— 起きた後の誤りで process を落とさない。
+        } catch (err) {
+          // 次の回に待ち直す —— 起きた後の誤りで process を落とさない。住所が無いのは、起動の時に
+          // 言ってある。ほかの誤りは、黙らずに code を名指す (住所が現れた後に別の物が塞いだ時など)。
+          if (!isMissingAddress(err)) {
+            const code = (err as NodeJS.ErrnoException | undefined)?.code ?? String(err);
+            if (lastFailure.get(host) !== code) failed?.(host, code);
+            lastFailure.set(host, code);
+          } else {
+            lastFailure.delete(host);
+          }
           continue;
         }
         // 待ち直しの最中に閉じられていたら、今待てた待ち受けも閉じる。

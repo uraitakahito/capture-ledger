@@ -65,6 +65,17 @@ describe("parseListenHosts", () => {
     expect(parseListenHosts("127.0.0.1,::1")).toEqual(["127.0.0.1", "::1"]);
   });
 
+  it("loopback を先頭に並べ替える（初めの住所は待ち直さないので、127.0.0.1 を落とさないため）", () => {
+    expect(parseListenHosts("192.168.67.1,127.0.0.1")).toEqual(["127.0.0.1", "192.168.67.1"]);
+    expect(parseListenHosts("192.168.67.1,::1,10.0.0.1")).toEqual([
+      "::1",
+      "192.168.67.1",
+      "10.0.0.1",
+    ]);
+    // loopback の無い並びは、書いた順のまま
+    expect(parseListenHosts("10.0.0.1,192.168.67.1")).toEqual(["10.0.0.1", "192.168.67.1"]);
+  });
+
   it("並べた中の名前・全ての住所で待つ物・重なりは、書き誤りとして落とす", () => {
     expect(() => parseListenHosts("127.0.0.1,localhost")).toThrow(/"localhost"/);
     expect(() => parseListenHosts("127.0.0.1,0.0.0.0")).toThrow(/"0\.0\.0\.0"/);
@@ -143,6 +154,47 @@ describe("extraListeners", () => {
     const after = listen.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(listen.mock.calls.length).toBe(after);
+  });
+
+  it("待ち直しで住所が無いのほかの誤りに当たったら、code を名指して言う（同じ code が続く間は 1 度だけ）", async () => {
+    const http = createHttpServer();
+    const codes = ["EADDRNOTAVAIL", "EADDRINUSE", "EADDRINUSE", "EADDRNOTAVAIL", "EADDRINUSE"];
+    let calls = 0;
+    const listen = vi.fn(() => {
+      const code = codes[calls] ?? "EADDRINUSE";
+      calls += 1;
+      return Promise.reject(Object.assign(new Error(`listen ${code}`), { code }));
+    });
+    const failed = vi.fn();
+    const listeners = await listenOn(http, ["192.168.67.1"], 7070, { failed, retryMs: 5, listen });
+
+    await vi.waitFor(() => {
+      expect(listen.mock.calls.length).toBeGreaterThanOrEqual(codes.length);
+    });
+    // 2 回目・3 回目の EADDRINUSE で 1 度、住所が無いを挟んだ 5 回目でもう 1 度
+    expect(failed.mock.calls).toEqual([
+      ["192.168.67.1", "EADDRINUSE"],
+      ["192.168.67.1", "EADDRINUSE"],
+    ]);
+    expect(listeners.waiting()).toEqual(["192.168.67.1"]);
+  });
+
+  it("keep-alive の繋がりが残っていても、HTTP の server を閉じれば、足した待ち受けもすぐ閉じ終わる", async () => {
+    const http = createHttpServer((_request, response) => response.end("ok"));
+    // 閉じる順を間違えると、この長さまで止まる（Fastify の既定は 72 秒）
+    http.keepAliveTimeout = 10_000;
+    const port = await freePort();
+    const listeners = extraListeners(http, ["127.0.0.1"], {});
+    await listeners.listen(port);
+    const response = await fetch(`http://127.0.0.1:${String(port)}/`);
+    expect(await response.text()).toBe("ok");
+
+    const started = Date.now();
+    // server.ts の shutdown と同じ順: 足した待ち受けの受け付けを止め、HTTP の server を閉じてから待つ
+    const extraClosed = listeners.close();
+    await new Promise<void>((resolve) => http.close(() => resolve()));
+    await extraClosed;
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 
   it("閉じたら、待ち直しも止める", async () => {

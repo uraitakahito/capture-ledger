@@ -21,7 +21,7 @@ import { registerScopeGate, rememberIdentity } from "./scope-gate.js";
 import { registerLowercaseUuids } from "./uuid.js";
 import { startupNotes, type StartupFacts } from "./startup-notes.js";
 import { guardPeers, parseAllowFrom } from "./allow-from.js";
-import { extraListeners, parseListenHosts } from "./listen-hosts.js";
+import { extraListeners, parseListenHosts, RETRY_MS } from "./listen-hosts.js";
 import { registerRoutes } from "./routes.js";
 import { registerMeRoute } from "./me.js";
 import { registerScriptsRoute } from "./scripts.js";
@@ -424,6 +424,12 @@ const start = async (options: ServerOptions): Promise<void> => {
   });
   // 2 つ目からの住所 (コンテナから見た Mac の住所) の待ち受け。待つのは下の `app.listen` の後。
   const extra = extraListeners(app.server, extraHosts, {
+    failed: (host, code) => {
+      logger.warn(
+        { host, code },
+        `Still not listening on ${host}: ${code} (retrying every ${String(RETRY_MS / 1000)} s)`,
+      );
+    },
     bound: (host) => {
       logger.info({ host }, `Now listening on ${host} — the address appeared`);
       // みな待てたら、最後の行を言い直す (起動の時の blocked が ready に変わる)。
@@ -445,12 +451,16 @@ const start = async (options: ServerOptions): Promise<void> => {
    */
   const shutdown = async (): Promise<void> => {
     clearInterval(drainTimer);
-    // 足した待ち受けは Fastify の外なので、`app.close()` は閉じない。
-    await extra.close();
+    // 足した待ち受けは Fastify の外なので、`app.close()` は閉じない。受け付けはここで止めるが、
+    // **閉じ終わりを待つのは `app.close()` の後** —— 足した待ち受けが受けた keep-alive の繋がりを
+    // 閉じるのは HTTP の server で、先に待つと keepAliveTimeout (Fastify の既定 72 秒) まで止まり、
+    // dev:up の起こし直しが古い API を残したまま次を起こして EADDRINUSE になる。
+    const extraClosed = extra.close();
     await clock?.stop();
     await levelClockHere?.stop();
     await changes.stop();
     await app.close();
+    await extraClosed;
     await db.destroy();
   };
   process.on("SIGINT", () => void shutdown().then(() => process.exit(0)));

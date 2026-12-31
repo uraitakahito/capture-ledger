@@ -543,7 +543,7 @@ warn はほかにもあります。名乗りの設定がどちらも無い（全
 worker はコンテナで動き、段ごとの報告を 7070 に送ります。コンテナからは host の `127.0.0.1` に届きません。
 `CAPTURE_LEDGER_API_HOST` をカンマで並べると、API はその住所だけで待ちます（`src/api/listen-hosts.ts`）。
 なので `lsof -nP -iTCP:7070 -sTCP:LISTEN` は `127.0.0.1:7070` と `192.168.67.1:7070` を出し、`*:7070` は出ません。
-Mac の LAN の番地では、繋がりもしません（CAPTURE-614）。capture-scheduler の v0.49.0 より前の引き渡しは、
+Mac の LAN の番地では、繋がりもしません（CAPTURE-614）。CAPTURE-614 の直しより前の capture-scheduler の引き渡しは、
 代わりに `CAPTURE_LEDGER_API_HOST=0.0.0.0` を書きます。その時は `lsof` が `*:7070` を出し、ほかの機械を通さないのは
 下の範囲だけです。
 

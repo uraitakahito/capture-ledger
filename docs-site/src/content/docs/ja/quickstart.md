@@ -229,7 +229,7 @@ pnpm run connect   # ../capture-scheduler の行を読み、この repo の .env
 | `CAPTURE_LEDGER_API_HOST=127.0.0.1,<worker の gateway>`                    | flow は段ごとの結果を API に報告し、その報告は**コンテナから**来ます。`127.0.0.1` のままでは届かないので、worker がこの Mac に届く住所でも待ちます                               |
 | `CAPTURE_LEDGER_OIDC_ISSUER`<br>`CAPTURE_LEDGER_OIDC_CLIENT_IDS`           | flow は JWT で名乗ります。API が受けるのは JWT か開発用ヘッダの**どちらか一方**で、これを書くと JWT になります —— picker も、名乗りの 2 欄の代わりにトークンの欄を出します（§8） |
 
-開くのはこの 2 つの住所だけなので、同じ LAN の機械は繋がりもしません（capture-scheduler の v0.49.0 以降。それより前の引き渡しは
+開くのはこの 2 つの住所だけなので、同じ LAN の機械は繋がりもしません（capture-scheduler の CAPTURE-614 の直しから。それより前の引き渡しは
 `0.0.0.0` を書き、全てのアドレスに開きます）。この Mac のほかのコンテナは gateway に届くので、`connect` は
 `CAPTURE_LEDGER_API_ALLOW_FROM=<worker のネットワーク>`（例 `192.168.67.0/24`）も写し、その範囲の外からの接続は、HTTP を読む前に切られます
 （loopback はいつも通ります）。無くてもクロールは走りますが、起動ログが warn で言います。起動ログにその warn が出たら、
