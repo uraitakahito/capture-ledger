@@ -116,6 +116,38 @@
         "problem text?"
       ]
     },
+    "archive_fidelity_checks": {
+      "group": "captures",
+      "ja": "再生の確かめ",
+      "en": "Replay checks",
+      "page": "databases/#archive_fidelity_checks",
+      "columns": [
+        "archive_id uuid pk -> archives.id",
+        "viewer text pk",
+        "judge integer pk",
+        "state text",
+        "attempt_id uuid",
+        "attempts integer",
+        "first_failed_at timestamptz?",
+        "lease_until timestamptz?",
+        "next_attempt_at timestamptz",
+        "error text?",
+        "verdict text?",
+        "reason text?",
+        "different_pixels integer?",
+        "compared_ratio double precision?",
+        "different_ratio double precision?",
+        "failed_requests integer?",
+        "details jsonb?",
+        "checked_at timestamptz?",
+        "capture_offset bigint?",
+        "capture_length integer?",
+        "replay_key text?",
+        "diff_key text?",
+        "created_at timestamptz",
+        "updated_at timestamptz"
+      ]
+    },
     "fga_outbox": {
       "group": "captures",
       "ja": "OpenFGA へ送る予定のタプル",
@@ -939,6 +971,10 @@
         "archive_screenshots": {
           "at": [1, 2],
           "columns": ["archive_id", "stage", "skipped", "wacz_offset", "problem"]
+        },
+        "archive_fidelity_checks": {
+          "at": [2, 2],
+          "columns": ["archive_id", "viewer", "judge", "state", "verdict"]
         }
       }
     },
@@ -1131,6 +1167,7 @@
       "archive_pages": [1, 0],
       "archive_screenshots": [2, 0],
       "fga_outbox": [3, 0],
+      "archive_fidelity_checks": [4, 0],
       "crawls": [0, 1],
       "crawl_schedules": [0, 2],
       "crawl_pages": [1, 1],

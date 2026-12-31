@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:436f16c0d06227e2c202bedec99cc64b60b4ef593fe31c14d5103034f939b3a7 -->
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:d387ccfd2c9e991d40b46889726a4f773f4e1fd2d0f8e1af2260aee90661e60a -->
 <html lang="ja" data-theme="dark" data-preset="classic">
 <head>
   <meta charset="UTF-8">
@@ -6221,7 +6221,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg viewBox="0 0 2483 2134" role="img" lang="ja" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="standard" data-erd-ui="cards" data-reader-fit="intrinsic-height" data-reader-min-text="7.5">
+      <svg viewBox="0 0 2483 2574" role="img" lang="ja" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="standard" data-erd-ui="cards" data-reader-fit="intrinsic-height" data-reader-min-text="7.5">
         <title id="archify-diagram-title">capture-ledger と OpenFGA の DB の表</title>
         <desc id="archify-diagram-description">capture-ledger の DB と OpenFGA の DB の、全部の表と列と結び。</desc>
         <!-- Definitions -->
@@ -6315,7 +6315,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         <!-- Domain bands (behind the routes so a channel is never washed out) -->
         <g data-domain-band="取り込みとアーカイブ" class="er-hue-database">
-          <rect x="20" y="22" width="314" height="1922" rx="12" class="c-lane er-band" stroke-width="1"/>
+          <rect x="20" y="22" width="314" height="2502" rx="12" class="c-lane er-band" stroke-width="1"/>
           <rect x="28" y="15" width="138" height="15" rx="7.5" class="c-mask"/>
           <rect x="28" y="15" width="138" height="15" rx="7.5" class="er-band-pill"/>
           <text data-domain-label="" x="35" y="25.6" class="t-muted er-band-label" font-size="9" font-weight="700">取り込みとアーカイブ</text>
@@ -6361,7 +6361,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
              to the shared side, so a cardinality glyph that reaches further out
              has to stay readable over it, and the ring's mask has to be able to
              punch through) -->
-        <path data-er-trunk="" data-composition-points="153,532;177,532" d="M 153 532 L 177 532" class="a-default" stroke-width="1.5"/>
         <path data-er-trunk="" data-composition-points="689,542;689,1858" d="M 689 542 L 689 1858" class="a-default" stroke-width="1.5"/>
         <path data-er-trunk="" data-composition-points="507.5,1444;531.5,1444" d="M 507.5 1444 L 531.5 1444" class="a-default" stroke-width="1.5"/>
         <path data-er-trunk="" data-composition-points="1600,494;1600,1242" d="M 1600 494 L 1600 1242" class="a-default" stroke-width="1.5"/>
@@ -6370,39 +6369,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         <!-- Relationship paths (before entities for correct z-order) -->
         <path data-edge-from="crawls" data-edge-to="archives" data-edge-key="0" data-edge-id="crawls--archives--crawl_id" data-er-ends="one many optional" data-composition-points="378,500;322,500" d="M 378 500 L 322 500" class="a-default" data-animate="edge" style="--step:0" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="archives" data-edge-to="archive_pages" data-edge-key="1" data-edge-id="archives--archive_pages--archive_id" data-er-ends="one many optional" data-composition-points="153,516;153,532;177,532;177,1040" d="M 153 516 L 153 532 M 177 532 L 177 1040" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="archives" data-edge-to="archive_screenshots" data-edge-key="2" data-edge-id="archives--archive_screenshots--archive_id" data-er-ends="one many optional" data-composition-points="177,516;177,540;321,540;321,1558;297,1558" d="M 177 516 L 177 532 Q 177 540 185 540 L 313 540 Q 321 540 321 548 L 321 1550 Q 321 1558 313 1558 L 297 1558" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawl_schedules" data-edge-to="crawls" data-edge-key="3" data-edge-id="crawl_schedules--crawls--schedule_id" data-er-ends="one many optional" data-composition-points="720.5,228;661,228" d="M 720.5 228 L 661 228" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_pages" data-edge-key="4" data-edge-id="crawls--crawl_pages--crawl_id" data-er-ends="one many optional" data-composition-points="531.5,996;531.5,1040" d="M 531.5 996 L 531.5 1040" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="robots_exemptions" data-edge-to="crawl_pages" data-edge-key="5" data-edge-id="robots_exemptions--crawl_pages--robots_exemption_id" data-er-ends="one many optional" data-composition-points="1264,228;1288,228;1288,1016;515.5,1016;515.5,1040" d="M 1264 228 L 1280 228 Q 1288 228 1288 236 L 1288 1008 Q 1288 1016 1280 1016 L 523.5 1016 Q 515.5 1016 515.5 1024 L 515.5 1040" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_levels" data-edge-key="6" data-edge-id="crawls--crawl_levels--crawl_id" data-er-ends="one many optional" data-composition-points="661,542;689,542;689,1228;717,1228" d="M 661 542 L 689 542 M 689 1228 L 717 1228" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_links" data-edge-key="7" data-edge-id="crawls--crawl_links--crawl_id" data-er-ends="one many optional" data-composition-points="507.5,996;507.5,1020;704,1020;704,1436;531.5,1436;531.5,1460" d="M 507.5 996 L 507.5 1012 Q 507.5 1020 515.5 1020 L 696 1020 Q 704 1020 704 1028 L 704 1428 Q 704 1436 696 1436 L 539.5 1436 Q 531.5 1436 531.5 1444 L 531.5 1460" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawl_pages" data-edge-to="crawl_links" data-edge-key="8" data-edge-id="crawl_pages--crawl_links--from_page" data-er-ends="one many optional" data-composition-points="531.5,1416;531.5,1444;507.5,1444;507.5,1460" d="M 531.5 1416 L 531.5 1444 M 507.5 1444 L 507.5 1460" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_decisions" data-edge-key="9" data-edge-id="crawls--crawl_decisions--crawl_id" data-er-ends="one many optional" data-composition-points="661,590;689,590;689,1548;722.5,1548" d="M 661 590 L 689 590 M 689 1548 L 722.5 1548" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_requests" data-edge-key="10" data-edge-id="crawls--crawl_requests--crawl_id" data-er-ends="one many optional" data-composition-points="661,662;689,662;689,1858;722.5,1858" d="M 661 662 L 689 662 M 689 1858 L 722.5 1858" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_robots" data-edge-key="11" data-edge-id="crawls--crawl_robots--crawl_id" data-er-ends="one many optional" data-composition-points="661,980;1040,980;1040,1040" d="M 661 980 L 1032 980 Q 1040 980 1040 988 L 1040 1040" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="robots_txt_bodies" data-edge-to="crawl_robots" data-edge-key="12" data-edge-id="robots_txt_bodies--crawl_robots--body_sha256" data-er-ends="one many optional" data-composition-points="1024,1828;1000,1828;1000,1194;1024,1194" d="M 1024 1828 L 1008 1828 Q 1000 1828 1000 1820 L 1000 1202 Q 1000 1194 1008 1194 L 1024 1194" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawl_robots" data-edge-to="crawl_robots_lines" data-edge-key="13" data-edge-id="crawl_robots--crawl_robots_lines--crawl_id" data-er-ends="one many optional" data-composition-points="1132,1316;1132,1460" d="M 1132 1316 L 1132 1460" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="hidden_script_disclosures" data-edge-key="14" data-edge-id="crawls--hidden_script_disclosures--crawl_id" data-er-ends="one many optional" data-composition-points="491.5,996;491.5,1018;1440,1018;1440,1040" d="M 491.5 996 L 491.5 1010 Q 491.5 1018 499.5 1018 L 1432 1018 Q 1440 1018 1440 1026 L 1440 1040" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="archives" data-edge-to="derivations" data-edge-key="15" data-edge-id="archives--derivations--archive_id" data-er-ends="one many optional" data-composition-points="322,230;370,230;370,35;992,35;992,419;1267,419;1267,35;1597.5,35;1597.5,206;1621.5,206" d="M 322 230 L 362 230 Q 370 230 370 222 L 370 43 Q 370 35 378 35 L 984 35 Q 992 35 992 43 L 992 411 Q 992 419 1000 419 L 1259 419 Q 1267 419 1267 411 L 1267 43 Q 1267 35 1275 35 L 1589.5 35 Q 1597.5 35 1597.5 43 L 1597.5 198 Q 1597.5 206 1605.5 206 L 1621.5 206" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_changes" data-edge-key="16" data-edge-id="crawls--crawl_changes--crawl_id" data-er-ends="one optional" data-composition-points="661,494;1600,494;1600,1218;1616,1218" d="M 661 494 L 1600 494 M 1600 1218 L 1616 1218" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-one-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="crawl_changes" data-edge-key="17" data-edge-id="crawls--crawl_changes--prev_crawl_id" data-er-ends="one many optional" data-composition-points="661,518;1600,518;1600,1242;1616,1242" d="M 661 518 L 1600 518 M 1600 1242 L 1616 1242" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="derivations" data-edge-to="crawl_changes" data-edge-key="18" data-edge-id="derivations--crawl_changes--derivation_id" data-er-ends="one many optional" data-composition-points="1741.5,396;1741.5,1040" d="M 1741.5 396 L 1741.5 1040" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="page_changes" data-edge-key="19" data-edge-id="crawls--page_changes--crawl_id" data-er-ends="one many optional" data-composition-points="475.5,996;475.5,1020;1885.5,1020;1885.5,1598;1861.5,1598" d="M 475.5 996 L 475.5 1012 Q 475.5 1020 483.5 1020 L 1877.5 1020 Q 1885.5 1020 1885.5 1028 L 1885.5 1590 Q 1885.5 1598 1877.5 1598 L 1861.5 1598" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="page_changes" data-edge-key="20" data-edge-id="crawls--page_changes--prev_crawl_id" data-er-ends="one many optional" data-composition-points="579.5,996;579.5,1020;1885.5,1020;1885.5,1582;1861.5,1582" d="M 579.5 996 L 579.5 1012 Q 579.5 1020 587.5 1020 L 1877.5 1020 Q 1885.5 1020 1885.5 1028 L 1885.5 1574 Q 1885.5 1582 1877.5 1582 L 1861.5 1582" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="archives" data-edge-to="page_changes" data-edge-key="21" data-edge-id="archives--page_changes--archive_id" data-er-ends="one many optional" data-composition-points="48,516;48,1720;1621.5,1720" d="M 48 516 L 48 1712 Q 48 1720 56 1720 L 1621.5 1720" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="archives" data-edge-to="page_changes" data-edge-key="22" data-edge-id="archives--page_changes--prev_archive_id" data-er-ends="one many optional" data-composition-points="322,302;346,302;346,1760;1725.5,1760;1725.5,1736" d="M 322 302 L 338 302 Q 346 302 346 310 L 346 1752 Q 346 1760 354 1760 L 1717.5 1760 Q 1725.5 1760 1725.5 1752 L 1725.5 1736" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="capture_submissions" data-edge-to="archives" data-edge-key="23" data-edge-id="capture_submissions--archives--task_id" data-er-ends="one many optional" data-composition-points="399.5,1796;306,1796;306,516" d="M 399.5 1796 L 314 1796 Q 306 1796 306 1788 L 306 516" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="capture_submissions" data-edge-to="crawl_pages" data-edge-key="24" data-edge-id="capture_submissions--crawl_pages--task_id" data-er-ends="one many optional" data-composition-points="399.5,1852;375.5,1852;375.5,1440;507.5,1440;507.5,1416" d="M 399.5 1852 L 383.5 1852 Q 375.5 1852 375.5 1844 L 375.5 1448 Q 375.5 1440 383.5 1440 L 499.5 1440 Q 507.5 1440 507.5 1432 L 507.5 1416" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="archives" data-edge-to="fga_outbox" data-edge-key="25" data-edge-id="archives--fga_outbox--payload" data-er-ends="one many optional" data-composition-points="201,516;201,540;321,540;321,1858;297,1858" d="M 201 516 L 201 532 Q 201 540 209 540 L 313 540 Q 321 540 321 548 L 321 1850 Q 321 1858 313 1858 L 297 1858" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawls" data-edge-to="derivations" data-edge-key="26" data-edge-id="crawls--derivations--crawl_id" data-er-ends="one many optional" data-composition-points="661,398;685,398;685,420;1725.5,420;1725.5,396" d="M 661 398 L 677 398 Q 685 398 685 406 L 685 412 Q 685 420 693 420 L 1717.5 420 Q 1725.5 420 1725.5 412 L 1725.5 396" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="crawl_schedules" data-edge-to="crawl_changes" data-edge-key="27" data-edge-id="crawl_schedules--crawl_changes--schedule_id" data-er-ends="one many optional" data-composition-points="842.5,416;842.5,728;1725.5,728;1725.5,1040" d="M 842.5 416 L 842.5 720 Q 842.5 728 850.5 728 L 1717.5 728 Q 1725.5 728 1725.5 736 L 1725.5 1040" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="capture_scripts" data-edge-to="crawls" data-edge-key="28" data-edge-id="capture_scripts--crawls--capture_scripts" data-er-ends="one many optional" data-composition-points="1320,188;1277,188;1277,429;685,429;685,374;661,374" d="M 1320 188 L 1285 188 Q 1277 188 1277 196 L 1277 421 Q 1277 429 1269 429 L 693 429 Q 685 429 685 421 L 685 382 Q 685 374 677 374 L 661 374" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="hidden_script_sources" data-edge-to="crawls" data-edge-key="29" data-edge-id="hidden_script_sources--crawls--capture_scripts" data-er-ends="one many optional" data-composition-points="1560,1508;1584,1508;1584,1020;563.5,1020;563.5,996" d="M 1560 1508 L 1576 1508 Q 1584 1508 1584 1500 L 1584 1028 Q 1584 1020 1576 1020 L 571.5 1020 Q 563.5 1020 563.5 1012 L 563.5 996" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="store" data-edge-to="authorization_model" data-edge-key="30" data-edge-id="store--authorization_model--store" data-er-ends="one many optional" data-composition-points="2219,1108;2163,1108" d="M 2219 1108 L 2163 1108" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="store" data-edge-to="tuple" data-edge-key="31" data-edge-id="store--tuple--store" data-er-ends="one many optional" data-composition-points="2219,1084;2203,1084;2203,158;2163,158" d="M 2219 1084 L 2203 1084 M 2203 158 L 2163 158" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="store" data-edge-to="changelog" data-edge-key="32" data-edge-id="store--changelog--store" data-er-ends="one many optional" data-composition-points="2339,1040;2339,276" d="M 2339 1040 L 2339 276" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
-        <path data-edge-from="store" data-edge-to="assertion" data-edge-key="33" data-edge-id="store--assertion--store" data-er-ends="one many optional" data-composition-points="2219,1132;2203,1132;2203,1508;2163,1508" d="M 2219 1132 L 2203 1132 M 2203 1508 L 2163 1508" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="archives" data-edge-to="archive_pages" data-edge-key="1" data-edge-id="archives--archive_pages--archive_id" data-er-ends="one many optional" data-composition-points="165,516;165,1040" d="M 165 516 L 165 1040" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="archives" data-edge-to="archive_screenshots" data-edge-key="2" data-edge-id="archives--archive_screenshots--archive_id" data-er-ends="one many optional" data-composition-points="189,516;189,540;321,540;321,1558;297,1558" d="M 189 516 L 189 532 Q 189 540 197 540 L 313 540 Q 321 540 321 548 L 321 1550 Q 321 1558 313 1558 L 297 1558" class="a-default" data-animate="edge" style="--step:2" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="archives" data-edge-to="archive_fidelity_checks" data-edge-key="3" data-edge-id="archives--archive_fidelity_checks--archive_id" data-er-ends="one many optional" data-composition-points="141,516;141,1027;29,1027;29,1976;177,1976;177,2000" d="M 141 516 L 141 1019 Q 141 1027 133 1027 L 37 1027 Q 29 1027 29 1035 L 29 1968 Q 29 1976 37 1976 L 169 1976 Q 177 1976 177 1984 L 177 2000" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawl_schedules" data-edge-to="crawls" data-edge-key="4" data-edge-id="crawl_schedules--crawls--schedule_id" data-er-ends="one many optional" data-composition-points="720.5,228;661,228" d="M 720.5 228 L 661 228" class="a-default" data-animate="edge" style="--step:4" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_pages" data-edge-key="5" data-edge-id="crawls--crawl_pages--crawl_id" data-er-ends="one many optional" data-composition-points="531.5,996;531.5,1040" d="M 531.5 996 L 531.5 1040" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="robots_exemptions" data-edge-to="crawl_pages" data-edge-key="6" data-edge-id="robots_exemptions--crawl_pages--robots_exemption_id" data-er-ends="one many optional" data-composition-points="1264,228;1288,228;1288,1016;515.5,1016;515.5,1040" d="M 1264 228 L 1280 228 Q 1288 228 1288 236 L 1288 1008 Q 1288 1016 1280 1016 L 523.5 1016 Q 515.5 1016 515.5 1024 L 515.5 1040" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_levels" data-edge-key="7" data-edge-id="crawls--crawl_levels--crawl_id" data-er-ends="one many optional" data-composition-points="661,542;689,542;689,1228;717,1228" d="M 661 542 L 689 542 M 689 1228 L 717 1228" class="a-default" data-animate="edge" style="--step:7" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_links" data-edge-key="8" data-edge-id="crawls--crawl_links--crawl_id" data-er-ends="one many optional" data-composition-points="507.5,996;507.5,1020;704,1020;704,1436;531.5,1436;531.5,1460" d="M 507.5 996 L 507.5 1012 Q 507.5 1020 515.5 1020 L 696 1020 Q 704 1020 704 1028 L 704 1428 Q 704 1436 696 1436 L 539.5 1436 Q 531.5 1436 531.5 1444 L 531.5 1460" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawl_pages" data-edge-to="crawl_links" data-edge-key="9" data-edge-id="crawl_pages--crawl_links--from_page" data-er-ends="one many optional" data-composition-points="531.5,1416;531.5,1444;507.5,1444;507.5,1460" d="M 531.5 1416 L 531.5 1444 M 507.5 1444 L 507.5 1460" class="a-default" data-animate="edge" style="--step:9" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_decisions" data-edge-key="10" data-edge-id="crawls--crawl_decisions--crawl_id" data-er-ends="one many optional" data-composition-points="661,590;689,590;689,1548;722.5,1548" d="M 661 590 L 689 590 M 689 1548 L 722.5 1548" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_requests" data-edge-key="11" data-edge-id="crawls--crawl_requests--crawl_id" data-er-ends="one many optional" data-composition-points="661,662;689,662;689,1858;722.5,1858" d="M 661 662 L 689 662 M 689 1858 L 722.5 1858" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_robots" data-edge-key="12" data-edge-id="crawls--crawl_robots--crawl_id" data-er-ends="one many optional" data-composition-points="661,980;1040,980;1040,1040" d="M 661 980 L 1032 980 Q 1040 980 1040 988 L 1040 1040" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="robots_txt_bodies" data-edge-to="crawl_robots" data-edge-key="13" data-edge-id="robots_txt_bodies--crawl_robots--body_sha256" data-er-ends="one many optional" data-composition-points="1024,1828;1000,1828;1000,1194;1024,1194" d="M 1024 1828 L 1008 1828 Q 1000 1828 1000 1820 L 1000 1202 Q 1000 1194 1008 1194 L 1024 1194" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawl_robots" data-edge-to="crawl_robots_lines" data-edge-key="14" data-edge-id="crawl_robots--crawl_robots_lines--crawl_id" data-er-ends="one many optional" data-composition-points="1132,1316;1132,1460" d="M 1132 1316 L 1132 1460" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="hidden_script_disclosures" data-edge-key="15" data-edge-id="crawls--hidden_script_disclosures--crawl_id" data-er-ends="one many optional" data-composition-points="491.5,996;491.5,1018;1440,1018;1440,1040" d="M 491.5 996 L 491.5 1010 Q 491.5 1018 499.5 1018 L 1432 1018 Q 1440 1018 1440 1026 L 1440 1040" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="archives" data-edge-to="derivations" data-edge-key="16" data-edge-id="archives--derivations--archive_id" data-er-ends="one many optional" data-composition-points="322,230;370,230;370,35;992,35;992,419;1267,419;1267,35;1597.5,35;1597.5,206;1621.5,206" d="M 322 230 L 362 230 Q 370 230 370 222 L 370 43 Q 370 35 378 35 L 984 35 Q 992 35 992 43 L 992 411 Q 992 419 1000 419 L 1259 419 Q 1267 419 1267 411 L 1267 43 Q 1267 35 1275 35 L 1589.5 35 Q 1597.5 35 1597.5 43 L 1597.5 198 Q 1597.5 206 1605.5 206 L 1621.5 206" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_changes" data-edge-key="17" data-edge-id="crawls--crawl_changes--crawl_id" data-er-ends="one optional" data-composition-points="661,494;1600,494;1600,1218;1616,1218" d="M 661 494 L 1600 494 M 1600 1218 L 1616 1218" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-one-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="crawl_changes" data-edge-key="18" data-edge-id="crawls--crawl_changes--prev_crawl_id" data-er-ends="one many optional" data-composition-points="661,518;1600,518;1600,1242;1616,1242" d="M 661 518 L 1600 518 M 1600 1242 L 1616 1242" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="derivations" data-edge-to="crawl_changes" data-edge-key="19" data-edge-id="derivations--crawl_changes--derivation_id" data-er-ends="one many optional" data-composition-points="1741.5,396;1741.5,1040" d="M 1741.5 396 L 1741.5 1040" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="page_changes" data-edge-key="20" data-edge-id="crawls--page_changes--crawl_id" data-er-ends="one many optional" data-composition-points="475.5,996;475.5,1020;1885.5,1020;1885.5,1598;1861.5,1598" d="M 475.5 996 L 475.5 1012 Q 475.5 1020 483.5 1020 L 1877.5 1020 Q 1885.5 1020 1885.5 1028 L 1885.5 1590 Q 1885.5 1598 1877.5 1598 L 1861.5 1598" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="page_changes" data-edge-key="21" data-edge-id="crawls--page_changes--prev_crawl_id" data-er-ends="one many optional" data-composition-points="579.5,996;579.5,1020;1885.5,1020;1885.5,1582;1861.5,1582" d="M 579.5 996 L 579.5 1012 Q 579.5 1020 587.5 1020 L 1877.5 1020 Q 1885.5 1020 1885.5 1028 L 1885.5 1574 Q 1885.5 1582 1877.5 1582 L 1861.5 1582" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="archives" data-edge-to="page_changes" data-edge-key="22" data-edge-id="archives--page_changes--archive_id" data-er-ends="one many optional" data-composition-points="48,516;48,1720;1621.5,1720" d="M 48 516 L 48 1712 Q 48 1720 56 1720 L 1621.5 1720" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="archives" data-edge-to="page_changes" data-edge-key="23" data-edge-id="archives--page_changes--prev_archive_id" data-er-ends="one many optional" data-composition-points="322,302;346,302;346,1760;1725.5,1760;1725.5,1736" d="M 322 302 L 338 302 Q 346 302 346 310 L 346 1752 Q 346 1760 354 1760 L 1717.5 1760 Q 1725.5 1760 1725.5 1752 L 1725.5 1736" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="capture_submissions" data-edge-to="archives" data-edge-key="24" data-edge-id="capture_submissions--archives--task_id" data-er-ends="one many optional" data-composition-points="399.5,1796;306,1796;306,516" d="M 399.5 1796 L 314 1796 Q 306 1796 306 1788 L 306 516" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="capture_submissions" data-edge-to="crawl_pages" data-edge-key="25" data-edge-id="capture_submissions--crawl_pages--task_id" data-er-ends="one many optional" data-composition-points="399.5,1852;375.5,1852;375.5,1440;507.5,1440;507.5,1416" d="M 399.5 1852 L 383.5 1852 Q 375.5 1852 375.5 1844 L 375.5 1448 Q 375.5 1440 383.5 1440 L 499.5 1440 Q 507.5 1440 507.5 1432 L 507.5 1416" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="archives" data-edge-to="fga_outbox" data-edge-key="26" data-edge-id="archives--fga_outbox--payload" data-er-ends="one many optional" data-composition-points="213,516;213,540;321,540;321,1858;297,1858" d="M 213 516 L 213 532 Q 213 540 221 540 L 313 540 Q 321 540 321 548 L 321 1850 Q 321 1858 313 1858 L 297 1858" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawls" data-edge-to="derivations" data-edge-key="27" data-edge-id="crawls--derivations--crawl_id" data-er-ends="one many optional" data-composition-points="661,398;685,398;685,420;1725.5,420;1725.5,396" d="M 661 398 L 677 398 Q 685 398 685 406 L 685 412 Q 685 420 693 420 L 1717.5 420 Q 1725.5 420 1725.5 412 L 1725.5 396" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="crawl_schedules" data-edge-to="crawl_changes" data-edge-key="28" data-edge-id="crawl_schedules--crawl_changes--schedule_id" data-er-ends="one many optional" data-composition-points="842.5,416;842.5,728;1725.5,728;1725.5,1040" d="M 842.5 416 L 842.5 720 Q 842.5 728 850.5 728 L 1717.5 728 Q 1725.5 728 1725.5 736 L 1725.5 1040" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="capture_scripts" data-edge-to="crawls" data-edge-key="29" data-edge-id="capture_scripts--crawls--capture_scripts" data-er-ends="one many optional" data-composition-points="1320,188;1277,188;1277,429;685,429;685,374;661,374" d="M 1320 188 L 1285 188 Q 1277 188 1277 196 L 1277 421 Q 1277 429 1269 429 L 693 429 Q 685 429 685 421 L 685 382 Q 685 374 677 374 L 661 374" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="hidden_script_sources" data-edge-to="crawls" data-edge-key="30" data-edge-id="hidden_script_sources--crawls--capture_scripts" data-er-ends="one many optional" data-composition-points="1560,1508;1584,1508;1584,1020;563.5,1020;563.5,996" d="M 1560 1508 L 1576 1508 Q 1584 1508 1584 1500 L 1584 1028 Q 1584 1020 1576 1020 L 571.5 1020 Q 563.5 1020 563.5 1012 L 563.5 996" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="store" data-edge-to="authorization_model" data-edge-key="31" data-edge-id="store--authorization_model--store" data-er-ends="one many optional" data-composition-points="2219,1108;2163,1108" d="M 2219 1108 L 2163 1108" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="store" data-edge-to="tuple" data-edge-key="32" data-edge-id="store--tuple--store" data-er-ends="one many optional" data-composition-points="2219,1084;2203,1084;2203,158;2163,158" d="M 2219 1084 L 2203 1084 M 2203 158 L 2163 158" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="store" data-edge-to="changelog" data-edge-key="33" data-edge-id="store--changelog--store" data-er-ends="one many optional" data-composition-points="2339,1040;2339,276" d="M 2339 1040 L 2339 276" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
+        <path data-edge-from="store" data-edge-to="assertion" data-edge-key="34" data-edge-id="store--assertion--store" data-er-ends="one many optional" data-composition-points="2219,1132;2203,1132;2203,1508;2163,1508" d="M 2219 1132 L 2203 1132 M 2203 1508 L 2163 1508" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-many-optional-end)"/>
 
         <!-- Entities -->
         <g id="node-archives" data-node-id="archives" data-node-label="archives" tabindex="0" role="button" aria-label="Focus archives, 表" aria-pressed="false" data-node-kind="database" data-node-tag="取り込みとアーカイブ" data-node-context="表" class="er-hue-database">
@@ -6790,6 +6790,188 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           </g>
         </g>
 
+        <g id="node-archive_fidelity_checks" data-node-id="archive_fidelity_checks" data-node-label="archive_fidelity_checks" tabindex="0" role="button" aria-label="Focus archive_fidelity_checks, 表" aria-pressed="false" data-node-kind="database" data-node-tag="取り込みとアーカイブ" data-node-context="表" class="er-hue-database">
+          <title>archive_fidelity_checks · 表 · 取り込みとアーカイブ</title>
+          <rect x="32.5" y="2000" width="289" height="516" rx="8" class="c-mask"/>
+          <rect x="32.5" y="2000" width="289" height="516" rx="8" class="c-database er-table" data-animate="node" style="--step:4" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 40.5 2000 H 313.5 A 8 8 0 0 1 321.5 2008 V 2030 H 32.5 V 2008 A 8 8 0 0 1 40.5 2000 Z"/>
+          <path class="er-table-cap" d="M 44.5 2001.4 H 309.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(40.5 2007) scale(0.875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" x="177" y="2019" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">archive_fidelity_checks</text>
+          <line x1="32.5" y1="2030" x2="321.5" y2="2030" class="c-grid er-header-rule" stroke-width="1"/>
+          <g data-detail="context" data-er-row="0">
+            <line x1="32.5" y1="2030" x2="321.5" y2="2030" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+            <rect x="42.5" y="2035" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text data-detail="context" x="53.5" y="2045" class="t-database" font-size="9" font-weight="600">PK</text><rect x="67.5" y="2035" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text data-detail="context" x="78.5" y="2045" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+            <text data-detail="context" x="94.5" y="2045" class="t-primary er-name-pk" font-size="11">archive_id</text>
+            <text data-detail="context" x="309.5" y="2045" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+          </g>
+          <g data-detail="context" data-er-row="1">
+            <line x1="32.5" y1="2050" x2="321.5" y2="2050" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2051" width="281" height="18" rx="4" class="er-zebra"/>
+            <rect x="42.5" y="2055" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text data-detail="context" x="53.5" y="2065" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text data-detail="context" x="94.5" y="2065" class="t-primary er-name-pk" font-size="11">viewer</text>
+            <text data-detail="context" x="309.5" y="2065" class="er-type" font-size="10.5" text-anchor="end">text</text>
+          </g>
+          <g data-detail="context" data-er-row="2">
+            <line x1="32.5" y1="2070" x2="321.5" y2="2070" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+            <rect x="42.5" y="2075" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text data-detail="context" x="53.5" y="2085" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text data-detail="context" x="94.5" y="2085" class="t-primary er-name-pk" font-size="11">judge</text>
+            <text data-detail="context" x="309.5" y="2085" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+          </g>
+          <g data-detail="context" data-er-row="3">
+            <line x1="32.5" y1="2090" x2="321.5" y2="2090" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2091" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2105" class="t-primary" font-size="11">state</text>
+            <text data-detail="context" x="309.5" y="2105" class="er-type" font-size="10.5" text-anchor="end">text</text>
+          </g>
+          <g data-detail="context" data-er-row="4">
+            <line x1="32.5" y1="2110" x2="321.5" y2="2110" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2125" class="t-primary" font-size="11">attempt_id</text>
+            <text data-detail="context" x="309.5" y="2125" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+          </g>
+          <g data-detail="context" data-er-row="5">
+            <line x1="32.5" y1="2130" x2="321.5" y2="2130" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2131" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2145" class="t-primary" font-size="11">attempts</text>
+            <text data-detail="context" x="309.5" y="2145" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+          </g>
+          <g data-detail="context" data-er-row="6">
+            <line x1="32.5" y1="2150" x2="321.5" y2="2150" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2165" class="t-primary" font-size="11">first_failed_at</text>
+            <text data-detail="context" x="309.5" y="2165" class="er-type" font-size="10.5" text-anchor="end">timestamptz?</text>
+          </g>
+          <g data-detail="context" data-er-row="7">
+            <line x1="32.5" y1="2170" x2="321.5" y2="2170" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2171" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2185" class="t-primary" font-size="11">lease_until</text>
+            <text data-detail="context" x="309.5" y="2185" class="er-type" font-size="10.5" text-anchor="end">timestamptz?</text>
+          </g>
+          <g data-detail="context" data-er-row="8">
+            <line x1="32.5" y1="2190" x2="321.5" y2="2190" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2205" class="t-primary" font-size="11">next_attempt_at</text>
+            <text data-detail="context" x="309.5" y="2205" class="er-type" font-size="10.5" text-anchor="end">timestamptz</text>
+          </g>
+          <g data-detail="context" data-er-row="9">
+            <line x1="32.5" y1="2210" x2="321.5" y2="2210" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2211" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2225" class="t-primary" font-size="11">error</text>
+            <text data-detail="context" x="309.5" y="2225" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+          </g>
+          <g data-detail="context" data-er-row="10">
+            <line x1="32.5" y1="2230" x2="321.5" y2="2230" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2245" class="t-primary" font-size="11">verdict</text>
+            <text data-detail="context" x="309.5" y="2245" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+          </g>
+          <g data-detail="context" data-er-row="11">
+            <line x1="32.5" y1="2250" x2="321.5" y2="2250" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2251" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2265" class="t-primary" font-size="11">reason</text>
+            <text data-detail="context" x="309.5" y="2265" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+          </g>
+          <g data-detail="context" data-er-row="12">
+            <line x1="32.5" y1="2270" x2="321.5" y2="2270" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2285" class="t-primary" font-size="11">different_pixels</text>
+            <text data-detail="context" x="309.5" y="2285" class="er-type" font-size="10.5" text-anchor="end">integer?</text>
+          </g>
+          <g data-detail="context" data-er-row="13">
+            <line x1="32.5" y1="2290" x2="321.5" y2="2290" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2291" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2305" class="t-primary" font-size="11">compared_ratio</text>
+            <text data-detail="context" x="309.5" y="2305" class="er-type" font-size="10.5" text-anchor="end">double precision?</text>
+          </g>
+          <g data-detail="context" data-er-row="14">
+            <line x1="32.5" y1="2310" x2="321.5" y2="2310" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2325" class="t-primary" font-size="11">different_ratio</text>
+            <text data-detail="context" x="309.5" y="2325" class="er-type" font-size="10.5" text-anchor="end">double precision?</text>
+          </g>
+          <g data-detail="context" data-er-row="15">
+            <line x1="32.5" y1="2330" x2="321.5" y2="2330" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2331" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2345" class="t-primary" font-size="11">failed_requests</text>
+            <text data-detail="context" x="309.5" y="2345" class="er-type" font-size="10.5" text-anchor="end">integer?</text>
+          </g>
+          <g data-detail="context" data-er-row="16">
+            <line x1="32.5" y1="2350" x2="321.5" y2="2350" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2365" class="t-primary" font-size="11">details</text>
+            <text data-detail="context" x="309.5" y="2365" class="er-type" font-size="10.5" text-anchor="end">jsonb?</text>
+          </g>
+          <g data-detail="context" data-er-row="17">
+            <line x1="32.5" y1="2370" x2="321.5" y2="2370" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2371" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2385" class="t-primary" font-size="11">checked_at</text>
+            <text data-detail="context" x="309.5" y="2385" class="er-type" font-size="10.5" text-anchor="end">timestamptz?</text>
+          </g>
+          <g data-detail="context" data-er-row="18">
+            <line x1="32.5" y1="2390" x2="321.5" y2="2390" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2405" class="t-primary" font-size="11">capture_offset</text>
+            <text data-detail="context" x="309.5" y="2405" class="er-type" font-size="10.5" text-anchor="end">bigint?</text>
+          </g>
+          <g data-detail="context" data-er-row="19">
+            <line x1="32.5" y1="2410" x2="321.5" y2="2410" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2411" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2425" class="t-primary" font-size="11">capture_length</text>
+            <text data-detail="context" x="309.5" y="2425" class="er-type" font-size="10.5" text-anchor="end">integer?</text>
+          </g>
+          <g data-detail="context" data-er-row="20">
+            <line x1="32.5" y1="2430" x2="321.5" y2="2430" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2445" class="t-primary" font-size="11">replay_key</text>
+            <text data-detail="context" x="309.5" y="2445" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+          </g>
+          <g data-detail="context" data-er-row="21">
+            <line x1="32.5" y1="2450" x2="321.5" y2="2450" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2451" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2465" class="t-primary" font-size="11">diff_key</text>
+            <text data-detail="context" x="309.5" y="2465" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+          </g>
+          <g data-detail="context" data-er-row="22">
+            <line x1="32.5" y1="2470" x2="321.5" y2="2470" class="c-grid er-row-rule" stroke-width="0.5"/>
+
+
+            <text data-detail="context" x="94.5" y="2485" class="t-primary" font-size="11">created_at</text>
+            <text data-detail="context" x="309.5" y="2485" class="er-type" font-size="10.5" text-anchor="end">timestamptz</text>
+          </g>
+          <g data-detail="context" data-er-row="23">
+            <line x1="32.5" y1="2490" x2="321.5" y2="2490" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36.5" y="2491" width="281" height="18" rx="4" class="er-zebra"/>
+
+            <text data-detail="context" x="94.5" y="2505" class="t-primary" font-size="11">updated_at</text>
+            <text data-detail="context" x="309.5" y="2505" class="er-type" font-size="10.5" text-anchor="end">timestamptz</text>
+          </g>
+        </g>
+
         <g id="node-crawls" data-node-id="crawls" data-node-label="crawls" tabindex="0" role="button" aria-label="Focus crawls, 表" aria-pressed="false" data-node-kind="database" data-node-tag="クロール" data-node-context="表" class="er-hue-frontend">
           <title>crawls · 表 · クロール</title>
           <rect x="378" y="40" width="283" height="956" rx="8" class="c-mask"/>
@@ -7129,7 +7311,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g id="node-crawl_schedules" data-node-id="crawl_schedules" data-node-label="crawl_schedules" tabindex="0" role="button" aria-label="Focus crawl_schedules, 表" aria-pressed="false" data-node-kind="database" data-node-tag="クロール" data-node-context="表" class="er-hue-frontend">
           <title>crawl_schedules · 表 · クロール</title>
           <rect x="720.5" y="40" width="244" height="376" rx="8" class="c-mask"/>
-          <rect x="720.5" y="40" width="244" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:3" stroke-width="1.2"/>
+          <rect x="720.5" y="40" width="244" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:4" stroke-width="1.2"/>
           <path class="er-table-header" d="M 728.5 40 H 956.5 A 8 8 0 0 1 964.5 48 V 70 H 720.5 V 48 A 8 8 0 0 1 728.5 40 Z"/>
           <path class="er-table-cap" d="M 732.5 41.4 H 952.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(728.5 47) scale(0.875)">
@@ -7262,7 +7444,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g id="node-crawl_pages" data-node-id="crawl_pages" data-node-label="crawl_pages" tabindex="0" role="button" aria-label="Focus crawl_pages, 表" aria-pressed="false" data-node-kind="database" data-node-tag="クロール" data-node-context="表" class="er-hue-frontend">
           <title>crawl_pages · 表 · クロール</title>
           <rect x="393.5" y="1040" width="252" height="376" rx="8" class="c-mask"/>
-          <rect x="393.5" y="1040" width="252" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:5" stroke-width="1.2"/>
+          <rect x="393.5" y="1040" width="252" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:6" stroke-width="1.2"/>
           <path class="er-table-header" d="M 401.5 1040 H 637.5 A 8 8 0 0 1 645.5 1048 V 1070 H 393.5 V 1048 A 8 8 0 0 1 401.5 1040 Z"/>
           <path class="er-table-cap" d="M 405.5 1041.4 H 633.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(401.5 1047) scale(0.875)">
@@ -7395,7 +7577,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g id="node-crawl_levels" data-node-id="crawl_levels" data-node-label="crawl_levels" tabindex="0" role="button" aria-label="Focus crawl_levels, 表" aria-pressed="false" data-node-kind="database" data-node-tag="クロール" data-node-context="表" class="er-hue-frontend">
           <title>crawl_levels · 表 · クロール</title>
           <rect x="717" y="1040" width="251" height="376" rx="8" class="c-mask"/>
-          <rect x="717" y="1040" width="251" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:7" stroke-width="1.2"/>
+          <rect x="717" y="1040" width="251" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:8" stroke-width="1.2"/>
           <path class="er-table-header" d="M 725 1040 H 960 A 8 8 0 0 1 968 1048 V 1070 H 717 V 1048 A 8 8 0 0 1 725 1040 Z"/>
           <path class="er-table-cap" d="M 729 1041.4 H 956" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(725 1047) scale(0.875)">
@@ -7528,7 +7710,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g id="node-crawl_links" data-node-id="crawl_links" data-node-label="crawl_links" tabindex="0" role="button" aria-label="Focus crawl_links, 表" aria-pressed="false" data-node-kind="database" data-node-tag="クロール" data-node-context="表" class="er-hue-frontend">
           <title>crawl_links · 表 · クロール</title>
           <rect x="399.5" y="1460" width="240" height="216" rx="8" class="c-mask"/>
-          <rect x="399.5" y="1460" width="240" height="216" rx="8" class="c-database er-table" data-animate="node" style="--step:8" stroke-width="1.2"/>
+          <rect x="399.5" y="1460" width="240" height="216" rx="8" class="c-database er-table" data-animate="node" style="--step:9" stroke-width="1.2"/>
           <path class="er-table-header" d="M 407.5 1460 H 631.5 A 8 8 0 0 1 639.5 1468 V 1490 H 399.5 V 1468 A 8 8 0 0 1 407.5 1460 Z"/>
           <path class="er-table-cap" d="M 411.5 1461.4 H 627.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(407.5 1467) scale(0.875)">
@@ -7605,7 +7787,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g id="node-crawl_decisions" data-node-id="crawl_decisions" data-node-label="crawl_decisions" tabindex="0" role="button" aria-label="Focus crawl_decisions, 表" aria-pressed="false" data-node-kind="database" data-node-tag="クロール" data-node-context="表" class="er-hue-frontend">
           <title>crawl_decisions · 表 · クロール</title>
           <rect x="722.5" y="1460" width="240" height="176" rx="8" class="c-mask"/>
-          <rect x="722.5" y="1460" width="240" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step:10" stroke-width="1.2"/>
+          <rect x="722.5" y="1460" width="240" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step:11" stroke-width="1.2"/>
           <path class="er-table-header" d="M 730.5 1460 H 954.5 A 8 8 0 0 1 962.5 1468 V 1490 H 722.5 V 1468 A 8 8 0 0 1 730.5 1460 Z"/>
           <path class="er-table-cap" d="M 734.5 1461.4 H 950.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(730.5 1467) scale(0.875)">
@@ -7731,7 +7913,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g id="node-crawl_requests" data-node-id="crawl_requests" data-node-label="crawl_requests" tabindex="0" role="button" aria-label="Focus crawl_requests, 表" aria-pressed="false" data-node-kind="database" data-node-tag="クロール" data-node-context="表" class="er-hue-frontend">
           <title>crawl_requests · 表 · クロール</title>
           <rect x="722.5" y="1780" width="240" height="156" rx="8" class="c-mask"/>
-          <rect x="722.5" y="1780" width="240" height="156" rx="8" class="c-database er-table" data-animate="node" style="--step:11" stroke-width="1.2"/>
+          <rect x="722.5" y="1780" width="240" height="156" rx="8" class="c-database er-table" data-animate="node" style="--step:12" stroke-width="1.2"/>
           <path class="er-table-header" d="M 730.5 1780 H 954.5 A 8 8 0 0 1 962.5 1788 V 1810 H 722.5 V 1788 A 8 8 0 0 1 730.5 1780 Z"/>
           <path class="er-table-cap" d="M 734.5 1781.4 H 950.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(730.5 1787) scale(0.875)">
@@ -7787,7 +7969,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <g id="node-robots_exemptions" data-node-id="robots_exemptions" data-node-label="robots_exemptions" tabindex="0" role="button" aria-label="Focus robots_exemptions, 表" aria-pressed="false" data-node-kind="database" data-node-tag="robots.txt" data-node-context="表" class="er-hue-backend">
           <title>robots_exemptions · 表 · robots.txt</title>
           <rect x="1024" y="40" width="240" height="376" rx="8" class="c-mask"/>
-          <rect x="1024" y="40" width="240" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:5" stroke-width="1.2"/>
+          <rect x="1024" y="40" width="240" height="376" rx="8" class="c-database er-table" data-animate="node" style="--step:6" stroke-width="1.2"/>
           <path class="er-table-header" d="M 1032 40 H 1256 A 8 8 0 0 1 1264 48 V 70 H 1024 V 48 A 8 8 0 0 1 1032 40 Z"/>
           <path class="er-table-cap" d="M 1036 41.4 H 1252" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1032 47) scale(0.875)">
@@ -9105,30 +9287,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
         <!-- Legend -->
         <g data-legend="">
-          <text x="24" y="2098" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="pk" data-legend-x="24" data-legend-baseline="2118" data-legend-width="126">
-            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Primary key" x="18" y="2103" width="138" height="22" rx="11"/><rect x="24" y="2108" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="35" y="2118" class="t-database" text-anchor="middle" font-size="9" font-weight="600">PK</text>
-            <text x="54" y="2118" class="t-primary" font-size="12" font-weight="600">Primary key</text>
+          <text x="24" y="2538" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="pk" data-legend-x="24" data-legend-baseline="2558" data-legend-width="126">
+            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Primary key" x="18" y="2543" width="138" height="22" rx="11"/><rect x="24" y="2548" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="35" y="2558" class="t-database" text-anchor="middle" font-size="9" font-weight="600">PK</text>
+            <text x="54" y="2558" class="t-primary" font-size="12" font-weight="600">Primary key</text>
           </g>
-          <g data-legend-semantic-kind="fk" data-legend-x="172" data-legend-baseline="2118" data-legend-width="126">
-            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Foreign key" x="166" y="2103" width="138" height="22" rx="11"/><rect x="172" y="2108" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="183" y="2118" class="t-messagebus" text-anchor="middle" font-size="9" font-weight="600">FK</text>
-            <text x="202" y="2118" class="t-primary" font-size="12" font-weight="600">Foreign key</text>
+          <g data-legend-semantic-kind="fk" data-legend-x="172" data-legend-baseline="2558" data-legend-width="126">
+            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Foreign key" x="166" y="2543" width="138" height="22" rx="11"/><rect x="172" y="2548" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="183" y="2558" class="t-messagebus" text-anchor="middle" font-size="9" font-weight="600">FK</text>
+            <text x="202" y="2558" class="t-primary" font-size="12" font-weight="600">Foreign key</text>
           </g>
-          <g data-legend-semantic-kind="uk" data-legend-x="320" data-legend-baseline="2118" data-legend-width="118">
-            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Unique key" x="314" y="2103" width="130" height="22" rx="11"/><rect x="320" y="2108" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="uk"/><text x="331" y="2118" class="t-muted" text-anchor="middle" font-size="9" font-weight="600">UK</text>
-            <text x="350" y="2118" class="t-primary" font-size="12" font-weight="600">Unique key</text>
+          <g data-legend-semantic-kind="uk" data-legend-x="320" data-legend-baseline="2558" data-legend-width="118">
+            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Unique key" x="314" y="2543" width="130" height="22" rx="11"/><rect x="320" y="2548" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="uk"/><text x="331" y="2558" class="t-muted" text-anchor="middle" font-size="9" font-weight="600">UK</text>
+            <text x="350" y="2558" class="t-primary" font-size="12" font-weight="600">Unique key</text>
           </g>
-          <g data-legend-semantic-kind="one" data-legend-x="460" data-legend-baseline="2118" data-legend-width="75">
-            <line x1="456" y1="2106" x2="456" y2="2122" class="er-legend-divider" stroke-width="1"/><rect class="er-legend-hit" tabindex="0" role="img" aria-label="One" x="464" y="2103" width="77" height="22" rx="11"/><line x1="470" y1="2114" x2="498" y2="2114" class="er-legend-route" stroke-width="1.5"/><line x1="498" y1="2107" x2="498" y2="2121" class="er-legend-edge" stroke-width="2"/><g class="er-legend-glyph" transform="translate(476 2106)" style="stroke: var(--text-muted)" stroke-width="1.75" fill="none"><path d="M 17 1 L 17 15"/></g>
-            <text x="508" y="2118" class="t-primary" font-size="12" font-weight="600">One</text>
+          <g data-legend-semantic-kind="one" data-legend-x="460" data-legend-baseline="2558" data-legend-width="75">
+            <line x1="456" y1="2546" x2="456" y2="2562" class="er-legend-divider" stroke-width="1"/><rect class="er-legend-hit" tabindex="0" role="img" aria-label="One" x="464" y="2543" width="77" height="22" rx="11"/><line x1="470" y1="2554" x2="498" y2="2554" class="er-legend-route" stroke-width="1.5"/><line x1="498" y1="2547" x2="498" y2="2561" class="er-legend-edge" stroke-width="2"/><g class="er-legend-glyph" transform="translate(476 2546)" style="stroke: var(--text-muted)" stroke-width="1.75" fill="none"><path d="M 17 1 L 17 15"/></g>
+            <text x="508" y="2558" class="t-primary" font-size="12" font-weight="600">One</text>
           </g>
-          <g data-legend-semantic-kind="many" data-legend-x="557" data-legend-baseline="2118" data-legend-width="73">
-            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Many" x="551" y="2103" width="85" height="22" rx="11"/><line x1="557" y1="2114" x2="585" y2="2114" class="er-legend-route" stroke-width="1.5"/><line x1="585" y1="2107" x2="585" y2="2121" class="er-legend-edge" stroke-width="2"/><g class="er-legend-glyph" transform="translate(563 2106)" style="stroke: var(--text-muted)" stroke-width="1.75" fill="none"><path d="M 8 8 L 22 1 M 8 8 L 22 8 M 8 8 L 22 15"/></g>
-            <text x="595" y="2118" class="t-primary" font-size="12" font-weight="600">Many</text>
+          <g data-legend-semantic-kind="many" data-legend-x="557" data-legend-baseline="2558" data-legend-width="73">
+            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Many" x="551" y="2543" width="85" height="22" rx="11"/><line x1="557" y1="2554" x2="585" y2="2554" class="er-legend-route" stroke-width="1.5"/><line x1="585" y1="2547" x2="585" y2="2561" class="er-legend-edge" stroke-width="2"/><g class="er-legend-glyph" transform="translate(563 2546)" style="stroke: var(--text-muted)" stroke-width="1.75" fill="none"><path d="M 8 8 L 22 1 M 8 8 L 22 8 M 8 8 L 22 15"/></g>
+            <text x="595" y="2558" class="t-primary" font-size="12" font-weight="600">Many</text>
           </g>
-          <g data-legend-semantic-kind="optional" data-legend-x="652" data-legend-baseline="2118" data-legend-width="108">
-            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Optional" x="646" y="2103" width="120" height="22" rx="11"/><line x1="652" y1="2114" x2="680" y2="2114" class="er-legend-route" stroke-width="1.5"/><line x1="680" y1="2107" x2="680" y2="2121" class="er-legend-edge" stroke-width="2"/><g class="er-legend-glyph" transform="translate(658 2106)" style="stroke: var(--text-muted)" stroke-width="1.75" fill="none"><circle cx="3.5" cy="8" r="2.6" class="c-mask"/><circle cx="3.5" cy="8" r="2.6"/></g>
-            <text x="690" y="2118" class="t-primary" font-size="12" font-weight="600">Optional</text>
+          <g data-legend-semantic-kind="optional" data-legend-x="652" data-legend-baseline="2558" data-legend-width="108">
+            <rect class="er-legend-hit" tabindex="0" role="img" aria-label="Optional" x="646" y="2543" width="120" height="22" rx="11"/><line x1="652" y1="2554" x2="680" y2="2554" class="er-legend-route" stroke-width="1.5"/><line x1="680" y1="2547" x2="680" y2="2561" class="er-legend-edge" stroke-width="2"/><g class="er-legend-glyph" transform="translate(658 2546)" style="stroke: var(--text-muted)" stroke-width="1.75" fill="none"><circle cx="3.5" cy="8" r="2.6" class="c-mask"/><circle cx="3.5" cy="8" r="2.6"/></g>
+            <text x="690" y="2558" class="t-primary" font-size="12" font-weight="600">Optional</text>
           </g>
         </g>
       </svg>
@@ -9339,6 +9521,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li><a href="/capture-ledger/ja/databases/archives/">archives</a>：WACZ の記録</li>
           <li><a href="/capture-ledger/ja/databases/#archive_pages">archive_pages</a>：WACZ のページの一覧</li>
           <li><a href="/capture-ledger/ja/databases/#archive_screenshots">archive_screenshots</a>：スクリーンショットの在り処</li>
+          <li><a href="/capture-ledger/ja/databases/#archive_fidelity_checks">archive_fidelity_checks</a>：再生の確かめ</li>
           <li><a href="/capture-ledger/ja/databases/fga-outbox/">fga_outbox</a>：OpenFGA へ送る予定のタプル</li>
         </ul>
       </div>

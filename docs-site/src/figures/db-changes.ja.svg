@@ -1,4 +1,4 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:436f16c0d06227e2c202bedec99cc64b60b4ef593fe31c14d5103034f939b3a7 -->
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:d387ccfd2c9e991d40b46889726a4f773f4e1fd2d0f8e1af2260aee90661e60a -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="26 34 832 364" width="832" height="364" style="min-width:706px" class="db-changes" role="group" aria-label="前回からの変化の表">
 <defs>
 <marker id="db-changes-ja-er-one-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">

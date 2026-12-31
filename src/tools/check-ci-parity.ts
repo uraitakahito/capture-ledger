@@ -76,6 +76,8 @@ const ONLY_IN_CI = {
     "同上。予定の store と周回を本物の DB に当てる (src/tools/schedules-smoke.ts)",
   "Changes against Postgres":
     "同上。前回からの変化の store と読む SQL を本物の DB に当てる (src/tools/changes-smoke.ts)",
+  "Replay checks against Postgres":
+    "同上。再生の確かめの store と周回 (取り合い・遅れて届いた試行・失敗の決まり) を本物の DB に当てる (src/tools/fidelity-smoke.ts)",
   "Links against Postgres":
     "同上。リンクを 1 本ずつ残す表の置き換え・生成列・CHECK を本物の DB に当てる (src/tools/links-smoke.ts)",
   "Capture scripts rename against Postgres":

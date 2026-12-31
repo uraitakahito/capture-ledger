@@ -1,5 +1,5 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:436f16c0d06227e2c202bedec99cc64b60b4ef593fe31c14d5103034f939b3a7 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="26 34 832 404" width="832" height="404" style="min-width:706px" class="db-captures" role="group" aria-label="取り込みとアーカイブの表">
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:d387ccfd2c9e991d40b46889726a4f773f4e1fd2d0f8e1af2260aee90661e60a -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="26 34 832 600" width="832" height="600" style="min-width:706px" class="db-captures" role="group" aria-label="取り込みとアーカイブの表">
 <defs>
 <marker id="db-captures-ja-er-one-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">
 <path d="M 5 1 L 5 15"/>
@@ -15,10 +15,11 @@
 <circle cx="3.5" cy="8" r="2.6"/>
 </marker>
 </defs>
-<path d="M 578 150 L 578 354" class="a-default" stroke-width="1.5"/>
+<path d="M 578 138 L 578 550" class="a-default" stroke-width="1.5"/>
 <path d="M 256 276 L 256 228 Q 256 220 264 220 L 322 220" class="a-default" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-optional-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
-<path d="M 562 126 L 612 126" class="a-default" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
-<path d="M 562 150 L 578 150 M 578 354 L 612 354" class="a-default" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
+<path d="M 562 114 L 612 114" class="a-default" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
+<path d="M 562 138 L 578 138 M 578 354 L 612 354" class="a-default" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
+<path d="M 562 162 L 578 162 M 578 550 L 612 550" class="a-default" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
 <path d="M 272 88 L 322 88" class="a-dashed" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-optional-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
 <path d="M 442 236 L 442 276" class="a-dashed" stroke-width="1.5" marker-start="url(#db-captures-ja-er-one-optional-start)" marker-end="url(#db-captures-ja-er-many-optional-end)"/>
 <a href="/capture-ledger/ja/databases/capture-submissions/"><g class="fig-node fig-guest er-hue-database"><title>capture_submissions — 取り込みを投げた記録</title>
@@ -255,6 +256,53 @@
 <line x1="612" y1="406" x2="852" y2="406" class="c-grid er-row-rule" stroke-width="0.5"/>
 <rect x="616" y="407" width="232" height="18" rx="4" class="er-zebra"/>
 <text x="674" y="421" class="t-primary" font-size="11">ほか 3 列</text>
+</g>
+</g></a>
+<a href="/capture-ledger/ja/databases/#archive_fidelity_checks"><g class="fig-node er-hue-database"><title>archive_fidelity_checks — 再生の確かめ</title>
+<rect x="612" y="472" width="240" height="156" rx="8" class="c-mask"/>
+<rect x="612" y="472" width="240" height="156" rx="8" class="c-database er-table" stroke-width="1.2"/>
+<path class="er-table-header" d="M 620 472 H 844 A 8 8 0 0 1 852 480 V 502 H 612 V 480 A 8 8 0 0 1 620 472 Z"/>
+<path class="er-table-cap" d="M 624 473.4 H 840" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+<g class="semantic-sigil s-database" transform="translate(620 479) scale(0.875)">
+<ellipse cx="8" cy="4" rx="5" ry="2"/>
+<path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+</g>
+<text x="732" y="491" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">archive_fidelity_checks</text>
+<line x1="612" y1="502" x2="852" y2="502" class="c-grid er-header-rule" stroke-width="1"/>
+<g>
+<line x1="612" y1="502" x2="852" y2="502" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="622" y="507" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="633" y="517" class="t-database" font-size="9" font-weight="600">PK</text><rect x="647" y="507" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="658" y="517" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+<text x="674" y="517" class="t-primary er-name-pk" font-size="11">archive_id</text>
+<text x="840" y="517" class="er-type" font-size="10.5" text-anchor="end">uuid</text>
+</g>
+<g>
+<line x1="612" y1="522" x2="852" y2="522" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="523" width="232" height="18" rx="4" class="er-zebra"/>
+<rect x="622" y="527" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="633" y="537" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="674" y="537" class="t-primary er-name-pk" font-size="11">viewer</text>
+<text x="840" y="537" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="612" y1="542" x2="852" y2="542" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="622" y="547" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="633" y="557" class="t-database" font-size="9" font-weight="600">PK</text>
+<text x="674" y="557" class="t-primary er-name-pk" font-size="11">judge</text>
+<text x="840" y="557" class="er-type" font-size="10.5" text-anchor="end">integer</text>
+</g>
+<g>
+<line x1="612" y1="562" x2="852" y2="562" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="563" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="674" y="577" class="t-primary" font-size="11">state</text>
+<text x="840" y="577" class="er-type" font-size="10.5" text-anchor="end">text</text>
+</g>
+<g>
+<line x1="612" y1="582" x2="852" y2="582" class="c-grid er-row-rule" stroke-width="0.5"/>
+<text x="674" y="597" class="t-primary" font-size="11">verdict</text>
+<text x="840" y="597" class="er-type" font-size="10.5" text-anchor="end">text?</text>
+</g>
+<g>
+<line x1="612" y1="602" x2="852" y2="602" class="c-grid er-row-rule" stroke-width="0.5"/>
+<rect x="616" y="603" width="232" height="18" rx="4" class="er-zebra"/>
+<text x="674" y="617" class="t-primary" font-size="11">ほか 19 列</text>
 </g>
 </g></a>
 </svg>

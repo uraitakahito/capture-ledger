@@ -98,6 +98,45 @@ export interface ArchivePagesTable {
   textWithheld: ColumnType<string | null, string | null | undefined, string | null>;
 }
 
+/** 再生の確かめの状態 (`058`)。 */
+export type FidelityCheckState = "checking" | "retry" | "done" | "failed";
+/** 再生の確かめの判定。「同じ」「違いあり」「判じられない」。 */
+export type FidelityVerdict = "same" | "differs" | "undetermined";
+
+/**
+ * 再生の確かめの仕事と結果 (`058`。`fidelity/worker.ts`)。主キーは (archiveId, viewer, judge)。
+ * 判定と `checkedAt` は `done` の行だけ、`leaseUntil` は `checking` の行だけが持つ (CHECK)。
+ */
+export interface ArchiveFidelityChecksTable {
+  archiveId: string;
+  /** 確かめの版: ビューアの tag と、判定の決まりの版。 */
+  viewer: string;
+  judge: number;
+  state: FidelityCheckState;
+  /** 今の試行。行を書き換える所は、どれもこれを照らす。 */
+  attemptId: string;
+  attempts: ColumnType<number, number | undefined, number>;
+  firstFailedAt: ColumnType<Date | null, string | null | undefined, string | null>;
+  leaseUntil: ColumnType<Date | null, string | null | undefined, string | null>;
+  nextAttemptAt: ColumnType<Date, string | undefined, string>;
+  error: string | null;
+  verdict: FidelityVerdict | null;
+  reason: string | null;
+  differentPixels: number | null;
+  comparedRatio: number | null;
+  differentRatio: number | null;
+  failedRequests: number | null;
+  details: ColumnType<Record<string, unknown> | null, string | null | undefined, string | null>;
+  checkedAt: ColumnType<Date | null, string | null | undefined, string | null>;
+  /** bigint なので node-pg は文字列で返す。 */
+  captureOffset: ColumnType<string | null, number | null | undefined, number | null>;
+  captureLength: number | null;
+  replayKey: string | null;
+  diffKey: string | null;
+  createdAt: ColumnType<Date, string | undefined, never>;
+  updatedAt: ColumnType<Date, string | undefined, string>;
+}
+
 /** 前回からの変化の、予定の回ごとの状態 (`036`)。 */
 export type CrawlChangeState =
   | "comparing"
@@ -859,6 +898,7 @@ export interface Database {
   archives: ArchivesTable;
   archivePages: ArchivePagesTable;
   archiveScreenshots: ArchiveScreenshotsTable;
+  archiveFidelityChecks: ArchiveFidelityChecksTable;
   fgaOutbox: FgaOutboxTable;
   captureSubmissions: CaptureSubmissionsTable;
   crawls: CrawlsTable;

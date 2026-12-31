@@ -233,6 +233,13 @@ jobs:
       - name: Robots exemptions against Postgres
         run: pnpm run build:tools && node dist/tools/robots-exemptions-smoke.js
 
+      # 再生の確かめ (CAPTURE-512・`058`) の store と周回を、本物の Postgres に当てる。
+      #
+      # 2 つの process の取り合い (SKIP LOCKED・ON CONFLICT)・遅れて届いた前の試行・「ほかが済んでいる時だけ失敗にする」
+      # 決まりは、試験の記録する DB では確かめられない。自分の組織 (smoke-<pid>) のアーカイブだけを足して、最後に消す。
+      - name: Replay checks against Postgres
+        run: pnpm run build:tools && node dist/tools/fidelity-smoke.js
+
       # docs のデータベースの図の元 (docs-site/figures/databases.json) の表・列・鍵を、migration を当てた Postgres と比べる。
       #
       # migration で表や列を足して図を直し忘れると、ここが落ちる。読むだけで、何も書かない。
