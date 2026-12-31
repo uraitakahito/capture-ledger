@@ -7,15 +7,22 @@
  * 2. あちらの `scripts/stack.sh up` を呼ぶ。外へ出られない network・Chromium の旗と policy は、あちらが決める
  * 3. `CAPTURE_LEDGER_FIDELITY_*` の 4 つを `.env.local` に書く (API は起動の時に読む)
  *
- * **pin の版で動いていて、Chromium に届き、設定も揃っているなら、何もしない。** `stack.sh up` は初めに落とすので、確かめの途中の 1 件を
- * 切ってしまう。token は初めの 1 度だけ作り、値は印字しない。`_SINCE` も、初めに書いた時刻から変えない —— 変えると、
- * 確かめる取り込みの範囲が変わる。
+ * **pin の版で動いていて、Chromium が撮る側と同じ版で、設定も揃っているなら、起こし直さない。** `stack.sh up` は初めに
+ * 落とすので、確かめの途中の 1 件を切ってしまう。撮る側が答えない時は、版を比べない。
+ *
+ * token は初めの 1 度だけ作り、値は印字しない。`_SINCE` も、初めに書いた時刻から変えない —— 変えると、確かめる取り込みの
+ * 範囲が変わる。
  */
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { relative } from "node:path";
 
-import { FIDELITY_ROOT, fidelityPin, fidelityRunning } from "./fidelity-stack.js";
+import {
+  FIDELITY_ROOT,
+  capturingChromium,
+  fidelityPin,
+  fidelityRunning,
+} from "./fidelity-stack.js";
 import { optional, upsertEnvLocal } from "./env.js";
 
 /** BrowserHive が撮るのに使うのと同じ image (compose の chromium-1)。違うと、版が合わず、判じられない。 */
@@ -50,16 +57,6 @@ const written = {
   CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT: optional("CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT", ""),
   CAPTURE_LEDGER_FIDELITY_SINCE: optional("CAPTURE_LEDGER_FIDELITY_SINCE", ""),
 };
-const running = await fidelityRunning(url);
-if (
-  running?.tag === pin &&
-  running.chromium !== null &&
-  Object.values(written).every((value) => value !== "")
-) {
-  process.stdout.write(`capture-fidelity ${pin} は ${url} で動いている (起こし直さない)\n`);
-  process.exit(0);
-}
-
 const settings = {
   CAPTURE_LEDGER_FIDELITY_URL: url,
   CAPTURE_LEDGER_FIDELITY_TOKEN:
@@ -67,6 +64,28 @@ const settings = {
   CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT: written.CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT || STORE_ORIGIN,
   CAPTURE_LEDGER_FIDELITY_SINCE: written.CAPTURE_LEDGER_FIDELITY_SINCE || new Date().toISOString(),
 };
+const write = (): void => {
+  const { path, added, updated } = upsertEnvLocal(settings);
+  const changed = [...added, ...updated];
+  process.stdout.write(
+    `設定 4 つを ${relative(process.cwd(), path)} に書いた` +
+      ` (${changed.length > 0 ? `${changed.join(", ")} が変わった` : "変わっていない"})。` +
+      `${settings.CAPTURE_LEDGER_FIDELITY_SINCE} から後に撮り終えた取り込みを確かめる\n`,
+  );
+};
+
+const [running, capturing] = await Promise.all([fidelityRunning(url), capturingChromium()]);
+if (
+  running?.tag === pin &&
+  running.chromium !== null &&
+  (capturing === undefined || running.chromium === capturing) &&
+  Object.values(written).every((value) => value !== "")
+) {
+  process.stdout.write(`capture-fidelity ${pin} は ${url} で動いている (起こし直さない)\n`);
+  write();
+  process.exit(0);
+}
+
 const env = {
   FIDELITY_IMAGE: `fidelity-service:${pin}`,
   FIDELITY_CHROMIUM_IMAGE: CHROMIUM_IMAGE,
@@ -83,11 +102,4 @@ if (spawnSync("container", ["image", "inspect", env.FIDELITY_IMAGE]).status !== 
   run("scripts/stack.sh", ["build"], env);
 }
 run("scripts/stack.sh", ["up"], env);
-
-const { path, added, updated } = upsertEnvLocal(settings);
-const changed = [...added, ...updated];
-process.stdout.write(
-  `設定 4 つを ${relative(process.cwd(), path)} に書いた` +
-    ` (${changed.length > 0 ? `${changed.join(", ")} が変わった` : "変わっていない"})。` +
-    `${settings.CAPTURE_LEDGER_FIDELITY_SINCE} から後に撮り終えた取り込みを確かめる\n`,
-);
+write();

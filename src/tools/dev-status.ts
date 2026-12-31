@@ -19,7 +19,7 @@ import pg from "pg";
 import { IDP_HANDOFF, IDP_READY_URL } from "./idp.js";
 import { ROOT } from "./root.js";
 import type { HostProcess } from "./daemons.js";
-import { fidelityPin, fidelityRunning } from "./fidelity-stack.js";
+import { capturingChromium, fidelityPin, fidelityRunning } from "./fidelity-stack.js";
 import {
   HOST_PROCESSES,
   behindHead,
@@ -244,7 +244,10 @@ if (searchUrl === undefined) {
 {
   const url = settingOf("CAPTURE_LEDGER_FIDELITY_URL");
   const pin = fidelityPin();
-  const running = await fidelityRunning(url ?? "http://127.0.0.1:18500");
+  const [running, capturing] = await Promise.all([
+    fidelityRunning(url ?? "http://127.0.0.1:18500"),
+    capturingChromium(),
+  ]);
   const again = "pnpm run dev:up --from fidelity";
   let text = running === undefined ? "答えない" : `capture-fidelity ${running.tag ?? "(タグなし)"}`;
   if (running !== undefined) {
@@ -254,6 +257,10 @@ if (searchUrl === undefined) {
   else if (running?.tag === pin) text += "  pin と同じ";
   else text += `  pin は ${pin} —— 起こす: ${again}`;
   console.log(row("確かめ", text));
+  if (running?.chromium != null && capturing !== undefined && running.chromium !== capturing)
+    console.log(
+      row("", `撮る側は ${capturing} —— 版が違う間に撮った物は判じられない。揃える: ${again}`),
+    );
   if (url === undefined)
     console.log(row("", `設定が無いので、API は確かめない (書くのは ${again})`));
 }

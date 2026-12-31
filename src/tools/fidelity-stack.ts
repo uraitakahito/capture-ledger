@@ -20,6 +20,24 @@ export const fidelityPin = (): string | undefined => {
   return result.status === 0 ? result.stdout.trim() : undefined;
 };
 
+/**
+ * 撮る側 (compose の chromium-1。host の loopback に出ている CDP) の Chromium の版。答えなければ undefined。
+ *
+ * capture-fidelity は、撮った版と再生する版の字が違う取り込みを「判じられない」で終える。その答えは済んだ物として残るので、
+ * BrowserHive の Chromium を上げたら、一式も起こし直す。
+ */
+export const capturingChromium = async (): Promise<string | undefined> => {
+  try {
+    const response = await fetch("http://127.0.0.1:9222/json/version", {
+      signal: AbortSignal.timeout(3000),
+    });
+    const { Browser: browser } = (await response.json()) as Record<string, unknown>;
+    return typeof browser === "string" ? browser : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** 動いているサービスのタグと、届いている Chromium の版 (届いていなければ null)。答えなければ undefined。 */
 export const fidelityRunning = async (
   url: string,

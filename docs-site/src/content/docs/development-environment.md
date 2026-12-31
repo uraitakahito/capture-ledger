@@ -84,8 +84,9 @@ takes its value from `.env.local`.
 
 The tools that write it are `pnpm run fga:deploy` (the OpenFGA store and model ids),
 `pnpm run connect` (the lines capture-scheduler hands over — quickstart §7),
-`pnpm run idp:bootstrap` (the issuer and client IDs of the local IdP, identity provider — quickstart §7) and
-`pnpm run search:connect` (the OpenSearch URL, once OpenSearch answers — quickstart §3).
+`pnpm run idp:bootstrap` (the issuer and client IDs of the local IdP, identity provider — quickstart §7),
+`pnpm run search:connect` (the OpenSearch URL, once OpenSearch answers — quickstart §3) and
+`pnpm run fidelity:up` (the four settings for checking replays — the step `fidelity` below).
 They are split because they have different owners: when a tool reorders or drops
 a line a person wrote, nobody can tell afterwards what happened.
 
@@ -139,7 +140,7 @@ that rule too.
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm run dev:up`                         | The startup steps, in order. `--dry-run` lists them; `--from <step>` resumes.                                                                                                            |
 | `pnpm run dev:status`                     | What is up right now. **Changes nothing.**                                                                                                                                               |
-| `pnpm run dev:down`                       | What runs on the host, then both repos' containers, OpenSearch included. Never the shared store.                                                                                         |
+| `pnpm run dev:down`                       | What runs on the host, then the containers of both repos (OpenSearch included) and of capture-fidelity. Never the shared store.                                                          |
 | `pnpm run api`                            | Build, then run the API (`tsc` then `node dist/api/server.js`).                                                                                                                          |
 | `pnpm run build`                          | Emit JS/d.ts to `dist/` via `tsconfig.build.json`. Clears the old output first, except `dist/tools/`.                                                                                    |
 | `pnpm run typecheck`                      | `tsc --noEmit`, including tests and `*.config.ts`.                                                                                                                                       |
@@ -190,7 +191,7 @@ holding the port. It shows up as "I took the stack down and the port is still bu
 
 ```sh
 pnpm run dev:status   # pid, start time, port; for the validator, the build it runs. Changes nothing
-pnpm run dev:down     # what runs on the host, then both repos' containers
+pnpm run dev:down     # what runs on the host, then the containers (both repos and capture-fidelity)
 ```
 
 `dev:down` first checks whether **whoever holds the port is ours**: the command line has to be
@@ -209,10 +210,13 @@ service and a Chromium of its own, from the submodule `.upstream/capture-fidelit
 image once per version, then writes the four `CAPTURE_LEDGER_FIDELITY_*` settings to `.env.local`,
 which is why it runs before `api`. The token is made once and never printed. Only archives captured
 after the first run are checked: that time is `CAPTURE_LEDGER_FIDELITY_SINCE`, and later runs keep it
-(deleting `.env.local` starts it again from now). When the pinned version is already running the step
-does nothing, so it does not cut a check in progress. By itself it is `pnpm run fidelity:up`.
-`dev:down` stops both containers, and `dev:status` says which version runs. To stop checking, stop them
-and delete the four lines from `.env.local`, then restart the API; captures work the same without it.
+(deleting `.env.local` starts it again from now). When the pinned version is already running, with the same Chromium version that captures use, the step
+does not restart it, so it does not cut a check in progress. (With a different Chromium version nothing
+can be judged, so raising BrowserHive's Chromium restarts it.) By itself it is `pnpm run fidelity:up`.
+`dev:down` stops both containers, and `dev:status` says which version runs. To stop checking for now, run
+`scripts/stack.sh down` in the submodule, delete the four lines from `.env.local` and restart the API;
+captures work the same without it. That lasts until the next `dev:up` that reaches this step: it starts the two again, with
+a new token and a new `CAPTURE_LEDGER_FIDELITY_SINCE`, so what was captured in between is not checked.
 
 capture-deck (a second screen, with a Rust server) is started by `dev:up` **only when its built
 binary is there**. `dev:up` does not run a Rust build (a release build keeps the CPU busy for a long
