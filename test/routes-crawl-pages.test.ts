@@ -39,7 +39,7 @@ const build = async (opts: {
   allowed?: boolean;
   store?: Record<string, Stored>;
   /** 閲覧権限のあるアーカイブ (`can_view`)。渡すと、再生の確かめが在る配備になる */
-  view?: readonly string[];
+  view?: readonly string[] | Error;
 }): Promise<Built> => {
   const { db, queries } = recordingDb(opts.results, levelResponder(opts.level));
   const read: string[] = [];
@@ -68,13 +68,16 @@ const build = async (opts: {
     db,
     fga: {
       check: () => Promise.resolve({ allowed: opts.allowed ?? true }),
-      batchCheck: (req: { checks: { object: string }[] }) =>
-        Promise.resolve({
+      batchCheck: (req: { checks: { object: string }[] }) => {
+        const { view } = opts;
+        if (view instanceof Error) return Promise.reject(view);
+        return Promise.resolve({
           result: req.checks.map(({ object }) => ({
-            allowed: opts.view?.includes(object.replace(/^archive:/, "")),
+            allowed: view?.includes(object.replace(/^archive:/, "")),
             request: { object },
           })),
-        }),
+        });
+      },
     },
     ...(opts.view && {
       fidelity: {
@@ -307,6 +310,15 @@ describe("クロールのページを読む", () => {
     expect(
       res.json<{ pages: { fidelity: unknown }[] }>().pages.map((page) => page.fidelity),
     ).toEqual([{ state: "done", verdict: "differs" }, null, null]);
+  });
+
+  it("閲覧権限を訊けなくても、ページの一覧は答える（再生の確かめの欄は null）", async () => {
+    const { res } = await get(url, {
+      view: new Error("OpenFGA が答えない"),
+      results: [[{ id: CRAWL }], [row()]],
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json<{ pages: { fidelity: unknown }[] }>().pages[0]?.fidelity).toBeNull();
   });
 
   it("limit より 1 本多く返れば、最後に返したページの id を next にし、after はその次から引く", async () => {

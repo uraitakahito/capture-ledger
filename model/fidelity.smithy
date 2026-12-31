@@ -2,7 +2,7 @@ $version: "2"
 
 namespace dev.captureledger
 
-/// アーカイブ 1 本の、再生の確かめの結果を取得します。確かめない配備と、決めた時刻より前に撮った物では fidelity が null です。権限がない場合も404です。
+/// アーカイブ 1 本の、再生の確かめの結果を取得します。確かめない配備と、決めた時刻より前に撮った物、頼んだ記録の無い物では fidelity が null です。権限がない場合も404です。
 @tags(["再生の確かめ"])
 @readonly
 @http(method: "GET", uri: "/api/archives/{id}/fidelity", code: 200)

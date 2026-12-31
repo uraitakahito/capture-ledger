@@ -1958,7 +1958,8 @@ The replayed picture and the picture of the differences are written next to the 
 
 The rows of `GET /api/archives` (and `GET /api/archives/:id`) and `GET /api/crawls/:id/pages` carry `fidelity` with the state and the verdict
 only. The state is `waiting`, `done` or `failed`. `fidelity` is `null` when nothing is checked in this deployment, and for archives
-captured before `CAPTURE_LEDGER_FIDELITY_SINCE`. In a crawl's pages it is also `null` for an archive you may not view: the page list
+captured before `CAPTURE_LEDGER_FIDELITY_SINCE` or without a record of who asked for them. A list still answers when the results
+cannot be read: `fidelity` is then `null`, with a warning in the log. In a crawl's pages it is also `null` for an archive you may not view: the page list
 itself is open to anyone who may submit crawls, the result is not.
 
 When the version of the check goes up, the result of the previous version is answered with `current: false` until the archive is
@@ -1984,7 +1985,9 @@ Set all four, or none. With none, nothing is checked. With only some of them, th
 | The WACZ cannot be read or is too large                                              | Marks it `failed`: trying again gives the same answer                                     |
 | The connection is cut during a check                                                 | Counts it as failed once, and ends the round: this WACZ may have brought the service down |
 | capture-ledger itself goes down during a check                                       | Counts it as failed once after 3 minutes                                                  |
-| Anything else (the WACZ could not be fetched, the replay crashed, no answer in time) | Tries again after 1, 5 and then every 30 minutes; three in a row end a round              |
+| Anything else (the WACZ could not be fetched, the replay crashed, no answer in time) | Tries again after 1, 5 and then every 30 minutes                                          |
+
+Whatever the reason, three different archives failing in a row end the round.
 
 An archive that failed three times becomes `failed` **only if another archive was judged after its first failure**. While
 nothing gets through, the fault is taken to be in the service, the store or the settings, and the archives keep waiting.

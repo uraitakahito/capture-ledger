@@ -38,7 +38,7 @@ const tokenOf = (value: string): string => {
   return value;
 };
 
-/** `http://host:port` の形か。path や query が付いていたら投げる。 */
+/** `http://host:port` の形か。path・query・名乗りが付いていたら投げる (名乗りを log に残さないよう、値は出さない)。 */
 const originOf = (name: string, value: string): string => {
   let url: URL | undefined;
   try {
@@ -51,7 +51,7 @@ const originOf = (name: string, value: string): string => {
     !/^https?:$/.test(url.protocol) ||
     url.origin !== value.replace(/\/$/, "")
   ) {
-    throw new Error(`${name} must be http://host:port without a path, not "${value}"`);
+    throw new Error(`${name} must be http://host:port, without a path or credentials`);
   }
   return url.origin;
 };

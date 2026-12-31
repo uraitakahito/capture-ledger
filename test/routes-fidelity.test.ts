@@ -279,8 +279,17 @@ describe("一覧の行の欄", () => {
     expect(found.map((row) => row.fidelity)).toEqual([{ state: "done", verdict: "same" }, null]);
   });
 
+  it("結果を引けなくても、一覧は答える（欄は null）", async () => {
+    const down = { summaries: () => Promise.reject(new Error("DB が答えない")) };
+    expect((await withFidelity(down, rows, (row) => row)).map((r) => r.fidelity)).toEqual([
+      null,
+      null,
+    ]);
+  });
+
   it("設定の無い配備・見せてよい行が無い時は、訊かずに null", async () => {
-    const never = { summaries: () => Promise.reject(new Error("訊いた")) };
+    let asked = 0;
+    const never = { summaries: () => ((asked += 1), Promise.resolve(new Map())) };
     expect((await withFidelity(undefined, rows, (row) => row)).map((r) => r.fidelity)).toEqual([
       null,
       null,
@@ -289,5 +298,6 @@ describe("一覧の行の欄", () => {
       null,
       null,
     ]);
+    expect(asked).toBe(0);
   });
 });

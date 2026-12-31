@@ -4804,7 +4804,7 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/FidelitySummary",
-                "description": "再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、閲覧権限のない物は null。"
+                "description": "再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、頼んだ記録の無い物、閲覧権限のない物は null。"
               },
               {
                 "type": "null"
@@ -5736,7 +5736,7 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/FidelitySummary",
-                "description": "再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、閲覧権限のない物は null。ページの一覧だけに付く (GetPageLog の page には無い)。"
+                "description": "再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、頼んだ記録の無い物、閲覧権限のない物は null。ページの一覧だけに付く (GetPageLog の page には無い)。"
               },
               {
                 "type": "null"
@@ -8401,7 +8401,7 @@
     },
     "/api/archives/{id}/fidelity": {
       "get": {
-        "description": "アーカイブ 1 本の、再生の確かめの結果を取得します。確かめない配備と、決めた時刻より前に撮った物では fidelity が null です。権限がない場合も404です。",
+        "description": "アーカイブ 1 本の、再生の確かめの結果を取得します。確かめない配備と、決めた時刻より前に撮った物、頼んだ記録の無い物では fidelity が null です。権限がない場合も404です。",
         "operationId": "GetFidelity",
         "parameters": [
           {

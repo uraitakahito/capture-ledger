@@ -47,6 +47,11 @@ export interface FidelityRouteDeps {
   fidelity?: FidelityDeps | undefined;
 }
 
+/** 欄はおまけの情報なので、引けなくても一覧は答える (欄は null)。 */
+export const withoutFidelity = (err: unknown): undefined => {
+  log.warn({ err }, "Replay check results could not be read for a list");
+};
+
 /**
  * 一覧の行に `fidelity` の欄を足す。**`rows` は、閲覧権限のある物だけを `visible` に数える** —— 権限の無い行の欄は null。
  */
@@ -57,7 +62,9 @@ export const withFidelity = async <T extends object>(
 ): Promise<(T & { fidelity: FidelitySummary | null })[]> => {
   const archives = rows.flatMap((row) => archiveOf(row) ?? []);
   const found =
-    reads === undefined || archives.length === 0 ? undefined : await reads.summaries(archives);
+    reads === undefined || archives.length === 0
+      ? undefined
+      : await reads.summaries(archives).catch(withoutFidelity);
   return rows.map((row) => ({
     ...row,
     fidelity: found?.get(archiveOf(row)?.id ?? "") ?? null,

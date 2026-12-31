@@ -134,7 +134,7 @@ import { exemptionsForLevel } from "../exemptions/dispatch.js";
 import { exemptionEligibility } from "../exemptions/eligibility.js";
 import { viewableArchiveIds } from "./archive-visibility.js";
 import { maySubmit, unauthorized } from "./authorization.js";
-import { withFidelity, type FidelityDeps } from "./fidelity.js";
+import { withFidelity, withoutFidelity, type FidelityDeps } from "./fidelity.js";
 import type { CaptureSettings } from "../config/capture-formats.js";
 import { createChildLogger } from "../logger.js";
 import { sinkForCrawl, type SinkConfig } from "./sink.js";
@@ -1143,7 +1143,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       // 訊くのは 1 ページに 1 度 (`GET /api/archives` と同じ重さ)。確かめない配備では訊かない
       const viewable =
         fidelity === undefined
-          ? new Set<string>()
+          ? undefined
           : await viewableArchiveIds(
               fga,
               identity,
@@ -1154,13 +1154,13 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
                   ? [row.archiveId]
                   : [],
               ),
-            );
+            ).catch(withoutFidelity);
       return reply.code(200).send({
         pages: await withFidelity(
           fidelity?.reads,
           shown.map(pageOf),
           ({ archiveId, capturedAt }) =>
-            archiveId !== null && capturedAt !== null && viewable.has(archiveId)
+            archiveId !== null && capturedAt !== null && viewable?.has(archiveId)
               ? { id: archiveId, capturedAt }
               : undefined,
         ),

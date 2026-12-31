@@ -124,7 +124,18 @@ export const fidelityReadsOf = (
 
   return {
     async summaries(archives) {
-      const ids = archives.filter((a) => a.capturedAt >= since).map((a) => a.id);
+      const recent = archives.filter((a) => a.capturedAt >= since).map((a) => a.id);
+      const ids =
+        recent.length === 0
+          ? []
+          : (
+              await db
+                .selectFrom("archives")
+                .innerJoin("captureSubmissions", "captureSubmissions.taskId", "archives.taskId")
+                .select("archives.id")
+                .where("archives.id", "in", recent)
+                .execute()
+            ).map((row) => row.id);
       const found = new Map<string, FidelitySummary>(
         ids.map((id) => [id, { state: "waiting", verdict: null }]),
       );
@@ -146,11 +157,12 @@ export const fidelityReadsOf = (
     async detail(archiveId) {
       const archive = await db
         .selectFrom("archives")
-        .select("capturedAt")
-        .where("id", "=", archiveId)
+        .leftJoin("captureSubmissions", "captureSubmissions.taskId", "archives.taskId")
+        .select(["archives.capturedAt", "captureSubmissions.orgId"])
+        .where("archives.id", "=", archiveId)
         .executeTakeFirst();
       if (archive === undefined) return undefined;
-      if (archive.capturedAt < since) return null;
+      if (archive.capturedAt < since || archive.orgId === null) return null;
 
       const version = await currentVersion();
       const row = version && (await shown([archiveId], version).selectAll("c").executeTakeFirst());

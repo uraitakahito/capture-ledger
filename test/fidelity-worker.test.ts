@@ -186,15 +186,24 @@ describe("再生の確かめの周回", () => {
     const { deps, named } = setup([
       refused(422, "wacz-unreadable"),
       refused(422, "wacz-too-large"),
-      refused(422, "wacz-unreadable"),
       answered(),
     ]);
-    await expect(run(deps)).resolves.toEqual({ checked: 1, failed: 3 });
+    await expect(run(deps)).resolves.toEqual({ checked: 1, failed: 2 });
     expect(named("fail").map(([, failure]) => failure)).toEqual([
       { error: "wacz-unreadable", terminal: true },
       { error: "wacz-too-large", terminal: true },
-      { error: "wacz-unreadable", terminal: true },
     ]);
+  });
+
+  it("読めない WACZ も 3 件続いたら終える（宛先が違う所を指していると、全てがこうなる）", async () => {
+    const bad = refused(422, "wacz-unreadable");
+    const { deps, named } = setup([bad, bad, bad, bad]);
+    await expect(run(deps)).resolves.toEqual({
+      checked: 0,
+      failed: 3,
+      stopped: "failures-in-a-row",
+    });
+    expect(named("claim")).toHaveLength(3);
   });
 
   it("ほかの誤りは数えて次へ進み、3 件続いたら環境の誤りと見て終える", async () => {

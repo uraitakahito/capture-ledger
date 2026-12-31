@@ -413,6 +413,17 @@ try {
       (await readsOf(after).detail(randomUUID())) === undefined &&
         (await readsOf(after).detail(old)) === null,
     );
+    // 頼んだ記録の無いアーカイブは、周回が拾わない。「まだ」と言い続けない
+    const orphan = await insertArchive(at(3));
+    await sql`delete from capture_submissions where task_id = (select task_id from archives where id = ${orphan})`.execute(
+      db,
+    );
+    check(
+      "頼んだ記録の無いアーカイブは、確かめない物として null",
+      (await readsOf(after).detail(orphan)) === null &&
+        (await readsOf(after).summaries([{ id: orphan, capturedAt: at(3) }])).size === 0,
+    );
+    await sql`delete from archives where id = ${orphan}`.execute(db);
     const place = await readsOf(after).picture(first, taken.attemptId, "capture");
     check(
       "絵の在り処は、判定の出た試行の物だけ",
