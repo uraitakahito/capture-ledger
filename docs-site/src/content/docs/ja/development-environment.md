@@ -520,16 +520,16 @@ API は起動したときに、**最後の 1 行**で待ち受けのアドレス
 受けられるかを言います（`src/api/startup-notes.ts`）。
 
 ```text
-Archive API listening on 0.0.0.0:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
+Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
 ```
 
-| `crawl level reports` | 意味                                                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ready`               | 段の報告を受けられる —— コンテナから届くアドレスで待ち、JWT を受ける                                                                                         |
-| `blocked`             | 受けられない。その上の warn が、足りない行を名指しする（`CAPTURE_LEDGER_API_HOST=0.0.0.0` と `CAPTURE_LEDGER_OIDC_ISSUER`）。クロールは `running` のまま残る |
-| `off`                 | クロールのエンドポイントが無い（webhook の 2 行が無い）                                                                                                      |
+| `crawl level reports` | 意味                                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ready`               | 段の報告を受けられる —— コンテナから届くアドレスで待ち、JWT を受ける                                                                                                                                         |
+| `blocked`             | 受けられない。その上の warn が、足りない物を名指しする（`CAPTURE_LEDGER_API_HOST` にコンテナから届く住所が無い・並べた住所がまだ Mac に無い・`CAPTURE_LEDGER_OIDC_ISSUER`）。クロールは `running` のまま残る |
+| `off`                 | クロールのエンドポイントが無い（webhook の 2 行が無い）                                                                                                                                                      |
 
-warn はほかに 4 つあります。名乗りの設定がどちらも無い（全員 `401`）、開発用ヘッダを信じる API を
+warn はほかにもあります。名乗りの設定がどちらも無い（全員 `401`）、開発用ヘッダを信じる API を
 `127.0.0.1` 以外で待たせている（そのポートに届く誰もが、誰にでもなれる。picker も同じ判定で、
 画面の上に赤い注意を出します）、`127.0.0.1` 以外で待つのに `CAPTURE_LEDGER_API_ALLOW_FROM` が無い（全ての番地を受ける。
 [7070 に誰が届くか](#7070-に誰が届くか)）、受け取り先が在るのに
@@ -538,56 +538,65 @@ warn はほかに 4 つあります。名乗りの設定がどちらも無い（
 
 ### 7070 に誰が届くか
 
-クロールを使う API は `0.0.0.0` で待ちます（`connect` が写す行。[クイックスタートの §7](/capture-ledger/ja/quickstart/#1-度だけ-capture-scheduler-とつなぐ)）。
-Windmill の worker はコンテナで動き、段ごとの報告を 7070 に送ります。コンテナからは host の `127.0.0.1` に届きません。
-なので `lsof -nP -iTCP:7070 -sTCP:LISTEN` は `*:7070` と出し、それで合っています。ほかの機械を通さないのは
-`CAPTURE_LEDGER_API_ALLOW_FROM` です。範囲の外からの接続は、HTTP を読む前に切ります（`src/api/allow-from.ts`）。
-loopback はいつも通ります。TCP の接続そのものは先に受けるので、ほかの機械からもポートが開いていることは見えます。
+クロールを使う API は、`127.0.0.1` と、Windmill の worker がこの Mac に届く住所（worker のネットワークの gateway。
+例 `192.168.67.1`）で待ちます（`connect` が写す行。[クイックスタートの §7](/capture-ledger/ja/quickstart/#1-度だけ-capture-scheduler-とつなぐ)）。
+worker はコンテナで動き、段ごとの報告を 7070 に送ります。コンテナからは host の `127.0.0.1` に届きません。
+`CAPTURE_LEDGER_API_HOST` をカンマで並べると、API はその住所だけで待ちます（`src/api/listen-hosts.ts`）。
+なので `lsof -nP -iTCP:7070 -sTCP:LISTEN` は `127.0.0.1:7070` と `192.168.67.1:7070` を出し、`*:7070` は出ません。
+Mac の LAN の番地では、繋がりもしません（CAPTURE-614）。capture-scheduler の v0.49.0 より前の引き渡しは、
+代わりに `CAPTURE_LEDGER_API_HOST=0.0.0.0` を書きます。その時は `lsof` が `*:7070` を出し、ほかの機械を通さないのは
+下の範囲だけです。
 
-範囲が効いているかを確かめる:
+gateway に届くこの Mac のコンテナは、今も繋がれます。なので `CAPTURE_LEDGER_API_ALLOW_FROM` も残します。
+範囲の外からの接続は、HTTP を読む前に切ります（`src/api/allow-from.ts`）。loopback はいつも通ります。
+引き渡しは、worker 自身のネットワーク（例 `192.168.67.0/24`）を worker の番地から読んで書きます。
 
-1. 起動ログの最後の行（`dev:up` が起こした API なら `.dev/logs/api.log`）に、範囲を並べた欄 `allowFrom` が
+並べた住所が、API が起きる時にまだ無い（コンテナのネットワークが起きていない）なら、API は `127.0.0.1` では
+待ち、無い住所だけを 5 秒おきに待ち直します。その間、起動ログは warn `Not listening on 192.168.67.1:7070 yet …` を
+出し、最後の行が `crawl level reports: blocked` で終わります。住所が現れると、log が `Now listening on 192.168.67.1 …`
+と言い、最後の行を `ready` で言い直します。ほかの理由で待てない時（ポートが使われている・並べた中に IP でない
+住所がある）は、起動で落ちます。
+
+効いている物を確かめる:
+
+1. `lsof -nP -iTCP:7070 -sTCP:LISTEN` が `127.0.0.1:7070` と gateway を出し、`*:7070` を出さない。
+2. 起動ログの最後の行（`dev:up` が起こした API なら `.dev/logs/api.log`）に、範囲を並べた欄 `allowFrom` が
    在ります。その欄が無く、上に warn `… accepts connections from any address …` が在れば、ポートに届く誰もが通ります。
-2. `127.0.0.1` でなく、Mac の LAN の番地で API を呼びます:
+3. `127.0.0.1` でなく、Mac の LAN の番地で API を呼びます:
 
    ```sh
    curl -sS "http://$(ipconfig getifaddr "$(route -n get default | awk '/interface:/ {print $2}')"):7070/healthz"
-   # curl: (56) Recv failure: Connection reset by peer
+   # curl: (7) Failed to connect to … port 7070 … Connection refused
    ```
 
    VPN の時は default の経路が `utun…` を通り、その番地が無いので、URL が `http://:7070/healthz` になります。
    その時は LAN の interface を名指します（`ipconfig getifaddr en0` か `en1`）。
+   `0.0.0.0` で待つ API（古い引き渡し）は、代わりに `curl: (56) Recv failure: Connection reset by peer` を返し、
    log に `Refused a connection from outside CAPTURE_LEDGER_API_ALLOW_FROM` が出て、`peer` に呼んだ番地が入ります。
-   この呼び出しは Mac の外に出ないので、分かるのは「範囲の外の番地を API が切る」ことまでです。
-   ほかの機械から何が見えるかは分かりません。
+   この呼び出しは Mac の外に出ないので、ほかの機械から何が見えるかは分かりません。
 
-範囲で守れないこと:
+これで守れないこと:
 
-- **行が無いと、誰でも通ります。** `CAPTURE_LEDGER_API_ALLOW_FROM` 無しで起きた API（capture-scheduler の
-  引き渡しが古い・`.env.local` から行を消した）は、ほかの機械も含めて全ての番地を受けます。言うのは起動ログの warn だけで、
-  クロールはふつうに走ります。capture-scheduler で `pnpm run windmill:bootstrap` を打ち直し、`connect` を打ち、API を起こし直します。
-- **範囲は番地の塊で、「コンテナ」ではありません。** 行は `192.168.64.0/22`、つまり `192.168.64.0`〜`192.168.67.255` です。
-  LAN や VPN の機械がこの塊の番地を持てば通ります。この Mac のコンテナも、ネットワークが塊の中なら通ります ——
+- **範囲の行が無いと、gateway に届く誰もが通ります** —— この Mac のほかのネットワークのコンテナ、`0.0.0.0` なら
+  ほかの機械も。言うのは起動ログの warn だけで、クロールはふつうに走ります。capture-scheduler で
+  `pnpm run windmill:bootstrap` を打ち直し、`connect` を打ち、API を起こし直します。
+- **範囲は番地の塊で、「コンテナ」ではありません。** `192.168.67.0/24` なら、worker のネットワークのコンテナはみな通ります ——
   BrowserHive のブラウザが開くページも含めて。範囲を越えた後に守るのは、API が呼び手を確かめる仕組みです。
-- **コンテナのネットワークが範囲の外へ動くことがあります。** Apple Container の `default` のネットワークは、
-  これを書いた機械では `192.168.67.0/24` で、範囲の端です。作り直されて `192.168.68.0/24` 以上になると、
-  worker の報告が範囲の外から来て切られます。クロールは `running` のまま残り、起動ログは `ready` のままです
-  （API からはコンテナの番地が見えないため）。worker の番地を確かめます:
+- **gateway は変わることがあります。** Apple Container の `default` のネットワークが別の塊で作り直されると、
+  worker の gateway が変わり、API は古い住所で待ったままになります。worker の報告は届かず（refused）、
+  クロールは `running` のまま残り、capture-scheduler の `pnpm run doctor` が container→api を ✗ にします。
+  worker の gateway を確かめます:
 
   ```sh
-  container inspect windmill-worker.capture-scheduler | jq -r '.[0].status.networks[].ipv4Address'
+  container inspect windmill-worker.capture-scheduler | jq -r '.[0].status.networks[].ipv4Gateway'
   ```
 
-  `192.168.64.0`〜`192.168.67.255` の外の番地なら、これが起きています。`.dev/logs/api.log` にも、その番地を
-  `peer` に持つ `Refused a connection …` の行が出ます。直すには、`.env.local` の行にそのネットワークを足し（カンマ区切り）、
-  API を起こし直します:
+  追いつくには `pnpm run dev:up` を打ちます（capture-scheduler の `windmill:bootstrap`・`connect`・API・
+  `windmill:capture-ledger-token` をこの順に流す）。同じ 4 つを手で打ってもかまいません。CAPTURE-614 より前は、
+  `192.168.64.0/22` の中の変わりなら `windmill:capture-ledger-token` だけで済みました。今は、変わるたびに API の起こし直しが要ります。
 
-  ```sh
-  CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22,192.168.68.0/24
-  ```
-
-  次の `connect` は、capture-scheduler の値で上書きします。値の出どころは capture-scheduler の `scripts/env.ts` の
-  `CONTAINER_NETWORK` です。そこが変わるまでは、`connect` のたびにネットワークを足し直します。
+- **待っている住所のネットワークが消えて戻った時**（API が動いたまま Apple Container の system を起こし直した時）に、
+  その待ち受けが生きているかは確かめていません。その後に container→api が ✗ になったら、API を起こし直します。
 
 ## トラブルシュート
 

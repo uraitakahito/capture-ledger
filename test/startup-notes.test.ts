@@ -30,6 +30,13 @@ const FOUR_LINES: StartupFacts = {
 /** 上に、受ける範囲を足した形（CAPTURE-523）。LAN の機械はつないだ所で切られる。 */
 const CONTAINERS_ONLY: StartupFacts = { ...FOUR_LINES, allowFrom: ["192.168.64.0/22"] };
 
+/** loopback と worker の gateway だけで待ち、範囲を worker の network に絞った形（CAPTURE-614）。 */
+const GATEWAY_ONLY: StartupFacts = {
+  ...FOUR_LINES,
+  host: "127.0.0.1,192.168.67.1",
+  allowFrom: ["192.168.67.0/24"],
+};
+
 const warnings = (facts: StartupFacts): string[] =>
   startupNotes(facts)
     .filter((note) => note.level === "warn")
@@ -42,7 +49,7 @@ describe("startupNotes", () => {
     const warned = warnings(USER_0920);
     expect(warned).toContainEqual(
       expect.stringMatching(
-        /^Containers cannot reach this API: it listens on 127\.0\.0\.1.*CAPTURE_LEDGER_API_HOST=0\.0\.0\.0$/,
+        /^Containers cannot reach this API: it listens on 127\.0\.0\.1.*CAPTURE_LEDGER_API_HOST \(e\.g\. 127\.0\.0\.1,192\.168\.67\.1\)$/,
       ),
     );
     expect(warned).toContainEqual(
@@ -89,7 +96,8 @@ describe("startupNotes", () => {
     const sinkOnly: StartupFacts = { ...FOUR_LINES, host: "127.0.0.1", crawls: false, sink: true };
     expect(warnings(sinkOnly)).toEqual([
       "Containers cannot reach this API: it listens on 127.0.0.1, and artifact uploads (sink) " +
-        "come from containers. Set CAPTURE_LEDGER_API_HOST=0.0.0.0",
+        "come from containers. Add the address containers use to reach this Mac (their network " +
+        "gateway) to CAPTURE_LEDGER_API_HOST (e.g. 127.0.0.1,192.168.67.1)",
     ]);
   });
 
@@ -122,6 +130,39 @@ describe("startupNotes", () => {
     expect(warnings({ ...FOUR_LINES, host })).toContainEqual(
       expect.stringMatching(/^Containers cannot reach this API/),
     );
+  });
+
+  it("loopback と gateway だけで待つ形は、warn を出さず、両方の住所を言い、最後の行は ready（CAPTURE-614）", () => {
+    expect(warnings(GATEWAY_ONLY)).toEqual([]);
+    expect(lastLine(GATEWAY_ONLY)?.msg).toBe(
+      "Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT " +
+        "(http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready",
+    );
+    expect(lastLine(GATEWAY_ONLY)?.fields).toMatchObject({ host: "127.0.0.1,192.168.67.1" });
+  });
+
+  it("gateway がまだ Mac に無ければ、待ち直しの最中と名指しし、最後の行は blocked（黙って 127.0.0.1 だけにならない）", () => {
+    const stalled: StartupFacts = { ...GATEWAY_ONLY, waiting: ["192.168.67.1"] };
+    expect(warnings(stalled)).toEqual([
+      "Not listening on 192.168.67.1:7070 yet: the address does not exist on this Mac " +
+        "(retrying every 5 s). Containers that reach this API through it cannot connect until it appears",
+    ]);
+    expect(lastLine(stalled)?.msg).toMatch(/crawl level reports: blocked$/);
+    expect(lastLine(stalled)?.fields).toMatchObject({ waiting: ["192.168.67.1"] });
+  });
+
+  it("並べた住所が loopback だけなら、コンテナから届かないと言う", () => {
+    expect(warnings({ ...FOUR_LINES, host: "127.0.0.1,::1" })).toContainEqual(
+      expect.stringMatching(/^Containers cannot reach this API/),
+    );
+  });
+
+  it("gateway だけで待つのに範囲が無ければ、届く相手は誰でも繋がると言う（LAN とは言わない）", () => {
+    expect(warnings({ ...GATEWAY_ONLY, allowFrom: undefined })).toEqual([
+      "This API listens on 127.0.0.1:7070, 192.168.67.1:7070 and accepts connections from any " +
+        "address that can reach it. Set CAPTURE_LEDGER_API_ALLOW_FROM to the container network " +
+        "(e.g. 192.168.64.0/22); loopback is always allowed",
+    ]);
   });
 
   it("最後の行は、待ち受け・名乗り方・段の報告を欄にも持つ", () => {

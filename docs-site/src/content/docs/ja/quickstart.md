@@ -226,13 +226,14 @@ pnpm run connect   # ../capture-scheduler の行を読み、この repo の .env
 | 行                                                                         | なぜ要るか                                                                                                                                                                       |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CAPTURE_LEDGER_CRAWL_WEBHOOK_URL`<br>`CAPTURE_LEDGER_CRAWL_WEBHOOK_TOKEN` | クロールを投げる先。無いと `/api/crawls` そのものが無く、`404` になります                                                                                                        |
-| `CAPTURE_LEDGER_API_HOST=0.0.0.0`                                          | flow は段ごとの結果を API に報告し、その報告は**コンテナから**来ます。`127.0.0.1` のままでは届きません                                                                           |
+| `CAPTURE_LEDGER_API_HOST=127.0.0.1,<worker の gateway>`                    | flow は段ごとの結果を API に報告し、その報告は**コンテナから**来ます。`127.0.0.1` のままでは届かないので、worker がこの Mac に届く住所でも待ちます                               |
 | `CAPTURE_LEDGER_OIDC_ISSUER`<br>`CAPTURE_LEDGER_OIDC_CLIENT_IDS`           | flow は JWT で名乗ります。API が受けるのは JWT か開発用ヘッダの**どちらか一方**で、これを書くと JWT になります —— picker も、名乗りの 2 欄の代わりにトークンの欄を出します（§8） |
 
-`0.0.0.0` は、コンテナだけでなく同じ LAN の機械にも開きます。そこで `connect` は
-`CAPTURE_LEDGER_API_ALLOW_FROM=192.168.64.0/22`（コンテナのネットワーク）も写し、その範囲の外からの接続は、HTTP を読む前に切られます
+開くのはこの 2 つの住所だけなので、同じ LAN の機械は繋がりもしません（capture-scheduler の v0.49.0 以降。それより前の引き渡しは
+`0.0.0.0` を書き、全てのアドレスに開きます）。この Mac のほかのコンテナは gateway に届くので、`connect` は
+`CAPTURE_LEDGER_API_ALLOW_FROM=<worker のネットワーク>`（例 `192.168.67.0/24`）も写し、その範囲の外からの接続は、HTTP を読む前に切られます
 （loopback はいつも通ります）。無くてもクロールは走りますが、起動ログが warn で言います。起動ログにその warn が出たら、
-capture-scheduler の引き渡しが古いので、向こうで `pnpm run windmill:bootstrap` を打ち直してから `connect` を打ち直します。`lsof` でポートが全てのアドレスに開いて見える訳・範囲の確かめ方・範囲で守れないことは、
+capture-scheduler の引き渡しが古いので、向こうで `pnpm run windmill:bootstrap` を打ち直してから `connect` を打ち直します。`lsof` の確かめ方・gateway が変わった時・範囲で守れないことは、
 [7070 に誰が届くか](/capture-ledger/ja/development-environment/#7070-に誰が届くか)にあります。
 
 `connect` を打ったら、手元の IdP（Identity Provider —— 身元を証明するサービス）を用意し、API を起こし直します。

@@ -21,6 +21,7 @@ import { registerScopeGate, rememberIdentity } from "./scope-gate.js";
 import { registerLowercaseUuids } from "./uuid.js";
 import { startupNotes, type StartupFacts } from "./startup-notes.js";
 import { guardPeers, parseAllowFrom } from "./allow-from.js";
+import { extraListeners, parseListenHosts } from "./listen-hosts.js";
 import { registerRoutes } from "./routes.js";
 import { registerMeRoute } from "./me.js";
 import { registerScriptsRoute } from "./scripts.js";
@@ -114,7 +115,9 @@ const start = async (options: ServerOptions): Promise<void> => {
   const identityMode: StartupFacts["identity"] =
     identity.mode === "jwt" ? { mode: "jwt", issuer: identity.issuer } : { mode: identity.mode };
   // 待ち受け。listen の直前ではなくここで決めるのは、picker が「外に出ている」を画面で言うため。
+  // カンマで並べれば、その住所だけで待つ (`listen-hosts.ts`)。書き誤りはここで落とす。
   const listen = { host: optional("CAPTURE_LEDGER_API_HOST", DEFAULT_HOST), port: options.port };
+  const [firstHost = DEFAULT_HOST, ...extraHosts] = parseListenHosts(listen.host);
   // 誰の接続を受けるか。書き誤りはここで落とす —— 待ち受ける前に (`allow-from.ts`)。
   const allowFrom = parseAllowFrom(process.env["CAPTURE_LEDGER_API_ALLOW_FROM"]);
 
@@ -410,6 +413,26 @@ const start = async (options: ServerOptions): Promise<void> => {
   // タイマーのためだけに event loop を開いたままにしない。
   drainTimer.unref();
 
+  const facts = (): StartupFacts => ({
+    ...listen,
+    waiting: extra.waiting(),
+    allowFrom: allowFrom?.ranges,
+    identity: identityMode,
+    devIdentity: process.env["CAPTURE_LEDGER_DEV_IDENTITY"] === "1",
+    crawls: dispatch !== undefined,
+    sink: sink !== undefined,
+  });
+  // 2 つ目からの住所 (コンテナから見た Mac の住所) の待ち受け。待つのは下の `app.listen` の後。
+  const extra = extraListeners(app.server, extraHosts, {
+    bound: (host) => {
+      logger.info({ host }, `Now listening on ${host} — the address appeared`);
+      // みな待てたら、最後の行を言い直す (起動の時の blocked が ready に変わる)。
+      if (extra.waiting().length === 0) {
+        const last = startupNotes(facts()).at(-1);
+        if (last !== undefined) logger[last.level](last.fields ?? {}, last.msg);
+      }
+    },
+  });
   /**
    * **走行中の実行は待たない。** `app.close()` が待つのは応答を返していない
    * リクエストだけで、実行は 202 を返した後に続いているので、その勘定に入らない。
@@ -422,6 +445,8 @@ const start = async (options: ServerOptions): Promise<void> => {
    */
   const shutdown = async (): Promise<void> => {
     clearInterval(drainTimer);
+    // 足した待ち受けは Fastify の外なので、`app.close()` は閉じない。
+    await extra.close();
     await clock?.stop();
     await levelClockHere?.stop();
     await changes.stop();
@@ -431,21 +456,19 @@ const start = async (options: ServerOptions): Promise<void> => {
   process.on("SIGINT", () => void shutdown().then(() => process.exit(0)));
   process.on("SIGTERM", () => void shutdown().then(() => process.exit(0)));
 
-  await app.listen(listen);
+  await app.listen({ host: firstHost, port: listen.port });
+  // 2 つ目からの住所 (コンテナから見た Mac の住所)。**周回より先に待つ** —— 周回が投げた段の報告は、
+  // その住所を通ってこの API に戻ってくる。住所がまだ無ければ待ち直しに回し、起動は落とさない
+  // (下の起動ログが warn で名指しし、段の報告を blocked と言う)。port は、0 を渡された時に備えて実際の物。
+  const boundPort = (app.server.address() as { port: number } | null)?.port ?? listen.port;
+  await extra.listen(boundPort);
   // **待ち受けの後に回す。** 周回が投げた段の報告は、この API に戻ってくる
   clock?.start();
   levelClockHere?.start();
   changes.start();
   // 最後に、待ち受け・名乗り方と、段の報告を受けられるかを言う (`startup-notes.ts`)。
   // 開発用ヘッダの警告もここから出る —— ヘッダが実際に効いているときだけ。
-  const notes = startupNotes({
-    ...listen,
-    allowFrom: allowFrom?.ranges,
-    identity: identityMode,
-    devIdentity: process.env["CAPTURE_LEDGER_DEV_IDENTITY"] === "1",
-    crawls: dispatch !== undefined,
-    sink: sink !== undefined,
-  });
+  const notes = startupNotes(facts());
   for (const note of notes) logger[note.level](note.fields ?? {}, note.msg);
 };
 

@@ -32,7 +32,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import { optional } from "../config/env.js";
-import { isLoopback, type StartupFacts } from "./startup-notes.js";
+import { isLoopback, listenLabel, type StartupFacts } from "./startup-notes.js";
 
 /**
  * replayweb-player の場所。picker が組み立てるのは replayweb-player 内の相対パスなので、
@@ -142,7 +142,7 @@ export const pickerView = (
       notice: {
         level: "warn",
         text:
-          `この API は ${listen.host}:${String(listen.port)} で待ちながら、名乗りをそのまま信じる —— ` +
+          `この API は ${listenLabel(listen.host, listen.port)} で待ちながら、名乗りをそのまま信じる —— ` +
           "同じネットワークの誰もが、誰にでもなれる。127.0.0.1 で待たせる（CAPTURE_LEDGER_API_HOST=127.0.0.1）か、" +
           "JWT の設定（CAPTURE_LEDGER_OIDC_ISSUER）に戻す",
       },
