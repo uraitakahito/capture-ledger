@@ -33,10 +33,14 @@ const ARCHIFY_VERSION = "3.3.5";
 const BASE = "/capture-ledger/";
 const LANGS = ["en", "ja"];
 
-// ページの中の図は、本文の欄に合わせて縮む。列の名と型の字 (Archify の 10.5px) が、映って 9px を割る幅までは縮めない
-// (それより狭い欄では横に送る)。
+// ページの中の図は、本文の欄に合わせて縮む (src/styles/figures.css)。読ませる字が、映って MIN_TEXT_PX を割る幅までは
+// 縮めない (それより狭い欄では横に送る)。読ませる字は、表の図では列の名と型 (Archify の 10.5px)、全体像では箱の名前
+// (figures.css の 12px)。
 const TEXT_PX = 10.5;
-const MIN_TEXT_PX = 9;
+const OVERVIEW_TEXT_PX = 12;
+const MIN_TEXT_PX = 8.9;
+// 広い画面での本文の欄 (Starlight の --sl-content-width の 45rem)。最小の幅がこれを超える図は、どの画面でも右端が切れる。
+const COLUMN_PX = 720;
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = join(root, "docs-site/figures/databases.json");
@@ -280,7 +284,7 @@ const extentOf = (body) => {
  * src/styles/figures.css が class に付ける (明るい・暗いに付いていく)。表は解説への link で包む。
  * 印の id は、1 ページに何枚も埋めても混ざらないように、図の名を頭に付ける。
  */
-const embeddable = (svg, name, { title, own, links }) => {
+const embeddable = (svg, name, { title, own, links, textPx = TEXT_PX }) => {
   let body = svg
     .replaceAll(/<style[\s\S]*?<\/style>/g, "")
     .replaceAll(/<metadata[\s\S]*?<\/metadata>/g, "")
@@ -301,15 +305,18 @@ const embeddable = (svg, name, { title, own, links }) => {
   body = body
     .replaceAll(/<marker id="/g, `<marker id="${name}-`)
     .replaceAll("url(#", `url(#${name}-`);
+  // class は、表の図の節には在り、全体像の図の節には無い
   body = body.replaceAll(
-    /<g id="node-[^"]*" data-node-id="([^"]+)" class="([^"]*)">([\s\S]*?)<\/title>/g,
-    (_, id, classes) => {
+    /<g id="node-[^"]*" data-node-id="([^"]+)"(?: class="([^"]*)")?>([\s\S]*?)<\/title>/g,
+    (_, id, classes = "") => {
       const link = links(id);
       if (link === undefined) fail(`${name}: ${id} の解説の在り処が無い`);
       const guest = own(id) ? "" : " fig-guest";
-      return `<g data-node-id="${id}" class="fig-node${guest} ${classes}"><title>${escapeText(link.title)}</title>`;
+      return `<g data-node-id="${id}" class="${`fig-node${guest} ${classes}`.trim()}"><title>${escapeText(link.title)}</title>`;
     },
   );
+  const left = /<g id="node-[^>]*>/.exec(body);
+  if (left !== null) fail(`${name}: link で包めない節が残っている (${left[0]})`);
   // 節の <g> … </g> を <a> で包む。中の <g> の入れ子を数えて閉じる所を見つける
   let out = "";
   let rest = body;
@@ -340,7 +347,12 @@ const embeddable = (svg, name, { title, own, links }) => {
   const color = /="#[0-9a-f]{3,8}"/.exec(out);
   if (color !== null) fail(`${name}: 色が残っている (${color[0]})`);
   const { x, y, width, height } = extentOf(out);
-  const minWidth = Math.ceil((width * MIN_TEXT_PX) / TEXT_PX);
+  const minWidth = Math.ceil((width * MIN_TEXT_PX) / textPx);
+  if (minWidth > COLUMN_PX) {
+    fail(
+      `${name}: 最小の幅 ${minWidth}px が、本文の欄 ${COLUMN_PX}px に収まらない (図を狭く組み直す)`,
+    );
+  }
   return [
     NOTE,
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}" style="min-width:${minWidth}px" class="${name.slice(0, -3)}" role="group" aria-label="${escapeText(title)}">`,
@@ -392,6 +404,7 @@ const draw = () => {
         `db-overview-${lang}`,
         {
           title: overview.title[lang],
+          textPx: OVERVIEW_TEXT_PX,
           own: () => true,
           links: (id) => {
             const link = overview.links[id];
@@ -511,6 +524,9 @@ const checkBuilt = () => {
     if (figures.length !== count || html.includes("data-db-figure")) {
       problems.push(`${at}databases/ の図が ${count} 枚でない (${figures.length} 枚)`);
     }
+    figures.forEach((svg, i) => {
+      if (!svg.includes("<a ")) problems.push(`${at}databases/ の ${i + 1} 枚目の図に link が無い`);
+    });
     const hrefs = figures.flatMap((svg) => [...svg.matchAll(/ href="([^"]+)"/g)].map((m) => m[1]));
     for (const href of new Set(hrefs)) {
       links += 1;
