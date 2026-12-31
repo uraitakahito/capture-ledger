@@ -1060,6 +1060,267 @@
         ],
         "type": "object"
       },
+      "FidelityDetail": {
+        "properties": {
+          "attemptId": {
+            "anyOf": [
+              {
+                "description": "絵を取得する時に渡す試行の id。waiting の間は null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attempts": {
+            "description": "落ちた回数。",
+            "format": "double",
+            "type": "number"
+          },
+          "checkedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparedRatio": {
+            "anyOf": [
+              {
+                "description": "比べられた広さの割合 (0〜1)。",
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current": {
+            "description": "今の確かめの版の結果か。false なら前の版の結果で、確かめ直しを待っている。",
+            "type": "boolean"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "description": "capture-fidelity の答えの残り (判定の線・再生の様子・要求の一覧など)。中身は確かめの版で変わる。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "differentPixels": {
+            "anyOf": [
+              {
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "differentRatio": {
+            "anyOf": [
+              {
+                "description": "比べた所の内で、違った割合 (0〜1)。",
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "description": "最後に落ちたか譲った訳の語。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "failedRequests": {
+            "anyOf": [
+              {
+                "description": "再生で誤りになった要求の数。",
+                "format": "double",
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pictures": {
+            "description": "取得できる絵。",
+            "items": {
+              "$ref": "#/components/schemas/FidelityPicture"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "description": "same のほかの判定の、訳の語。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/FidelityState"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelityVerdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelityVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "attemptId",
+          "attempts",
+          "checkedAt",
+          "comparedRatio",
+          "current",
+          "details",
+          "differentPixels",
+          "differentRatio",
+          "error",
+          "failedRequests",
+          "pictures",
+          "reason",
+          "state",
+          "verdict",
+          "version"
+        ],
+        "type": "object"
+      },
+      "FidelityPicture": {
+        "enum": [
+          "capture",
+          "replay",
+          "diff"
+        ],
+        "type": "string"
+      },
+      "FidelityRound": {
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "checked": {
+            "format": "double",
+            "type": "number"
+          },
+          "failed": {
+            "format": "double",
+            "type": "number"
+          },
+          "stopped": {
+            "anyOf": [
+              {
+                "description": "待ちを残して周を終えた訳の語。無ければ null。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "checked",
+          "failed",
+          "stopped"
+        ],
+        "type": "object"
+      },
+      "FidelityState": {
+        "description": "waiting はまだ判定が無い、done は判定が出た、failed は判定を出せなかった。",
+        "enum": [
+          "waiting",
+          "done",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "FidelitySummary": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/FidelityState"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelityVerdict",
+                "description": "done の時だけ値を持つ。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "verdict"
+        ],
+        "type": "object"
+      },
+      "FidelityVerdict": {
+        "description": "same は撮った時と同じ見た目、differs は違う、undetermined は判じられない。",
+        "enum": [
+          "same",
+          "differs",
+          "undetermined"
+        ],
+        "type": "string"
+      },
+      "FidelityVersion": {
+        "properties": {
+          "judge": {
+            "description": "判定の決まりの版。",
+            "format": "double",
+            "type": "number"
+          },
+          "viewer": {
+            "description": "ビューア (capture-player) のタグ。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "judge",
+          "viewer"
+        ],
+        "type": "object"
+      },
       "FixInlineScriptEditsItem": {
         "properties": {
           "after": {
@@ -2449,6 +2710,111 @@
         "required": [
           "base64",
           "contentType"
+        ],
+        "type": "object"
+      },
+      "GetFidelityImageOutputPayload": {
+        "format": "binary",
+        "type": "string"
+      },
+      "GetFidelityResponseContent": {
+        "properties": {
+          "fidelity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelityDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "fidelity"
+        ],
+        "type": "object"
+      },
+      "GetFidelityStatusResponseContent": {
+        "properties": {
+          "chromium": {
+            "anyOf": [
+              {
+                "description": "最後に聞いた時、capture-fidelity が Chromium に届いていたか。",
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "description": "この配備が再生を確かめるか。false なら、ほかの欄は null か 0。",
+            "type": "boolean"
+          },
+          "failed": {
+            "description": "今の版で、判定を出せなかったアーカイブの数。",
+            "format": "double",
+            "type": "number"
+          },
+          "lastRound": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelityRound"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reachable": {
+            "anyOf": [
+              {
+                "description": "最後に聞いた時、capture-fidelity が答えたか。まだ聞いていなければ null。",
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "since": {
+            "anyOf": [
+              {
+                "description": "この時刻から後に撮った物を確かめる。",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelityVersion",
+                "description": "今の確かめの版。まだ 1 度も聞けていなければ null。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "description": "今の版で、まだ判定の無いアーカイブの数。",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "chromium",
+          "enabled",
+          "failed",
+          "lastRound",
+          "reachable",
+          "since",
+          "version",
+          "waiting"
         ],
         "type": "object"
       },
@@ -4434,6 +4800,17 @@
           "capturedAt": {
             "type": "string"
           },
+          "fidelity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelitySummary",
+                "description": "再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、頼んだ記録の無い物、閲覧権限のない物は null。"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -4475,6 +4852,7 @@
         },
         "required": [
           "capturedAt",
+          "fidelity",
           "id",
           "labels",
           "objectKey",
@@ -5353,6 +5731,17 @@
           "depth": {
             "format": "double",
             "type": "number"
+          },
+          "fidelity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FidelitySummary",
+                "description": "再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、頼んだ記録の無い物、閲覧権限のない物は null。ページの一覧だけに付く (GetPageLog の page には無い)。"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -8010,6 +8399,178 @@
         ]
       }
     },
+    "/api/archives/{id}/fidelity": {
+      "get": {
+        "description": "アーカイブ 1 本の、再生の確かめの結果を取得します。確かめない配備と、決めた時刻より前に撮った物、頼んだ記録の無い物では fidelity が null です。権限がない場合も404です。",
+        "operationId": "GetFidelity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFidelityResponseContent"
+                }
+              }
+            },
+            "description": "GetFidelity 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "再生の確かめ"
+        ]
+      }
+    },
+    "/api/archives/{id}/fidelity/{attempt}/images/{kind}": {
+      "get": {
+        "description": "再生の確かめで比べた絵を WebP のバイト列で取得します。attempt は GetFidelity の attemptId です。",
+        "operationId": "GetFidelityImage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attempt",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "capture は撮った時の絵、replay は再生した絵、diff は差の絵。",
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/FidelityPicture"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFidelityImageOutputPayload"
+                }
+              }
+            },
+            "description": "GetFidelityImage 200 response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestResponseContent"
+                }
+              }
+            },
+            "description": "BadRequest 400 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpstreamFailureResponseContent"
+                }
+              }
+            },
+            "description": "UpstreamFailure 502 response"
+          }
+        },
+        "tags": [
+          "再生の確かめ"
+        ]
+      }
+    },
     "/api/archives/{id}/screenshots/{stage}": {
       "get": {
         "description": "指定した節目のスクリーンショットを WebP のバイト列で取得します。",
@@ -10644,6 +11205,57 @@
         },
         "tags": [
           "クロール"
+        ]
+      }
+    },
+    "/api/fidelity/status": {
+      "get": {
+        "description": "再生の確かめが動いているかと、待ちと失敗の数を取得します。クロールを開始できる利用者だけが使え、ほかは404です。",
+        "operationId": "GetFidelityStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetFidelityStatusResponseContent"
+                }
+              }
+            },
+            "description": "GetFidelityStatus 200 response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedResponseContent"
+                }
+              }
+            },
+            "description": "Unauthorized 401 response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            },
+            "description": "Forbidden 403 response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundResponseContent"
+                }
+              }
+            },
+            "description": "NotFound 404 response"
+          }
+        },
+        "tags": [
+          "再生の確かめ"
         ]
       }
     },

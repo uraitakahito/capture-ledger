@@ -299,6 +299,7 @@ describe("アーカイブの一覧の行は、読み込みの後の絵の手が�
       "capturedAt",
       "objectKey",
       "screenshot",
+      "fidelity",
     ]);
     expect(queries[0]?.sql).toBe(
       'select "archives"."id", "archives"."task_id", "archives"."source_url", "archives"."labels", ' +

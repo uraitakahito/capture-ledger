@@ -132,7 +132,9 @@ import { getJsonObject } from "../archive/s3.js";
 import { manifestOutcome, readManifest } from "../archive/manifest.js";
 import { exemptionsForLevel } from "../exemptions/dispatch.js";
 import { exemptionEligibility } from "../exemptions/eligibility.js";
+import { viewableArchiveIds } from "./archive-visibility.js";
 import { maySubmit, unauthorized } from "./authorization.js";
+import { withFidelity, withoutFidelity, type FidelityDeps } from "./fidelity.js";
 import type { CaptureSettings } from "../config/capture-formats.js";
 import { createChildLogger } from "../logger.js";
 import { sinkForCrawl, type SinkConfig } from "./sink.js";
@@ -285,6 +287,8 @@ export interface CrawlRouteDeps {
   /** 受け取り先の設定。無ければ送り先を配らない。 */
   sink?: SinkConfig;
   dispatch: CrawlDispatcher;
+  /** 再生の確かめ (`api/fidelity.ts`)。無い配備では、ページの `fidelity` がいつも null。 */
+  fidelity?: FidelityDeps | undefined;
   /** 投げる係 (`crawl/launch.ts`)。配備では `server.ts` が 1 つ作って分け合う。無ければ `dispatch` から作る */
   levels?: Pick<LevelDispatcher, "bundleAfterClose" | "dispatchLevel">;
   /** その場の送り直しの間 (ms)。`levels` を渡さないとき (試験) だけ効く */
@@ -561,8 +565,18 @@ type LogUnreadable =
   "not-captured" | "no-manifest" | "manifest-missing" | "manifest-invalid" | "no-log";
 
 export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps): void => {
-  const { db, fga, resolveIdentity, dispatch, capture, sink, tsCompile, claude, derivations } =
-    deps;
+  const {
+    db,
+    fga,
+    resolveIdentity,
+    dispatch,
+    capture,
+    sink,
+    tsCompile,
+    claude,
+    derivations,
+    fidelity,
+  } = deps;
   // **投げる係は 1 つ** (CAPTURE-180)。配備では `server.ts` が作り、定期実行の周回と投げる係の時計と分け合う。
   // 渡されなければ (試験) ここで作る
   const { bundleAfterClose, dispatchLevel } =
@@ -1125,8 +1139,31 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
       const rows = await query.execute();
 
       const shown = rows.slice(0, limit);
+      // ページの一覧はクロールを頼める人に見せるが、再生の確かめの結果は、そのアーカイブの閲覧権限のある行だけに出す。
+      // 訊くのは 1 ページに 1 度 (`GET /api/archives` と同じ重さ)。確かめない配備では訊かない
+      const viewable =
+        fidelity === undefined
+          ? undefined
+          : await viewableArchiveIds(
+              fga,
+              identity,
+              shown.flatMap((row) =>
+                row.capturedAt !== null &&
+                row.capturedAt >= fidelity.since &&
+                row.archiveId !== null
+                  ? [row.archiveId]
+                  : [],
+              ),
+            ).catch(withoutFidelity);
       return reply.code(200).send({
-        pages: shown.map(pageOf),
+        pages: await withFidelity(
+          fidelity?.reads,
+          shown.map(pageOf),
+          ({ archiveId, capturedAt }) =>
+            archiveId !== null && capturedAt !== null && viewable?.has(archiveId)
+              ? { id: archiveId, capturedAt }
+              : undefined,
+        ),
         next: rows.length > limit ? (shown[shown.length - 1]?.id ?? null) : null,
       });
     },

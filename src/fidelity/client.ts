@@ -143,6 +143,11 @@ export const answerOf = (
       browser: answer["browser"] ?? null,
       numbers: numbers ?? null,
       replay: replay ?? null,
+      // 撮った時の絵を WACZ から読む時に、名指しのレコードかを確かめる (`fidelity/reads.ts`)
+      capturedPicture:
+        captured === undefined
+          ? null
+          : { recordId: captured["recordId"] ?? null, bytes: captured["bytes"] ?? null },
       elapsedMs: finite(answer["elapsedMs"]) ?? null,
     },
     pictures,

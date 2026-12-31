@@ -278,6 +278,7 @@ describe("アーカイブ 1 本", () => {
         capturedAt: at(7).toISOString(),
         objectKey: `${id(7)}.browserhive.wacz`,
         screenshot: null,
+        fidelity: null,
       },
     });
     expect(queries[0]?.sql).toContain('where "archives"."id" = $1');

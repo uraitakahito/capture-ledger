@@ -68,9 +68,12 @@ describe("再生の確かめの設定", () => {
   it.each([
     ["CAPTURE_LEDGER_FIDELITY_URL", "127.0.0.1:18500"],
     ["CAPTURE_LEDGER_FIDELITY_URL", "http://127.0.0.1:18500/checks"],
+    ["CAPTURE_LEDGER_FIDELITY_URL", "http://user:pass@127.0.0.1:18500"],
     ["CAPTURE_LEDGER_FIDELITY_S3_ENDPOINT", "s3://bucket"],
   ] as const)("宛先が http://host:port でなければ止める: %s=%s", (name, value) => {
     env({ ...FOUR, [name]: value });
-    expect(() => fidelityFromEnv()).toThrow(`${name} must be http://host:port`);
+    expect(() => fidelityFromEnv()).toThrow(
+      new Error(`${name} must be http://host:port, without a path or credentials`),
+    );
   });
 });

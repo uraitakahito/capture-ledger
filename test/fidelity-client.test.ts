@@ -99,6 +99,10 @@ describe("1 件を頼む", () => {
         pictures: { replay: WEBP, diff: WEBP },
       },
     });
+    expect(outcome.kind === "answered" && outcome.answer.details["capturedPicture"]).toEqual({
+      recordId: "urn:uuid:1",
+      bytes: 10,
+    });
     // 行に残す物に、絵の base64 とページの URL を入れない
     const details = outcome.kind === "answered" ? JSON.stringify(outcome.answer.details) : "";
     expect(details).not.toContain(WEBP.toString("base64"));

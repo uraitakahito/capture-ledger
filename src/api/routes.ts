@@ -12,7 +12,9 @@ import type { OpenFgaClient } from "@openfga/sdk";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/database.js";
 import type { IdentityResolver } from "./identity.js";
-import { DEFAULT_EXPIRES_IN_SECONDS, presignArchive } from "./presign.js";
+import { withFidelity, type FidelityDeps } from "./fidelity.js";
+import { sendStagePicture } from "./picture-reply.js";
+import { presignArchive } from "./presign.js";
 import { maySubmit, unauthorized } from "./authorization.js";
 import { mayViewArchive, viewableArchiveIds } from "./archive-visibility.js";
 import { screenshotOf } from "./stage-screenshot.js";
@@ -24,10 +26,7 @@ import {
   pageOf,
   type ArchiveListQuery,
 } from "./archive-list.js";
-import { getObjectRange } from "../archive/s3.js";
 import { CAPTURE_SCRIPTS_STAGE } from "../archive/stage-name.js";
-import { pictureOf, ScreenshotRecordError } from "../archive/stage-screenshots.js";
-import { PICTURE_MAX_BYTES } from "../archive/webp.js";
 import { createChildLogger } from "../logger.js";
 import { UUID } from "./uuid.js";
 
@@ -38,19 +37,12 @@ export interface RouteDeps {
   fga: OpenFgaClient;
   s3: S3Client;
   resolveIdentity: IdentityResolver;
+  /** 再生の確かめ (`api/fidelity.ts`)。無い配備では、行の `fidelity` がいつも null。 */
+  fidelity?: FidelityDeps | undefined;
 }
 
 /** 返せる時点 (BrowserHive WACZ Profile の `#screenshots`)。 */
 const SCREENSHOT_STAGES = ["after-load", CAPTURE_SCRIPTS_STAGE];
-
-/** 絵のレコード (gzip の member) の長さの上限。絵の上限に、WARC の見出しと gzip のぶんを足す。 */
-const SCREENSHOT_MEMBER_MAX_BYTES = PICTURE_MAX_BYTES + 64 * 1024;
-
-/**
- * 絵をブラウザに覚えさせる長さ。署名付き URL の寿命 (`api/presign.ts`) と同じ —— 閲覧権限を外した後も、
- * この秒数だけはブラウザに残る。WACZ は書き換わらないので、同じ URL の絵は変わらない (`immutable`)。
- */
-const SCREENSHOT_CACHE_SECONDS = DEFAULT_EXPIRES_IN_SECONDS;
 
 /** 一覧と 1 本の GET の行の形。 */
 const listedArchiveOf = (
@@ -75,7 +67,7 @@ const listedArchiveOf = (
 });
 
 export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
-  const { db, fga, s3, resolveIdentity } = deps;
+  const { db, fga, s3, resolveIdentity, fidelity } = deps;
 
   /**
    * アーカイブ 1 本に対して署名付き URL を発行する。
@@ -165,7 +157,12 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
         page.map((archive) => archive.id),
       );
       return reply.code(200).send({
-        archives: page.filter((a) => allowed.has(a.id)).map(listedArchiveOf),
+        // 閲覧権限を確かめた行だけを渡す
+        archives: await withFidelity(
+          fidelity?.reads,
+          page.filter((a) => allowed.has(a.id)).map(listedArchiveOf),
+          (archive) => archive,
+        ),
         next,
       });
     },
@@ -198,15 +195,15 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
       }
       const row = await archiveRowsQuery(db).where("archives.id", "=", id).executeTakeFirst();
       if (row === undefined) return reply.code(404).send({ error: "not found" });
-      return reply.code(200).send({ archive: listedArchiveOf(row) });
+      const [archive] = await withFidelity(fidelity?.reads, [listedArchiveOf(row)], (a) => a);
+      return reply.code(200).send({ archive });
     },
   );
 
   /**
    * アーカイブ 1 本の、節目のスクリーンショット 1 枚 (CAPTURE-432)。絵は BrowserHive WACZ の中の WARC の resource で、
-   * 在り処は WACZ を検めた時に `archive_screenshots` (`041`) に覚えてある。**保管庫への Range の読み 1 本**で取り、
-   * gzip を 1 つ解いて、名指しの絵か (Record-ID・時点・`image/webp`・大きさ・WebP の頭) を確かめてから返す
-   * (`archive/stage-screenshots.ts` の `pictureOf`)。
+   * 在り処は WACZ を検めた時に `archive_screenshots` (`041`) に覚えてある。読み方と
+   * 確かめ方は `api/picture-reply.ts` の `sendStagePicture`。
    *
    * 要る権限は WACZ と同じ (`can_view`。強一貫)。断る理由は分けず 404 —— 閲覧権限がない・行が無い・残さなかった
    * 時点・位置を引けなかった時点・WACZ が保管庫に無い。前の 4 つは保管庫を読まない。読んだ物が名指しの絵でなければ 502。
@@ -253,54 +250,12 @@ export const registerRoutes = (app: FastifyInstance, deps: RouteDeps): void => {
       if (row?.waczOffset == null || row.waczLength === null || row.recordId === null) {
         return reply.code(404).send({ error: "not found" });
       }
-      if (
-        row.waczLength > SCREENSHOT_MEMBER_MAX_BYTES ||
-        (row.bytes !== null && row.bytes > PICTURE_MAX_BYTES)
-      ) {
-        log.warn(
-          { archiveId: id, stage, length: row.waczLength },
-          "Screenshot is larger than the cap",
-        );
-        return reply.code(502).send({ error: "screenshot too large" });
-      }
-
-      let member: Buffer | undefined;
-      try {
-        member = await getObjectRange(
-          s3,
-          row.bucket,
-          row.objectKey,
-          Number(row.waczOffset),
-          row.waczLength,
-        );
-      } catch (err) {
-        log.warn({ err, archiveId: id, stage }, "Screenshot could not be read from the store");
-        return reply.code(502).send({ error: "storage unreachable" });
-      }
-      if (member === undefined) {
-        log.warn({ archiveId: id, key: row.objectKey }, "The WACZ is not in the store");
-        return reply.code(404).send({ error: "not found" });
-      }
-
-      let picture: Buffer;
-      try {
-        picture = pictureOf(member, {
-          stage,
-          recordId: row.recordId,
-          bytes: row.bytes ?? undefined,
-        });
-      } catch (err) {
-        if (!(err instanceof ScreenshotRecordError)) throw err;
-        log.warn({ err, archiveId: id, stage }, "The recorded place does not hold the screenshot");
-        return reply.code(502).send({ error: "screenshot record unreadable" });
-      }
-      return reply
-        .code(200)
-        .header("x-content-type-options", "nosniff")
-        .header("content-security-policy", "sandbox")
-        .header("cache-control", `private, max-age=${String(SCREENSHOT_CACHE_SECONDS)}, immutable`)
-        .type("image/webp")
-        .send(picture);
+      return sendStagePicture(reply, s3, id, stage, {
+        ...row,
+        waczOffset: Number(row.waczOffset),
+        waczLength: row.waczLength,
+        recordId: row.recordId,
+      });
     },
   );
 

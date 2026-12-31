@@ -180,6 +180,8 @@ the contract rather than a description of it:
 |                                                            | `complete`                | `yes` / `no` / `unknown` (complete, missing parts, not known) — anything else is **400**                  |
 | `GET /api/archives/:id`                                    | `id`                      | a UUID — anything else is **400**, before authorization runs                                              |
 | `GET /api/archives/:id/screenshots/:stage`                 | `id`, `stage`             | a UUID, and `after-load` or `after-capture-scripts` — anything else is **400**, before authorization runs |
+| `GET /api/archives/:id/fidelity`                           | `id`                      | a UUID — anything else is **400**, before authorization runs                                              |
+| `GET /api/archives/:id/fidelity/:attempt/images/:kind`     | `id`, `attempt`, `kind`   | two UUIDs, and `capture`, `replay` or `diff` — anything else is **400**, before authorization runs        |
 | `GET /api/history`                                         | `url`                     | at least one character; **400** when it does not read as an http(s) URL                                   |
 |                                                            | `before`                  | an ISO 8601 timestamp — anything else is **400**. Omit it to start from the newest                        |
 | `GET /api/archives/:id/changes`                            | `id`, `since`             | both UUIDs, `since` required — anything else is **400**, before authorization runs                        |
@@ -1946,6 +1948,23 @@ after the capture: when capture-fidelity is down, captures finish as usual and t
 The replayed picture and the picture of the differences are written next to the archives, under
 `org/<organization>/fidelity/<archive id>/<attempt id>/`.
 
+### Reading the results
+
+| Route                                                  | What it answers                                                                                                   | Who                                           |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `GET /api/archives/:id/fidelity`                       | One archive: state, verdict, numbers, the attempt's id and which pictures there are                               | `can_view` on the archive (otherwise 404)     |
+| `GET /api/archives/:id/fidelity/:attempt/images/:kind` | One picture as WebP: `capture` (read from the WACZ), `replay` or `diff`                                           | the same                                      |
+| `GET /api/fidelity/status`                             | Whether checking is on, whether the service answers, the last round, and how many archives are waiting and failed | callers who may submit crawls (otherwise 404) |
+
+The rows of `GET /api/archives` (and `GET /api/archives/:id`) and `GET /api/crawls/:id/pages` carry `fidelity` with the state and the verdict
+only. The state is `waiting`, `done` or `failed`. `fidelity` is `null` when nothing is checked in this deployment, and for archives
+captured before `CAPTURE_LEDGER_FIDELITY_SINCE` or without a record of who asked for them. A list still answers when the results
+cannot be read: `fidelity` is then `null`, with a warning in the log. In a crawl's pages it is also `null` for an archive you may not view: the page list
+itself is open to anyone who may submit crawls, the result is not.
+
+When the version of the check goes up, the result of the previous version is answered with `current: false` until the archive is
+checked again, so a verdict never goes back to `waiting`.
+
 ### Settings of the replay check
 
 Set all four, or none. With none, nothing is checked. With only some of them, the API does not start.
@@ -1966,7 +1985,9 @@ Set all four, or none. With none, nothing is checked. With only some of them, th
 | The WACZ cannot be read or is too large                                              | Marks it `failed`: trying again gives the same answer                                     |
 | The connection is cut during a check                                                 | Counts it as failed once, and ends the round: this WACZ may have brought the service down |
 | capture-ledger itself goes down during a check                                       | Counts it as failed once after 3 minutes                                                  |
-| Anything else (the WACZ could not be fetched, the replay crashed, no answer in time) | Tries again after 1, 5 and then every 30 minutes; three in a row end a round              |
+| Anything else (the WACZ could not be fetched, the replay crashed, no answer in time) | Tries again after 1, 5 and then every 30 minutes                                          |
+
+Whatever the reason, three different archives failing in a row end the round.
 
 An archive that failed three times becomes `failed` **only if another archive was judged after its first failure**. While
 nothing gets through, the fault is taken to be in the service, the store or the settings, and the archives keep waiting.
