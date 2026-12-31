@@ -1,4 +1,4 @@
-<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8194b2f02d2c705a92d68944d811ddea8052a138f268f53da2239145498bff93 -->
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:40d6139eafa3b11a03da81d4fb6fa5e9f05df01db5707adfeb80abac4c08d6e8 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="56 66 690 427" width="690" height="427" style="min-width:559px" class="arch-level" role="group" aria-label="One level of a crawl">
 <defs>
 <marker id="arch-level-en-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">

@@ -1,4 +1,4 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:431c1e961d0acfcc265e0ebe88d3f65db552ae92bf2aba09d11634b7120ad7c0 -->
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8dfaa9806da1d3d2c39c536ecb7ebc599fea6c724961f022b7aaa03450ad0314 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="26 34 844 404" width="844" height="404" style="min-width:716px" class="db-robots" role="group" aria-label="robots.txt の表">
 <defs>
 <marker id="db-robots-ja-er-one-start" markerWidth="24" markerHeight="18" refX="0" refY="8" orient="auto" markerUnits="userSpaceOnUse" class="a-default" stroke-width="1.75">

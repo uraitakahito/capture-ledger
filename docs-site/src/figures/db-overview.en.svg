@@ -1,4 +1,4 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:431c1e961d0acfcc265e0ebe88d3f65db552ae92bf2aba09d11634b7120ad7c0 -->
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8dfaa9806da1d3d2c39c536ecb7ebc599fea6c724961f022b7aaa03450ad0314 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="16 34 826 278" width="826" height="278" style="min-width:613px" class="db-overview" role="group" aria-label="The two databases at a glance">
 <defs>
 <marker id="db-overview-en-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -46,7 +46,7 @@
 <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
 </g>
 <text x="128" y="182" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Captures and archives</text>
-<text x="128" y="198" class="t-muted" font-size="10.5" text-anchor="middle">4 tables</text>
+<text x="128" y="198" class="t-muted" font-size="10.5" text-anchor="middle">5 tables</text>
 </g></a>
 <a href="/capture-ledger/databases/#crawling"><g class="fig-node"><title>Crawling</title>
 <rect x="228" y="154" width="176" height="60" rx="8" class="c-mask"/>
