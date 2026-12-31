@@ -1219,7 +1219,8 @@ BrowserHive takes pictures only when its deployment says so (`BROWSERHIVE_STAGE_
 off, every entry of `screenshots` is `skipped: "disabled"` and no capture has a screenshot of its failure. This
 repository's development stack turns it on (BrowserHive's environment in `docker-compose.yml`). Even when on, a capture
 that was given a secret, or whose policies (`no-archive`, `no-body`, a content-type policy) matched a document, an image
-or media, keeps no picture.
+or media, keeps no picture. BrowserHive's default policies (ten advertising and analytics hosts) count too, so the
+development stack empties them (`BROWSERHIVE_URL_POLICIES`).
 
 When it cannot be read the answer is still 200, with `capture`, `log` and `trace` `null` and a `reason`. The reasons
 are the first four of the log route (`not-captured`, `no-manifest`, `manifest-missing`, `manifest-invalid`); there is

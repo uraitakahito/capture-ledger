@@ -256,6 +256,12 @@ services:
       # 絵（`.failure.webp`）を毎日作り、経緯のエンドポイントと capture-workbench がそれを読む所を踏ませる。
       # 入でも、シークレットを渡した取り込みと、方針が文書や画像に当たった取り込みは絵を残さない。
       BROWSERHIVE_STAGE_SCREENSHOTS: "true"
+      # URL の方針を空にする（CAPTURE-512）。BrowserHive の既定は、広告・計測の宛先 10 本を `no-archive`（送るが記録しない）
+      # にする物で、その宛先の画像や文書が 1 つでも在ると、取り込みの絵が全て残らない（上の「方針が当たった」）。dev の
+      # 実際のサイトの取り込みは 45% がそれで絵を持たず、再生の確かめ（capture-fidelity）が比べられなかった。
+      # **値を空の字にする** —— 項目ごと消すと、既定の 10 本に戻る。代わりに、dev のアーカイブには広告・計測の通信が入る。
+      # 効いているかは、BrowserHive の `GET /status` の `defaultUrlPolicies` が空かで分かる。
+      BROWSERHIVE_URL_POLICIES: ""
       #
       # **署名の設定はここに書かない。** `signing.env` に在り、`scripts/stack.sh` が
       # `CAPTURE_LEDGER_CAPTURE_SIGNING=1` のときだけ `--env-file` で注ぐ。
