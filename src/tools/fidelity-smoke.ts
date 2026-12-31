@@ -15,6 +15,7 @@ import { sql } from "kysely";
 import { createS3Client } from "../archive/s3.js";
 import { createKyselyClient } from "../db/kysely.js";
 import type { CheckOutcome, FidelityAnswer } from "../fidelity/client.js";
+import { fidelityReadsOf } from "../fidelity/reads.js";
 import { failedByError, fidelityStoreOf, newestVersion, reopenFailed } from "../fidelity/store.js";
 import { tickFidelity, type FidelityTick } from "../fidelity/worker.js";
 
@@ -116,7 +117,7 @@ const down: CheckOutcome = { kind: "refused", status: 502, error: "wacz-forbidde
 
 try {
   // 決めた時刻の直前・同時・直後。後ろの 2 つだけを拾う
-  await insertArchive(at(-0.001));
+  const old = await insertArchive(at(-0.001));
   const first = await insertArchive(at(0));
   const second = await insertArchive(at(1));
   const third = await insertArchive(at(2));
@@ -345,6 +346,93 @@ try {
       "最も新しい版は、最も新しく作られた行の版",
       (await newestVersion(db))?.viewer === versionOf("outage").viewer,
       await newestVersion(db),
+    );
+  }
+
+  // ── 読む側 ───────────────────────────────────────
+  {
+    const before = versionOf("read-1");
+    const after = versionOf("read-2");
+    const taken = await store.claim(before, SINCE, at(10), LEASE);
+    if (taken?.archiveId !== first) throw new Error("初めの 1 件を拾えなかった");
+    await store.finish(
+      taken,
+      {
+        answer: answer({
+          verdict: "differs",
+          reason: "pixels",
+          details: { capturedPicture: { recordId: "<urn:uuid:1>", bytes: 9 } },
+        }),
+        replayKey: "r",
+        diffKey: "d",
+      },
+      // ほかの場面の結果より後 (前の版の内で、最も新しい物が出る)
+      at(1_000_000),
+    );
+    const readsOf = (version: typeof before) =>
+      fidelityReadsOf(db, { since: SINCE, version: () => version });
+    const archives = [
+      { id: old, capturedAt: at(-0.001) },
+      { id: first, capturedAt: at(0) },
+      { id: second, capturedAt: at(1) },
+    ];
+    const summaries = await readsOf(before).summaries([archives[0]!, archives[1]!]);
+    check(
+      "一覧の欄: 決めた時刻より前の物は入らず、済んだ物は判定を言う",
+      summaries.size === 1 &&
+        JSON.stringify(summaries.get(first)) ===
+          JSON.stringify({ state: "done", verdict: "differs" }),
+      [...summaries],
+    );
+    const current = await readsOf(before).detail(first);
+    const stale = await readsOf(after).detail(first);
+    check(
+      "版が上がると、確かめ直すまで前の版の結果を current: false で言う",
+      current?.current === true &&
+        stale?.current === false &&
+        stale.state === "done" &&
+        stale.version?.viewer === before.viewer &&
+        JSON.stringify(stale.pictures) === JSON.stringify(["capture", "replay", "diff"]),
+      { current, stale },
+    );
+    const again = await store.claim(after, SINCE, at(20), LEASE);
+    if (again?.archiveId !== first) throw new Error("今の版で拾い直せなかった");
+    await store.fail(again, { error: "wacz-unreadable", terminal: true }, at(21));
+    const failedNow = await readsOf(after).detail(first);
+    check(
+      "今の版で失敗すれば、前の版の結果より先に、その失敗を言う",
+      failedNow?.state === "failed" &&
+        failedNow.current &&
+        failedNow.error === "wacz-unreadable" &&
+        failedNow.verdict === null &&
+        (await readsOf(before).detail(first))?.state === "done",
+      failedNow,
+    );
+    check(
+      "無いアーカイブは undefined、決めた時刻より前の物は null",
+      (await readsOf(after).detail(randomUUID())) === undefined &&
+        (await readsOf(after).detail(old)) === null,
+    );
+    const place = await readsOf(after).picture(first, taken.attemptId, "capture");
+    check(
+      "絵の在り処は、判定の出た試行の物だけ",
+      place?.kind === "record" &&
+        place.waczOffset === 5_000_000_000 &&
+        place.recordId === "urn:uuid:1" &&
+        (await readsOf(after).picture(first, taken.attemptId, "diff"))?.objectKey === "d" &&
+        (await readsOf(after).picture(first, again.attemptId, "diff")) === undefined &&
+        (await readsOf(after).picture(second, taken.attemptId, "diff")) === undefined,
+      place,
+    );
+    const counts = await readsOf(after).counts();
+    check("待ちと失敗を、今の版で数える", counts.waiting === 2 && counts.failed === 1, counts);
+    const unknown = await fidelityReadsOf(db, { since: SINCE, version: () => undefined }).detail(
+      first,
+    );
+    check(
+      "サービスに聞けていない間は、最も新しく作られた行の版で答える",
+      unknown?.state === "failed" && unknown.version?.viewer === after.viewer,
+      unknown,
     );
   }
 

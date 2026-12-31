@@ -22,7 +22,11 @@ spec.components.securitySchemes = {
 spec.security = [{ bearer: [] }, { development: [] }];
 spec.paths["/healthz"].get.security = [];
 // 画像と内部の成果物は Base64 変換をせず HTTP 本文に流す。
-for (const name of ["GetScreenshotOutputPayload", "UploadArtifactInputPayload"]) {
+for (const name of [
+  "GetScreenshotOutputPayload",
+  "GetFidelityImageOutputPayload",
+  "UploadArtifactInputPayload",
+]) {
   spec.components.schemas[name] = { type: "string", format: "binary" };
 }
 spec.components.securitySchemes.sinkToken = {

@@ -38,6 +38,8 @@ const build = async (opts: {
   results?: readonly (readonly object[])[];
   allowed?: boolean;
   store?: Record<string, Stored>;
+  /** 閲覧権限のあるアーカイブ (`can_view`)。渡すと、再生の確かめが在る配備になる */
+  view?: readonly string[];
 }): Promise<Built> => {
   const { db, queries } = recordingDb(opts.results, levelResponder(opts.level));
   const read: string[] = [];
@@ -64,7 +66,27 @@ const build = async (opts: {
   });
   registerCrawlRoutes(app, {
     db,
-    fga: { check: () => Promise.resolve({ allowed: opts.allowed ?? true }) },
+    fga: {
+      check: () => Promise.resolve({ allowed: opts.allowed ?? true }),
+      batchCheck: (req: { checks: { object: string }[] }) =>
+        Promise.resolve({
+          result: req.checks.map(({ object }) => ({
+            allowed: opts.view?.includes(object.replace(/^archive:/, "")),
+            request: { object },
+          })),
+        }),
+    },
+    ...(opts.view && {
+      fidelity: {
+        since: new Date(CAPTURED_AT),
+        reads: {
+          summaries: (archives: readonly { id: string }[]) =>
+            Promise.resolve(
+              new Map(archives.map(({ id }) => [id, { state: "done", verdict: "differs" }])),
+            ),
+        },
+      },
+    }),
     resolveIdentity: () => Promise.resolve({ subject: "alice", organizations: ["acme"] }),
     dispatch: () => Promise.resolve(undefined),
     s3,
@@ -214,6 +236,7 @@ describe("クロールのページを読む", () => {
           robotsMatch: null,
           // 読み込みの後の節目のスクリーンショット (`api/stage-screenshot.ts`)
           screenshot: { stage: "after-load", bytes: 47692 },
+          fidelity: null,
         },
         {
           id: "43",
@@ -229,6 +252,7 @@ describe("クロールのページを読む", () => {
           robotsExemptionId: null,
           robotsMatch: null,
           screenshot: null,
+          fidelity: null,
         },
         {
           id: "44",
@@ -244,6 +268,7 @@ describe("クロールのページを読む", () => {
           robotsExemptionId: "7",
           robotsMatch: null,
           screenshot: null,
+          fidelity: null,
         },
       ],
       next: null,
@@ -268,6 +293,20 @@ describe("クロールのページを読む", () => {
     );
     // 既定の 100 本より 1 本多く引く (続きが在るかを言うため)
     expect(queries[1]?.parameters).toEqual([CRAWL, 101]);
+  });
+
+  it("再生の確かめの欄は、アーカイブの閲覧権限のある行だけに出す", async () => {
+    const other = "1f1e2d3c-4b5a-4978-8796-a5b4c3d2e1f1";
+    const { res } = await get(url, {
+      view: [ARCHIVE],
+      results: [
+        [{ id: CRAWL }],
+        [row(), row({ id: "43", archiveId: other }), row({ id: "44", archiveId: null })],
+      ],
+    });
+    expect(
+      res.json<{ pages: { fidelity: unknown }[] }>().pages.map((page) => page.fidelity),
+    ).toEqual([{ state: "done", verdict: "differs" }, null, null]);
   });
 
   it("limit より 1 本多く返れば、最後に返したページの id を next にし、after はその次から引く", async () => {

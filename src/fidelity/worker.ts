@@ -25,7 +25,7 @@ import type { S3Client } from "@aws-sdk/client-s3";
 import { putObject } from "../archive/s3.js";
 import { presignArchive } from "../api/presign.js";
 import { createChildLogger } from "../logger.js";
-import type { CheckOutcome, FidelityAnswer, FidelityClient } from "./client.js";
+import type { CheckOutcome, FidelityAnswer, FidelityClient, FidelityVersion } from "./client.js";
 import type { FidelityClaim, FidelityStore } from "./store.js";
 
 const log = createChildLogger({ module: "fidelity" });
@@ -205,8 +205,19 @@ export const tickFidelity = async (
   }
 };
 
+/** 周回の今の様子 (`GET /api/fidelity/status`)。まだ聞いていない間は null。 */
+export interface FidelityClockState {
+  /** サービスが最後に名乗った版。届かなくなっても残す。 */
+  version: FidelityVersion | null;
+  /** 最後に聞いた時、サービスが答えたか・Chromium に届いていたか。 */
+  reachable: boolean | null;
+  chromium: boolean | null;
+  lastRound: { at: Date; checked: number; failed: number; stopped: string | null } | null;
+}
+
 export interface FidelityClock {
   start(): void;
+  state(): FidelityClockState;
   /** 走っている確かめを切り、行を戻すまで待つ。 */
   stop(): Promise<void>;
 }
@@ -216,19 +227,36 @@ export const fidelityClock = (
   intervalMs = FIDELITY_TICK_INTERVAL_MS,
 ): FidelityClock => {
   const stopping = new AbortController();
+  const state: FidelityClockState = {
+    version: null,
+    reachable: null,
+    chromium: null,
+    lastRound: null,
+  };
+  const client: FidelityClient = {
+    ...deps.client,
+    async status(signal) {
+      const status = await deps.client.status(signal);
+      state.reachable = status !== undefined;
+      state.chromium = status?.chromium ?? null;
+      if (status !== undefined) state.version = status.version;
+      return status;
+    },
+  };
   let timer: NodeJS.Timeout | undefined;
   let running: Promise<void> | undefined;
   /** 同じ訳で止まり続ける間は、1 度だけ log に出す (30 秒ごとに同じ行を出さない)。 */
   let lastStopped: string | undefined;
   const run = (): void => {
     if (running !== undefined || stopping.signal.aborted) return;
-    running = tickFidelity(deps, stopping.signal)
+    running = tickFidelity({ ...deps, client }, stopping.signal)
       .then(
         (tick) => {
           if (tick.checked > 0 || tick.failed > 0 || tick.stopped !== lastStopped) {
             log.info(tick, "Replay check worker finished a round");
           }
           lastStopped = tick.stopped;
+          state.lastRound = { at: deps.now(), ...tick, stopped: tick.stopped ?? null };
         },
         // **周回の例外で API を落とさない。** 期限の切れた行は、後の周回が数えて戻す
         (err: unknown) => {
@@ -244,6 +272,7 @@ export const fidelityClock = (
       timer = setInterval(run, intervalMs);
       timer.unref();
     },
+    state: () => state,
     async stop() {
       clearInterval(timer);
       stopping.abort();

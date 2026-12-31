@@ -47,6 +47,9 @@ service CaptureLedger {
         ListArchives
         GetArchive
         GetScreenshot
+        GetFidelity
+        GetFidelityImage
+        GetFidelityStatus
         CreateSchedule
         ListSchedules
         GetSchedule

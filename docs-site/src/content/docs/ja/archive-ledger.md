@@ -160,27 +160,29 @@ curl -X POST http://localhost:7070/api/archives/<id>/changes/summary \
 どのリクエストも形は route の JSON Schema で決まっています。説明ではなく
 検査そのものが契約です。
 
-|                                                            |                      |                                                                                             |
-| ---------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| `POST /api/archives/:id/url`                               | `id`                 | UUID。違えば **400**（認可より前に落ちる）                                                  |
-| `GET /api/archives`                                        | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
-|                                                            | `beforeId`           | 答えの `next` の `beforeId`（UUID）。`before` と組で渡す。片方だけ・UUID でなければ **400** |
-|                                                            | `url`                | 撮った URL に含む字（1〜2048 字）。大文字と小文字を区別しない。外れは **400**               |
-|                                                            | `since`・`until`     | ISO 8601 の日時。撮った時刻が `since` か、より後で、`until` より前。違えば **400**          |
-|                                                            | `complete`           | `yes` / `no` / `unknown`（完全か・欠けあり・分からない）。違えば **400**                    |
-| `GET /api/archives/:id`                                    | `id`                 | UUID。違えば **400**（認可より前に落ちる）                                                  |
-| `GET /api/archives/:id/screenshots/:stage`                 | `id`・`stage`        | UUID と、`after-load` か `after-capture-scripts`。違えば **400**（認可より前に落ちる）      |
-| `GET /api/history`                                         | `url`                | 1 字以上。http(s) の URL として読めなければ **400**                                         |
-|                                                            | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
-| `GET /api/archives/:id/changes`                            | `id`・`since`        | どちらも UUID で、`since` は必須。違えば **400**（認可より前に落ちる）                      |
-| `POST /api/archives/:id/changes/summary`                   | `id`・本文の `since` | 同じ                                                                                        |
-| `GET /api/crawls`                                          | `state`              | `running` / `succeeded` / `failed`。違えば **400**                                          |
-|                                                            | `before`             | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
-| `GET /api/crawls/:id/pages`                                | `after`              | 前の答えの `next`。数字だけで 18 桁まで。違えば **400**                                     |
-|                                                            | `limit`              | 1〜500。既定 100。外れは **400**                                                            |
-| `GET /api/crawls/:id/pages/:page/log`                      | `page`               | ページの id。数字だけで 18 桁まで。違えば **400**（認可より前に落ちる）                     |
-| `GET /api/crawls/:id/pages/:page/trace`                    | `page`               | 同じ                                                                                        |
-| `GET /api/crawls/:id/pages/:page/trace/failure-screenshot` | `page`               | 同じ                                                                                        |
+|                                                            |                         |                                                                                             |
+| ---------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
+| `POST /api/archives/:id/url`                               | `id`                    | UUID。違えば **400**（認可より前に落ちる）                                                  |
+| `GET /api/archives`                                        | `before`                | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
+|                                                            | `beforeId`              | 答えの `next` の `beforeId`（UUID）。`before` と組で渡す。片方だけ・UUID でなければ **400** |
+|                                                            | `url`                   | 撮った URL に含む字（1〜2048 字）。大文字と小文字を区別しない。外れは **400**               |
+|                                                            | `since`・`until`        | ISO 8601 の日時。撮った時刻が `since` か、より後で、`until` より前。違えば **400**          |
+|                                                            | `complete`              | `yes` / `no` / `unknown`（完全か・欠けあり・分からない）。違えば **400**                    |
+| `GET /api/archives/:id`                                    | `id`                    | UUID。違えば **400**（認可より前に落ちる）                                                  |
+| `GET /api/archives/:id/screenshots/:stage`                 | `id`・`stage`           | UUID と、`after-load` か `after-capture-scripts`。違えば **400**（認可より前に落ちる）      |
+| `GET /api/archives/:id/fidelity`                           | `id`                    | UUID。違えば **400**（認可より前に落ちる）                                                  |
+| `GET /api/archives/:id/fidelity/:attempt/images/:kind`     | `id`・`attempt`・`kind` | UUID 2 つと、`capture`・`replay`・`diff` のどれか。違えば **400**（認可より前に落ちる）     |
+| `GET /api/history`                                         | `url`                   | 1 字以上。http(s) の URL として読めなければ **400**                                         |
+|                                                            | `before`                | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
+| `GET /api/archives/:id/changes`                            | `id`・`since`           | どちらも UUID で、`since` は必須。違えば **400**（認可より前に落ちる）                      |
+| `POST /api/archives/:id/changes/summary`                   | `id`・本文の `since`    | 同じ                                                                                        |
+| `GET /api/crawls`                                          | `state`                 | `running` / `succeeded` / `failed`。違えば **400**                                          |
+|                                                            | `before`                | ISO 8601 の日時。違えば **400**。省略すると最新から                                         |
+| `GET /api/crawls/:id/pages`                                | `after`                 | 前の答えの `next`。数字だけで 18 桁まで。違えば **400**                                     |
+|                                                            | `limit`                 | 1〜500。既定 100。外れは **400**                                                            |
+| `GET /api/crawls/:id/pages/:page/log`                      | `page`                  | ページの id。数字だけで 18 桁まで。違えば **400**（認可より前に落ちる）                     |
+| `GET /api/crawls/:id/pages/:page/trace`                    | `page`                  | 同じ                                                                                        |
+| `GET /api/crawls/:id/pages/:page/trace/failure-screenshot` | `page`                  | 同じ                                                                                        |
 
 `before` はカーソルで、直前に受け取った最後の行の `capturedAt`（クロールなら
 `startedAt`）を渡します。`GET /api/history` は、答えの `next` を渡します。`GET /api/archives` も、答えの `next`（`before` と
@@ -1760,6 +1762,22 @@ API のプロセスが 30 秒ごとに待ちを見て、撮った古い順に 1 
 | `undetermined` | 判じられない。WACZ にスクリーンショットが無い、ブラウザの版が合わない、など |
 
 再生した絵と差の絵は、アーカイブと同じ bucket の `org/<組織>/fidelity/<アーカイブの id>/<試行の id>/` に置きます。
+
+### 結果を読む
+
+| エンドポイント                                         | 答える物                                                           | 読める人                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------- |
+| `GET /api/archives/:id/fidelity`                       | アーカイブ 1 本の状態・判定・数・試行の id・在る絵の種類           | そのアーカイブの `can_view`（無ければ 404） |
+| `GET /api/archives/:id/fidelity/:attempt/images/:kind` | 絵 1 枚（WebP）。`capture`（WACZ から読む）・`replay`・`diff`      | 同じ                                        |
+| `GET /api/fidelity/status`                             | 確かめる配備か・サービスが答えるか・最後の周の様子・待ちと失敗の数 | クロールを頼める人（ほかは 404）            |
+
+`GET /api/archives`（と `GET /api/archives/:id`）・`GET /api/crawls/:id/pages` の行には、状態と判定だけの `fidelity` が付きます。
+状態は `waiting`・`done`・`failed` のどれかです。確かめない配備と、`CAPTURE_LEDGER_FIDELITY_SINCE` より前に撮った物では
+`null` です。クロールのページでは、閲覧権限の無いアーカイブの行も `null` です。ページの一覧はクロールを頼める人なら見られますが、
+結果はアーカイブの閲覧権限で分けるためです。
+
+確かめの版が上がった後は、確かめ直すまで、前の版の結果を `current: false` で答えます。出ていた判定が `waiting` に戻ることは
+ありません。
 
 ### 再生の確かめの設定
 

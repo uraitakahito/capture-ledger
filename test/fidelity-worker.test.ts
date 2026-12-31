@@ -295,6 +295,34 @@ describe("再生の確かめの周回", () => {
     expect(named("claim")).toHaveLength(1);
   });
 
+  it("時計は、サービスの版と最後の周の様子を言う。届かなくなっても、版は残る", async () => {
+    vi.useFakeTimers();
+    const { deps } = setup([answered()]);
+    let up = true;
+    const clock = fidelityClock(
+      {
+        ...deps,
+        client: { ...deps.client, status: () => Promise.resolve(up ? READY : undefined) },
+      },
+      1_000,
+    );
+    const lastRound = { at: NOW, checked: 1, failed: 0, stopped: null };
+    expect(clock.state()).toEqual({
+      ...{ version: null, reachable: null, chromium: null },
+      lastRound: null,
+    });
+    clock.start();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(clock.state()).toEqual({ version: VERSION, reachable: true, chromium: true, lastRound });
+    up = false;
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(clock.state()).toEqual({
+      ...{ version: VERSION, reachable: false, chromium: null },
+      lastRound: { ...lastRound, checked: 0, stopped: "unreachable" },
+    });
+    await clock.stop();
+  });
+
   it("周回の例外は外へ出さず、次の周は回る", async () => {
     vi.useFakeTimers();
     const { deps } = setup([]);

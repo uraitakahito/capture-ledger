@@ -9,6 +9,7 @@ import { registerScheduleRoutes } from "../src/api/schedules.js";
 import { registerTraceRoutes } from "../src/api/trace.js";
 import { registerReplayBundleRoutes } from "../src/api/replay-bundle.js";
 import { registerChangeRoutes } from "../src/api/changes.js";
+import { registerFidelityRoutes } from "../src/api/fidelity.js";
 import { registerHistoryRoutes } from "../src/api/history.js";
 import { registerRobotsExemptionsRoute } from "../src/api/robots-exemptions.js";
 import { registerScriptsRoute } from "../src/api/scripts.js";
@@ -37,6 +38,7 @@ it("条件付きの経路も含めて Fastify と OpenAPI の操作が一致す�
     registerTraceRoutes,
     registerReplayBundleRoutes,
     registerChangeRoutes,
+    registerFidelityRoutes,
     registerHistoryRoutes,
     registerRobotsExemptionsRoute,
     registerScriptsRoute,

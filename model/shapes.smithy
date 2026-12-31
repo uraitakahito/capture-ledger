@@ -697,6 +697,10 @@ structure ListPagesPagesItem {
     @required
     @nullable
     screenshot: ListPagesPagesItemScreenshot
+
+    @documentation("再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、閲覧権限のない物は null。ページの一覧だけに付く (GetPageLog の page には無い)。")
+    @nullable
+    fidelity: FidelitySummary
 }
 
 list ListPagesPages {
@@ -1559,6 +1563,11 @@ structure ListArchivesArchivesItem {
     @required
     @nullable
     screenshot: ListPagesPagesItemScreenshot
+
+    @documentation("再生の確かめの状態と判定。確かめない配備、決めた時刻より前に撮った物、閲覧権限のない物は null。")
+    @required
+    @nullable
+    fidelity: FidelitySummary
 }
 
 list ListArchivesArchives {

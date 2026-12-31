@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance, type RouteOptions } from "fastify";
 
 import { registerChangeRoutes } from "../src/api/changes.js";
 import { registerCrawlRoutes } from "../src/api/crawls.js";
+import { registerFidelityRoutes } from "../src/api/fidelity.js";
 import { registerHistoryRoutes } from "../src/api/history.js";
 import { registerMeRoute } from "../src/api/me.js";
 import { registerPicker } from "../src/api/picker.js";
@@ -80,6 +81,7 @@ const WITH_DEPS: Record<string, (app: FastifyInstance, deps: never) => void> = {
   registerSearchRoutes,
   registerTraceRoutes,
   registerChangeRoutes,
+  registerFidelityRoutes,
   registerHistoryRoutes,
   registerMeRoute,
   registerScriptsRoute,
