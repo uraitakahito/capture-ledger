@@ -183,6 +183,10 @@ describe("extraListeners", () => {
     const http = createHttpServer((_request, response) => response.end("ok"));
     // 閉じる順を間違えると、この長さまで止まる（Fastify の既定は 72 秒）
     http.keepAliveTimeout = 10_000;
+    // server.ts と同じく、HTTP の server は初めの住所で待っている。**待っていないと閉じきれない** ——
+    // Node の http.Server は、空いた繋がりの数え (closeIdleConnections が見る物) を listening の時に立てる。
+    servers.push(http);
+    await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
     const port = await freePort();
     const listeners = extraListeners(http, ["127.0.0.1"], {});
     await listeners.listen(port);
@@ -193,6 +197,7 @@ describe("extraListeners", () => {
     // server.ts の shutdown と同じ順: 足した待ち受けの受け付けを止め、HTTP の server を閉じてから待つ
     const extraClosed = listeners.close();
     await new Promise<void>((resolve) => http.close(() => resolve()));
+    servers.splice(servers.indexOf(http), 1);
     await extraClosed;
     expect(Date.now() - started).toBeLessThan(2_000);
   });
