@@ -19,7 +19,12 @@ import pg from "pg";
 import { IDP_HANDOFF, IDP_READY_URL } from "./idp.js";
 import { ROOT } from "./root.js";
 import type { HostProcess } from "./daemons.js";
-import { capturingChromium, fidelityPin, fidelityRunning } from "./fidelity-stack.js";
+import {
+  capturingChromium,
+  fidelityAccepts,
+  fidelityPin,
+  fidelityRunning,
+} from "./fidelity-stack.js";
 import {
   HOST_PROCESSES,
   behindHead,
@@ -243,6 +248,7 @@ if (searchUrl === undefined) {
 // capture-fidelity (submodule の stack.sh が起こす)。起こし直しは段 fidelity。
 {
   const url = settingOf("CAPTURE_LEDGER_FIDELITY_URL");
+  const token = settingOf("CAPTURE_LEDGER_FIDELITY_TOKEN");
   const pin = fidelityPin();
   const [running, capturing] = await Promise.all([
     fidelityRunning(url ?? "http://127.0.0.1:18500"),
@@ -257,9 +263,20 @@ if (searchUrl === undefined) {
   else if (running?.tag === pin) text += "  pin と同じ";
   else text += `  pin は ${pin} —— 起こす: ${again}`;
   console.log(row("確かめ", text));
+  if (running?.chromium != null && capturing === undefined)
+    console.log(row("", "撮る側 (127.0.0.1:9222) が答えないので、Chromium の版は比べていない"));
   if (running?.chromium != null && capturing !== undefined && running.chromium !== capturing)
     console.log(
       row("", `撮る側は ${capturing} —— 版が違う間に撮った物は判じられない。揃える: ${again}`),
+    );
+  if (
+    running !== undefined &&
+    url !== undefined &&
+    token !== undefined &&
+    (await fidelityAccepts(url, token)) === false
+  )
+    console.log(
+      row("", `この checkout の token では断られる —— 確かめは進まない。揃える: ${again}`),
     );
   if (url === undefined)
     console.log(row("", `設定が無いので、API は確かめない (書くのは ${again})`));

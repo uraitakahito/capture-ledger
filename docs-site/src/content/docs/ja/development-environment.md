@@ -200,7 +200,9 @@ Chromium）を、submodule `.upstream/capture-fidelity` から起こします。
 1 度だけ作り、値は印字しません。確かめるのは、初めに起こした時より後に撮った物だけです。その時刻が
 `CAPTURE_LEDGER_FIDELITY_SINCE` で、2 度目からは変えません（`.env.local` を消すと、その時からになります）。
 submodule の版で、撮る側と同じ版の Chromium で動いていれば、この段は起こし直さないので、確かめの途中の 1 件を切りません
-（Chromium の版が違うと判じられないので、BrowserHive の Chromium を上げた後は起こし直します）。単独で打つなら
+（Chromium の版が違うと判じられないので、BrowserHive の Chromium を上げた後は起こし直します）。一式は機械に 1 組で、token は checkout ごとの `.env.local` に在ります。
+別の worktree で `dev:up` を打つと、その worktree の token で起こし直すので、前の worktree の API は、そちらで `dev:up` を打ち直すまで
+断られます（`dev:status` がそう言います）。単独で打つなら
 `pnpm run fidelity:up`。`dev:down` は 2 つの container も落とし、`dev:status` は動いている版を言います。確かめをしばらく止めるなら、
 submodule で `scripts/stack.sh down` を打ち、`.env.local` の 4 行を消し、API を起こし直します。取り込みは、無くても今までどおり
 動きます。止まるのは、次にこの段を通る `dev:up` までです。その時に 2 つがまた起き、token も `CAPTURE_LEDGER_FIDELITY_SINCE` も新しくなるので、

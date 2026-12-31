@@ -54,3 +54,24 @@ export const fidelityRunning = async (
     return undefined;
   }
 };
+
+/**
+ * 動いているサービスが、この token を受けるか。答えなければ undefined。
+ *
+ * 一式は機械に 1 組で、token は checkout ごとの `.env.local` に在る。別の checkout が起こした一式に当たると、頼みは全て
+ * 401 になり、確かめが静かに止まる。サービスは token を本文より先に見るので、空の本文なら、合っていても 400 が返るだけで
+ * 何も始まらない。
+ */
+export const fidelityAccepts = async (url: string, token: string): Promise<boolean | undefined> => {
+  try {
+    const response = await fetch(`${url}/checks`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(3000),
+    });
+    await response.body?.cancel();
+    return response.status === 400 ? true : response.status === 401 ? false : undefined;
+  } catch {
+    return undefined;
+  }
+};

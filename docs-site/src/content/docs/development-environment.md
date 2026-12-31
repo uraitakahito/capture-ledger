@@ -212,7 +212,9 @@ which is why it runs before `api`. The token is made once and never printed. Onl
 after the first run are checked: that time is `CAPTURE_LEDGER_FIDELITY_SINCE`, and later runs keep it
 (deleting `.env.local` starts it again from now). When the pinned version is already running, with the same Chromium version that captures use, the step
 does not restart it, so it does not cut a check in progress. (With a different Chromium version nothing
-can be judged, so raising BrowserHive's Chromium restarts it.) By itself it is `pnpm run fidelity:up`.
+can be judged, so raising BrowserHive's Chromium restarts it.) There is one stack per machine, while the token lives
+in each checkout's `.env.local`: `dev:up` from another worktree restarts the stack with that worktree's token, and
+the API of the first one is refused until its own `dev:up` runs again (`dev:status` says so). By itself it is `pnpm run fidelity:up`.
 `dev:down` stops both containers, and `dev:status` says which version runs. To stop checking for now, run
 `scripts/stack.sh down` in the submodule, delete the four lines from `.env.local` and restart the API;
 captures work the same without it. That lasts until the next `dev:up` that reaches this step: it starts the two again, with

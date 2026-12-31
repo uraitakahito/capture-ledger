@@ -7,8 +7,8 @@
  * 2. あちらの `scripts/stack.sh up` を呼ぶ。外へ出られない network・Chromium の旗と policy は、あちらが決める
  * 3. `CAPTURE_LEDGER_FIDELITY_*` の 4 つを `.env.local` に書く (API は起動の時に読む)
  *
- * **pin の版で動いていて、Chromium が撮る側と同じ版で、設定も揃っているなら、起こし直さない。** `stack.sh up` は初めに
- * 落とすので、確かめの途中の 1 件を切ってしまう。撮る側が答えない時は、版を比べない。
+ * **pin の版で動いていて、この `.env.local` の token を受け、Chromium が撮る側と同じ版で、設定も揃っているなら、起こし
+ * 直さない。** `stack.sh up` は初めに落とすので、確かめの途中の 1 件を切ってしまう。撮る側が答えない時は、版を比べない。
  *
  * token は初めの 1 度だけ作り、値は印字しない。`_SINCE` も、初めに書いた時刻から変えない —— 変えると、確かめる取り込みの
  * 範囲が変わる。
@@ -20,6 +20,7 @@ import { relative } from "node:path";
 import {
   FIDELITY_ROOT,
   capturingChromium,
+  fidelityAccepts,
   fidelityPin,
   fidelityRunning,
 } from "./fidelity-stack.js";
@@ -79,7 +80,8 @@ if (
   running?.tag === pin &&
   running.chromium !== null &&
   (capturing === undefined || running.chromium === capturing) &&
-  Object.values(written).every((value) => value !== "")
+  Object.values(written).every((value) => value !== "") &&
+  (await fidelityAccepts(url, settings.CAPTURE_LEDGER_FIDELITY_TOKEN)) === true
 ) {
   process.stdout.write(`capture-fidelity ${pin} は ${url} で動いている (起こし直さない)\n`);
   write();
