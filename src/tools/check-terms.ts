@@ -57,7 +57,7 @@
  * - 「目録」「台本」: 全部
  * - 「スクリプト」: NOT_CAPTURE_SCRIPTS の形を除いて全部。browserhive の契約の写し（src/rpc/generated/）と、走った migration
  *   （001〜048）の注記と、Claude に渡す決まりの文（PROMPT_FILES）は見ない —— 写しの字は browserhive が決め、走った
- *   migration の注記は書き換えない（040 の前例）。決まりの文は版と一緒に変える
+ *   migration の注記は書き換えない（040 の前例）。決まりの文はバージョンと一緒に変える
  * - 「網」: 熟語（安全網・網羅）の外に立つ「網」。browserhive の契約の写し（src/rpc/generated/）も
  *   見る —— 写しに残っていれば、pin の先の browserhive がまだ直っていないということ
  * - 「その場の JS」「その場の TS」: 形の並び（OLD_INLINE。capture-workbench・capture-scheduler と同じ並び）。走った
@@ -154,7 +154,7 @@ const GENERATED = "src/rpc/generated/";
  */
 const NOT_CAPTURE_SCRIPTS = /乱数を記録するスクリプト|`pnpm run` の各スクリプト/gu;
 /**
- * Claude に渡す決まりの文。版（`FIX_PROMPT_VERSION`・`PAIR_PROMPT_VERSION`）と結んであり、字を変えると版を上げて
+ * Claude に渡す決まりの文。バージョン（`FIX_PROMPT_VERSION`・`PAIR_PROMPT_VERSION`）と結んであり、字を変えるとバージョンを上げて
  * 答えを測り直す要がある（`fix:eval`・`change:eval`）。CAPTURE-506 では変えなかったので、「スクリプト」の規則は見ない。
  */
 const PROMPT_FILES: ReadonlySet<string> = new Set([

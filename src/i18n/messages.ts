@@ -86,7 +86,7 @@ const isParams = (params: unknown): params is MessageParams =>
   Object.values(params).every((value) => typeof value === "string" || typeof value === "number");
 
 /**
- * 保存された鍵と値を、その言語の文にする。**組めなければ undefined** —— 知らない鍵 (この版より新しい
+ * 保存された鍵と値を、その言語の文にする。**組めなければ undefined** —— 知らない鍵 (このバージョンより新しい
  * capture-ledger が書いた行)・値の形が違う・値が足りない。呼ぶ側は、保存された字に倒す。
  */
 export const render = (key: string, params: unknown, locale: Locale): string | undefined => {

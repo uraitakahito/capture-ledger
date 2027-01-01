@@ -689,7 +689,7 @@ structure ListPagesPagesItem {
     @nullable
     robotsExemptionId: String
 
-    @documentation("robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。")
+    @documentation("robots.txt で見送ったか、例外の行で外したページの当たった行。このバージョンより前の記録と、robots.txt と関わらないページは null。")
     @required
     @nullable
     robotsMatch: RobotsMatch
@@ -853,7 +853,7 @@ structure GetCrawlDecisionsRobotsItem {
     lines: GetCrawlDecisionsRobotsLines
 }
 
-@documentation("robots.txt の当たった行 1 つと、その行で見送ったか外したページの数。line の null はこの版より前の記録、-1 は当たった行が無い。どちらも rule・groupLine・agents は null。")
+@documentation("robots.txt の当たった行 1 つと、その行で見送ったか外したページの数。line の null はこのバージョンより前の記録、-1 は当たった行が無い。どちらも rule・groupLine・agents は null。")
 structure GetCrawlDecisionsRobotsLinesItem {
     @required
     @nullable
@@ -2053,7 +2053,7 @@ structure GetPageTracePage {
     @nullable
     robotsExemptionId: String
 
-    @documentation("robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。")
+    @documentation("robots.txt で見送ったか、例外の行で外したページの当たった行。このバージョンより前の記録と、robots.txt と関わらないページは null。")
     @required
     @nullable
     robotsMatch: RobotsMatch

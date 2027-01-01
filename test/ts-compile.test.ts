@@ -126,7 +126,7 @@ describe("ts-compile-service のクライアント", () => {
     ).rejects.toThrow(TsCompileUnreachable);
   });
 
-  it("答えに宣言が無ければ投げる (古い版のサービスが答えている)", async () => {
+  it("答えに宣言が無ければ投げる (古いバージョンのサービスが答えている)", async () => {
     answering(200, { typescript: "6.0.3", hostTypes: "v0.5.0" });
     await expect(
       tsCompileAt({ base: BASE, timeoutMs: 1000 }).compile([SCRIPT], []),

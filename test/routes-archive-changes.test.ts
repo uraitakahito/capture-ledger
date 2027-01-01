@@ -373,7 +373,7 @@ describe("好きな 2 本の差分", () => {
       },
     };
 
-    it("同じ入力・同じ版の要約が在れば一緒に返し、引用は差分の変わった行に照らした印を持つ", async () => {
+    it("同じ入力・同じバージョンの要約が在れば一緒に返し、引用は差分の変わった行に照らした印を持つ", async () => {
       const { res, queries, claudeAsked } = await get({ archives: [after(), before()], summary });
       expect(res.json()).toMatchObject({
         state: "diffed",

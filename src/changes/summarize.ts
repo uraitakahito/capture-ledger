@@ -19,7 +19,7 @@ import { canonicalJson } from "../crawl/recipe-digest.js";
 import type { ChangeSignificance } from "../db/database.js";
 import type { DiffLine } from "./change-of.js";
 
-/** 決まりの文の版。派生の層に残し、文を変えたら上げる。 */
+/** 決まりの文のバージョン。派生の層に残し、文を変えたら上げる。 */
 export const CHANGE_PROMPT_VERSION = "change-v1";
 /** 差分を読んで重さを付けるだけなので、考える量は少なくてよい。 */
 export const CHANGE_EFFORT = "low";
@@ -44,7 +44,7 @@ quotes には、判断の根拠にした "-" か "+" の行を、先頭の記号
 `;
 
 /**
- * 好きな 2 本の差分の要約 (CAPTURE-462。`changes/pair-summary.ts`) の、決まりの文の版。周回の文 (`CHANGE_RUBRIC`) とは
+ * 好きな 2 本の差分の要約 (CAPTURE-462。`changes/pair-summary.ts`) の、決まりの文のバージョン。周回の文 (`CHANGE_RUBRIC`) とは
  * 別に持つ —— 周回の文は「同じ予定・同じ撮り方の前の回と今回」が前提で、人が選んだ 2 本は、予定も撮り方も、
  * 比べた行の種類 (capture scripts の後の写し・文書の行) も違いうる。文を変えたら上げる。
  */
@@ -76,7 +76,7 @@ quotes には、判断の根拠にした "-" か "+" の行を、先頭の記号
 全体の headline には、ページの headline と同じ文を書きます。
 `;
 
-/** 決まりの文と、その版。入力の digest に入るので、どちらを変えても別の入力になる。 */
+/** 決まりの文と、そのバージョン。入力の digest に入るので、どちらを変えても別の入力になる。 */
 export interface ChangePrompt {
   version: string;
   rubric: string;
@@ -173,7 +173,7 @@ export const changeInputOf = (pages: readonly ChangeInputPage[], capture?: PairC
 });
 
 /**
- * 同じ差分に 2 度払わないための digest。決まりの文とその版と、入力の正規化した JSON から。`prompt` と `capture` を
+ * 同じ差分に 2 度払わないための digest。決まりの文とそのバージョンと、入力の正規化した JSON から。`prompt` と `capture` を
  * 渡さなければ周回の digest (今までと同じ値)。
  */
 export const changeInputSha256 = (

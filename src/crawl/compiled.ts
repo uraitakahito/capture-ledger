@@ -2,7 +2,7 @@ import type { CrawlScript } from "../db/database.js";
 
 /**
  * 段の報告が運ぶ「何が走ったか」の後半 —— 変換サービスが返した JS の sha256 と、
- * 何で (typescript の版)・何に向けて (受け皿の型の tag) 変換したか。
+ * 何で (typescript のバージョン)・何に向けて (受け皿の型の tag) 変換したか。
  *
  * capture-ledger の `crawls.capture_scripts` が持つ `sha256` は TS のバイト列に打った物で、archive に残るのは JS。
  * その間を継ぐ JS の sha256 は、これが来るまで Windmill の job の結果にしか無かった。
@@ -25,7 +25,7 @@ const keyOf = (s: { id: string; version: number }): string => `${s.id}@${String(
  * **入出力を持たない。** この repo に DB の試験は無いので、判断はここに置いて単体で見る
  * (`test/crawl-compiled.test.ts`)。route はこの答えをそのまま status にする。
  *
- * - capture scripts 1 本ごとに、同じ id と版の報告が要る。無ければ 400 —— 載せ忘れた flow を黙って通さない
+ * - capture scripts 1 本ごとに、同じ id とバージョンの報告が要る。無ければ 400 —— 載せ忘れた flow を黙って通さない
  * - 報告にだけ在る id も 400。固定した capture scripts に無い物が走ったという主張は、capture-ledger では確かめようが無い
  * - 前の段で写した値と違えば 409。同じクロールの中で JS が変わるのは、変換サービスが途中で
  *   替わったということ。黙って上書きすると「どの JS が走ったか」を capture-ledger が言えなくなる

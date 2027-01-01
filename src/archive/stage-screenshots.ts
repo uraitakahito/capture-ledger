@@ -20,7 +20,7 @@ import { gunzipMember, parseWarcRecord } from "./warc-record.js";
 import { INDEX_ENTRY_PATH, readEntry, storedEntryRange } from "./wacz.js";
 import { isWebp, PICTURE_MAX_BYTES } from "./webp.js";
 
-/** 版を読む entry。WACZ の決まりの名前。 */
+/** 絵の一覧 (`screenshots[]`) を読む entry。WACZ の決まりの名前。 */
 const DATAPACKAGE_ENTRY_PATH = "datapackage.json";
 
 /** WARC のファイルの置き場 (WACZ の決まり)。索引の `filename` はここからの名前。 */

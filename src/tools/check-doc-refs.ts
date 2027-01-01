@@ -3,7 +3,7 @@
  *
  * `astro build` が自力で捕まえるずれは 1 種類だけ: .upstream/browserhive の
  * submodule を初期化していないと、描画中に docs-site/src/lib/extract.ts から
- * throw する。固定した版を読んでいるのが .mdx のページなので、こちらはビルドが
+ * throw する。固定したバージョンを読んでいるのが .mdx のページなので、こちらはビルドが
  * 落ちる。残りはこの capture script の仕事:
  *
  *   1. 訳の欠落 —— 日本語版の無い英語ページ、あるいは英語の原文が無い日本語
@@ -13,7 +13,7 @@
  *      無いと "Failed to parse Markdown file" とログに出るのに、`astro build` は
  *      全ページをビルドしたと報告して 0 で終わる (キャッシュを消してから 2 度実測)。
  *      ビルドに任せると、ドキュメントは空のコードフェンスのまま出てしまう。上の
- *      固定版と違う理由は拡張子 —— .mdx からの throw は vite を通って表に出るが、
+ *      固定したバージョンと違う理由は拡張子 —— .mdx からの throw は vite を通って表に出るが、
  *      .md からのものは Starlight の docs loader が捕まえる —— で、ここで
  *      `#region` を参照しているページはどれも .md。
  *   3. 死んだソースのパス —— コードスパンに書かれた `src/….ts` のうち、その後
@@ -24,7 +24,7 @@
  *      「画面を変えたら撮り直せ」を機械で言う。絵は画面の書き写しで、書き写しは
  *      直した日から腐る。あわせて、ページが import する PNG が在ること、どこからも
  *      使われない PNG が無いことも見る (撮ったが使われない絵は腐る)。
- *      capture-scheduler が「compose の pin と manifest の版」でやっているのと同じ考え方。
+ *      capture-scheduler が「compose の pin と manifest のバージョン」でやっているのと同じ考え方。
  *   5. 画面から docs へのリンク —— picker のヘッダの「使い方」(`src/api/picker.ts` の
  *      PICKER_DOCS_URL) が、在るページを指しているか。ページの名前を変えても画面は普通に
  *      開くので、ここで見ないとリンクは黙って 404 になる。

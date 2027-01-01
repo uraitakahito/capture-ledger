@@ -52,8 +52,8 @@ const json = (res: ServerResponse, status: number, body: unknown): void => {
 };
 const signal = () => new AbortController().signal;
 
-describe("版を聞く", () => {
-  it("版と、Chromium に届くかを読む", async () => {
+describe("バージョンを聞く", () => {
+  it("バージョンと、Chromium に届くかを読む", async () => {
     let chromium: string | null = "Chrome/156";
     const url = await serve((_req, res) => {
       json(res, 200, { name: "capture-fidelity", fidelity: VERSION, chromium });
@@ -64,7 +64,7 @@ describe("版を聞く", () => {
     await expect(client.status(signal())).resolves.toEqual({ version: VERSION, chromium: false });
   });
 
-  it("答えない・誤り・版の無い答えは undefined", async () => {
+  it("答えない・誤り・バージョンの無い答えは undefined", async () => {
     const url = await serve((req, res) => {
       if (req.url === "/__version") json(res, 200, { name: "別のサービス" });
     });
@@ -159,8 +159,8 @@ describe("1 件を頼む", () => {
 describe("答えを読む", () => {
   it.each([
     ["別の試行", { attemptId: "other" }],
-    ["別のビューアの版", { version: { viewer: "v0.15.0", judge: 2 } }],
-    ["別の判定の版", { version: { viewer: "v0.14.0", judge: 3 } }],
+    ["別のビューアのバージョン", { version: { viewer: "v0.15.0", judge: 2 } }],
+    ["別の判定のバージョン", { version: { viewer: "v0.14.0", judge: 3 } }],
     ["知らない判定", { verdict: { verdict: "maybe", reason: "x" } }],
     ["訳の無い違い", { verdict: { verdict: "differs" } }],
     ["WebP でない絵", { pictures: { replayed: Buffer.from("<svg>").toString("base64") } }],

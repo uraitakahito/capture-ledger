@@ -1,7 +1,7 @@
 /**
  * WACZ を 1 度だけ検める: sha256 と大きさを数え、索引 (`indexes/index.cdxj`) が空かを見て、`pages/pages.jsonl` の
  * 行を `archive_pages` に入れる (`027`)。合本はここに残した物から組むので、段ごとに全部の WACZ を読み直さない。
- * 行には文字の sha256 と長さ (`035`) も入れ、`datapackage.json` から撮った BrowserHive と Chrome の版を `archives` に
+ * 行には文字の sha256 と長さ (`035`) も入れ、`datapackage.json` から撮った BrowserHive と Chrome のバージョンを `archives` に
  * 入れる。前回からの変化 (CAPTURE-167) は、digest が同じページの WACZ を開かずに済む。
  *
  * ## 読む物
@@ -34,7 +34,7 @@ import { locateStageScreenshots, type StageScreenshotRow } from "../archive/stag
 import { recordStageScreenshots } from "../archive/stage-screenshots-store.js";
 import { entrySize, INDEX_ENTRY_PATH, PAGES_ENTRY_PATH, readEntry } from "../archive/wacz.js";
 
-/** 版を読む entry。WACZ の決まりの名前。 */
+/** バージョンを読む entry。WACZ の決まりの名前。 */
 const DATAPACKAGE_ENTRY_PATH = "datapackage.json";
 import type { ArchivePagesTable, Database } from "../db/database.js";
 import { parsePagesJsonl, type PageLine } from "../search/document.js";
@@ -60,7 +60,7 @@ export interface WaczFacts {
   indexEmpty: boolean;
   /** `pages.jsonl` のページの行 (先頭の format の行は除く)。 */
   lines: PageLine[];
-  /** 撮った BrowserHive と Chrome の版 (`datapackage.json`)。読めなければ null。 */
+  /** 撮った BrowserHive と Chrome のバージョン (`datapackage.json`)。読めなければ null。 */
   browserhiveVersion: string | null;
   browserVersion: string | null;
 }
@@ -74,7 +74,7 @@ const stringAt = (value: unknown, ...path: string[]): string | null => {
   return typeof at === "string" ? at : null;
 };
 
-/** `datapackage.json` から版を読む。無い・JSON でない・欄が無いときは null (検めは続ける)。 */
+/** `datapackage.json` からバージョンを読む。無い・JSON でない・欄が無いときは null (検めは続ける)。 */
 const versionsOf = (
   raw: string | undefined,
 ): Pick<WaczFacts, "browserhiveVersion" | "browserVersion"> => {

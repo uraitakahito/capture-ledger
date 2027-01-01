@@ -1,5 +1,5 @@
 /**
- * 合本を作り直す: クロール 1 本の合本を、新しい版として保管庫に書く (CAPTURE-56)。
+ * 合本を作り直す: クロール 1 本の合本を、新しいバージョンとして保管庫に書く (CAPTURE-56)。
  *
  *   pnpm run replay-bundle:rebuild --crawl <id>
  *
@@ -12,11 +12,11 @@
  *   capture-ledger の他のエンドポイントと同じ繋ぎ方)
  *
  * エンドポイントと同じ関数 (`replay-bundle/write.ts`) を、API を通らずに capture-ledger (Postgres) と保管庫 (S3) に直に当てる。アクセス
- * トークンは使わず、認可も通らない —— 書くのは、capture-ledger と保管庫が既に持っている物から組んだ合本だけ。版はエンドポイントと同じく
- * 払い出すので、flow の段と重なっても版は食い違わない (capture-ledger が指すのは大きいほう)。
+ * トークンは使わず、認可も通らない —— 書くのは、capture-ledger と保管庫が既に持っている物から組んだ合本だけ。バージョンはエンドポイントと同じく
+ * 払い出すので、flow の段と重なってもバージョンは食い違わない (capture-ledger が指すのは大きいほう)。
  *
  * **署名も API と同じに判定する** (`config/signer.ts`)。署名の 4 つ組が揃い、クロールが終わっていて、未検めの WACZ が
- * 残っていなければ、新しい版に署名する —— 署名の付かなかった合本を署名し直すのは、これを打つこと (前の置き場に
+ * 残っていなければ、新しいバージョンに署名する —— 署名の付かなかった合本を署名し直すのは、これを打つこと (前の置き場に
  * digest を足すことはしない)。4 つ組の一部だけ・`CAPTURE_LEDGER_CAPTURE_SIGNING=1` で無い、なら書く前に止まる。
  *
  * 書けなかった・検められなかった WACZ が在る・終わったクロールなのに署名が付かなかった、のどれでも終了コード 1
@@ -97,7 +97,7 @@ const rebuild = async (opts: { databaseUrl: string; crawl: string }): Promise<vo
 const program = new Command()
   .name("replay-bundle:rebuild")
   .description(
-    "クロールの合本 (replay.json と pages.json) を、新しい版として保管庫に書く (capture-ledger の DB と保管庫を直に読み書きする)",
+    "クロールの合本 (replay.json と pages.json) を、新しいバージョンとして保管庫に書く (capture-ledger の DB と保管庫を直に読み書きする)",
   )
   .addOption(
     new Option("--crawl <id>", "このクロールの合本").argParser(crawlId).makeOptionMandatory(true),

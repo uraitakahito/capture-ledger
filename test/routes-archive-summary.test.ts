@@ -89,7 +89,7 @@ const rowOf = (insert: { sql: string; parameters: readonly unknown[] } | undefin
 };
 
 describe("好きな 2 本の差分を Claude に要約させる", () => {
-  it("要約を返し、派生の層に 1 行残す（組織は「今」の取り込みのクロールの組織・頼んだ人・費用・model・版）", async () => {
+  it("要約を返し、派生の層に 1 行残す（組織は「今」の取り込みのクロールの組織・頼んだ人・費用・model・バージョン）", async () => {
     const { res, inserted, claudeAsked, queries } = await post({
       archives: pair(),
       claude: () => Promise.resolve(reply()),

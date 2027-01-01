@@ -18,7 +18,7 @@ operation ListScripts {
     ]
 }
 
-/// 指定した capture scriptの版を一覧します。
+/// 指定した capture scriptのバージョンを一覧します。
 @tags(["Capture scripts"])
 @readonly
 @http(method: "GET", uri: "/api/capture-scripts/{id}/versions", code: 200)
@@ -46,7 +46,7 @@ operation ListScriptVersions {
     ]
 }
 
-/// 指定した版のソースと宣言を読みます。
+/// 指定したバージョンのソースと宣言を読みます。
 @tags(["Capture scripts"])
 @readonly
 @http(method: "GET", uri: "/api/capture-scripts/{id}/versions/{version}", code: 200)

@@ -380,7 +380,7 @@ const draw = () => {
   );
   if (version !== ARCHIFY_VERSION) {
     fail(
-      `Archify の版が ${version} (${ARCHIFY_VERSION} で描く。上げる時は、この script の ARCHIFY_VERSION を直して全部描き直す)`,
+      `Archify のバージョンが ${version} (${ARCHIFY_VERSION} で描く。上げる時は、この script の ARCHIFY_VERSION を直して全部描き直す)`,
     );
   }
   const work = mkdtempSync(join(tmpdir(), "docs-figures-"));

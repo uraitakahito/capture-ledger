@@ -118,7 +118,7 @@ export const viewableArchiveIds = async (
  * 渡した id の**全部**に閲覧権限があるか (合本を 1 つの WACZ に包んで落とす。CAPTURE-33)。1 本でも閲覧権限がなければ false。
  *
  * 中身のバイト列を渡す前の問いなので、`mayViewArchive` と同じく古い答えを許さない (`HigherConsistency`)。
- * **空の配列は false** —— 訊く物が無いのに通すと、WACZ の無い版の `replay.json`・`pages.json` を、組織を見ずに渡しうる
+ * **空の配列は false** —— 訊く物が無いのに通すと、WACZ の無いバージョンの `replay.json`・`pages.json` を、組織を見ずに渡しうる
  * (呼ぶ側の `maySubmit` は、クロールの組織を見ない)。
  */
 export const mayViewAllArchives = async (

@@ -9,7 +9,7 @@
  * 頼める名乗りだけが回を見る。差分と要約はページの文字から作った物なので、前と今の両方の WACZ に閲覧権限のあるページだけを
  * 返す。一覧の 1 行の要約は、その回の WACZ の全部に閲覧権限があるときだけ出す (`restricted`)。
  *
- * **要約は証拠ではない。** 答えに `evidence: false` と model・prompt の版・費用を必ず付ける。正は 2 本の WACZ と差分。
+ * **要約は証拠ではない。** 答えに `evidence: false` と model・prompt のバージョン・費用を必ず付ける。正は 2 本の WACZ と差分。
  */
 import type { OpenFgaClient } from "@openfga/sdk";
 import type { FastifyInstance } from "fastify";

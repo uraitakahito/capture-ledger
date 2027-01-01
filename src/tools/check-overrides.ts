@@ -8,21 +8,21 @@
  *     置いた時点で忘れられる。2026-09 に調べたら、`axios` の override は何もして
  *     いなかった —— 唯一の要求元 (@openfga/sdk 0.9.7) が、もう "1.19.0" を完全一致で
  *     指定していた。
- *   - 役目を終えた override は、**将来の版上げを黙って曲げる。** 要求元が axios 2 を
+ *   - 役目を終えた override は、**将来バージョンを上げる時に、入る物を黙って曲げる。** 要求元が axios 2 を
  *     求めるようになっても、`axios: "^1.18.1"` が在る限り 1 系が入る。落ちるのは実行時。
  *
  * ## 線引き
  *
  * **override が要るのは、「宣言した範囲が、override の範囲と交わらない」要求元が 1 つでも
  * 在る間だけ。** たとえば chevrotain 11.1.2 は lodash-es を "4.17.23" と完全一致で指定していて、
- * 修正版の "^4.18.1" とは交わらなかった。lockfile の更新では動かせないので、override が要った。
+ * 修正したバージョンの "^4.18.1" とは交わらなかった。lockfile の更新では動かせないので、override が要った。
  * mermaid 12.1.0 が chevrotain を 13.2 に上げると、その要求元が消え、
  * この検査が「もう要らない」と名指しした (2026-10)。
  * 交わるなら (minimatch の "^5.0.8" と "^5.0.9" のように) lockfile の更新で足り、
  * 後戻りは `audit` が止める。
  *
- * 見るのは lockfile (解決後の版) ではなく、**入っているパッケージの package.json が宣言した
- * 範囲**。override が効いている間、lockfile には override 後の版しか残らないので、lockfile
+ * 見るのは lockfile (解決後のバージョン) ではなく、**入っているパッケージの package.json が宣言した
+ * 範囲**。override が効いている間、lockfile には override 後のバージョンしか残らないので、lockfile
  * からは「外したらどうなるか」が読めない。
  *
  * ## 読める鍵の形
@@ -30,7 +30,7 @@
  *   name: "範囲"            どこから要求されても
  *   parent>name: "範囲"     parent からの要求だけ
  *
- * それ以外 (`name@1`、`a@2>b` など版で絞る形) は、この検査には読めない。**黙って通さず、
+ * それ以外 (`name@1`、`a@2>b` などバージョンで絞る形) は、この検査には読めない。**黙って通さず、
  * 落として名指しする** —— 読めない鍵を素通りさせる検査は、見ているつもりで見ていない。
  * 足したくなったら、ここを直すこと。
  *
@@ -178,7 +178,7 @@ const manifests = (): Manifest[] => {
 };
 
 /**
- * peerDependencies は数えない。peer は親が入れた版を借りるだけで、自分では何も入れない
+ * peerDependencies は数えない。peer は親が入れたバージョンを借りるだけで、自分では何も入れない
  * —— override の範囲と交わらない peer は「要る理由」ではなく、別の不整合。
  */
 const FIELDS = ["dependencies", "optionalDependencies"] as const;
@@ -222,7 +222,7 @@ if (problems.length > 0) {
   console.error(`${WORKSPACE} の overrides に、直すものが在る:\n`);
   for (const p of problems) console.error(p);
   console.error(
-    `\n── ${String(problems.length)} 件。役目を終えた override は、黙って版を縛り続ける。`,
+    `\n── ${String(problems.length)} 件。役目を終えた override は、黙ってバージョンを縛り続ける。`,
   );
   process.exit(1);
 }

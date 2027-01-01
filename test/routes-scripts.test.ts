@@ -15,7 +15,7 @@ import { recordingDb } from "./recording-db.js";
  * Capture scripts を読むエンドポイント (`src/api/scripts.ts`) の検査。
  *
  * DB は Kysely に SQL を組ませて記録する代役 (`recording-db.ts`)。だから「許可が無ければ SQL を
- * 1 本も出さない」と「1 版のエンドポイントは版で絞る」を、組んだ SQL で言える。Postgres で本当に通るかは
+ * 1 本も出さない」と「1 つのバージョンのエンドポイントはバージョンで絞る」を、組んだ SQL で言える。Postgres で本当に通るかは
  * CI の `src/tools/scripts-smoke.ts` が見る (エンドポイントと同じ関数を CLI から呼ぶ)。
  */
 const TOUCHED = "fga に訊いた";
@@ -94,7 +94,7 @@ describe("Capture scripts を読むエンドポイントの認可", () => {
 });
 
 describe("GET /api/capture-scripts/:id/versions/:version", () => {
-  it("その版を丸ごと（source・バイト数・渡す値・対象サイト・有効か・取り込んだ時刻）返す", async () => {
+  it("そのバージョンを丸ごと（source・バイト数・渡す値・対象サイト・有効か・取り込んだ時刻）返す", async () => {
     const row = {
       id: "autoscroll",
       version: 1,
@@ -119,14 +119,14 @@ describe("GET /api/capture-scripts/:id/versions/:version", () => {
     expect(queries[0]?.parameters).toEqual(["autoscroll", 1]);
   });
 
-  it("その版が無ければ 404", async () => {
+  it("そのバージョンが無ければ 404", async () => {
     const { res } = await get(`${BASE}/autoscroll/versions/9`, { rows: [[]] });
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: "not found" });
   });
 
   it.each(["abc", "0", "1.5"])(
-    "版が 1 以上の整数でなければ、許可を見る前に 400: %s",
+    "バージョンが 1 以上の整数でなければ、許可を見る前に 400: %s",
     async (version) => {
       const { res, queries } = await get(`${BASE}/autoscroll/versions/${version}`, {
         fga: untouchable,
@@ -136,14 +136,14 @@ describe("GET /api/capture-scripts/:id/versions/:version", () => {
     },
   );
 
-  it("id の % は解いて引く（/ や空白を含む id でも、その id の版を読む）", async () => {
+  it("id の % は解いて引く（/ や空白を含む id でも、その id のバージョンを読む）", async () => {
     const { queries } = await get(`${BASE}/a%2Fb%20c/versions/2`, { rows: [[]] });
     expect(queries[0]?.parameters).toEqual(["a/b c", 2]);
   });
 });
 
 describe("GET /api/capture-scripts/:id/versions", () => {
-  it("新しい順の版の並びを返し、source は返さない", async () => {
+  it("新しい順のバージョンの並びを返し、source は返さない", async () => {
     const rows = [2, 1].map((version) => ({
       id: "autoscroll",
       version,
@@ -174,8 +174,8 @@ describe("GET /api/capture-scripts/:id/versions", () => {
         "sites",
         "version",
       ]);
-    expect(body.versions.map((v) => v["sites"])).toEqual([["site.test"], []]); // 対象サイトは版ごと
-    // 宣言も版ごと
+    expect(body.versions.map((v) => v["sites"])).toEqual([["site.test"], []]); // 対象サイトはバージョンごと
+    // 宣言もバージョンごと
     expect(body.versions.map((v) => v["params"])).toEqual([
       [{ name: "query", kind: "variable", required: false }],
       [],
@@ -192,7 +192,7 @@ describe("GET /api/capture-scripts/:id/versions", () => {
 });
 
 describe("GET /api/host-types", () => {
-  it("いちばん新しい版を返す", async () => {
+  it("いちばん新しいバージョンを返す", async () => {
     const row = {
       version: 2,
       sha256: "ab12",
@@ -215,7 +215,7 @@ describe("GET /api/host-types", () => {
 });
 
 describe("GET /api/capture-scripts", () => {
-  it("各 id の 1 行を、身元と対象サイトと宣言と既定に入るか（id・版・phase・sha256・sites・params・enabled）だけで返す", async () => {
+  it("各 id の 1 行を、身元と対象サイトと宣言と既定に入るか（id・バージョン・phase・sha256・sites・params・enabled）だけで返す", async () => {
     const params = [{ name: "query", kind: "variable", required: false, summary: "検索語" }];
     const row = {
       id: "autoscroll",

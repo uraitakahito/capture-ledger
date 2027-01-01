@@ -2,15 +2,15 @@
  * capture-fidelity (再生の確かめのサービス) に話しかける。1 度の頼みで WACZ 1 本を確かめてもらい、判定を受け取る。
  *
  * サービスは鍵を持たないので、WACZ は署名つきの URL で渡す。**その URL を log にも誤りの文にも出さない** (期限の内は、
- * 持つ者は誰でも WACZ を読める)。答えの形は、使う所だけを確かめる —— 版の違うサービスの答えを、判定として残さないため。
+ * 持つ者は誰でも WACZ を読める)。答えの形は、使う所だけを確かめる —— バージョンの違うサービスの答えを、判定として残さないため。
  */
 import type { FidelityVerdict } from "../db/database.js";
 
-/** 確かめの版。この組が変わると、結果が変わりうる。 */
+/** 確かめのバージョン。この組が変わると、結果が変わりうる。 */
 export interface FidelityVersion {
   /** ビューア (capture-player) の tag。 */
   viewer: string;
-  /** 判定の決まりの版。 */
+  /** 判定の決まりのバージョン。 */
   judge: number;
 }
 
@@ -46,7 +46,7 @@ export type CheckOutcome =
   | { kind: "no-answer"; error: "unreachable" | "timeout" };
 
 export interface FidelityClient {
-  /** 版と、Chromium に届くか。サービスが答えなければ `undefined`。 */
+  /** バージョンと、Chromium に届くか。サービスが答えなければ `undefined`。 */
   status(signal: AbortSignal): Promise<FidelityStatus | undefined>;
   check(
     request: { waczUrl: string; attemptId: string; version: FidelityVersion },
@@ -91,7 +91,7 @@ const webp = (value: unknown): Buffer | undefined => {
     : undefined;
 };
 
-/** 答えの JSON を読む。頼んだ試行と版の物でない・判定が読めない、なら `undefined`。 */
+/** 答えの JSON を読む。頼んだ試行とバージョンの物でない・判定が読めない、なら `undefined`。 */
 export const answerOf = (
   body: unknown,
   asked: { attemptId: string; version: FidelityVersion },

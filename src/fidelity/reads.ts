@@ -9,12 +9,12 @@
  *
  * 決めた時刻 (`CAPTURE_LEDGER_FIDELITY_SINCE`) より前に撮った物は、確かめないので null。
  *
- * ## 版が上がった後
+ * ## バージョンが上がった後
  *
- * 今の版の結果 (`done`・`failed`) が在ればそれを、まだなら、済んだ中で最も新しい前の版の結果を `current: false` で答える。
- * 版を上げるたびに、出ていた結果が「まだ」に戻る事は無い。
+ * 今のバージョンの結果 (`done`・`failed`) が在ればそれを、まだなら、済んだ中で最も新しい前のバージョンの結果を `current: false` で答える。
+ * バージョンを上げるたびに、出ていた結果が「まだ」に戻る事は無い。
  *
- * 今の版は、周回がサービスに聞いた物。API を起こしてからまだ聞けていない間は、行の内で最も新しく作られた物の版を使う。
+ * 今のバージョンは、周回がサービスに聞いた物。API を起こしてからまだ聞けていない間は、行の内で最も新しく作られた物のバージョンを使う。
  */
 import { sql, type Kysely } from "kysely";
 
@@ -34,7 +34,7 @@ export type FidelityPicture = "capture" | "replay" | "diff";
 
 /** アーカイブ 1 本の結果。`waiting` の間は、結果の欄が null。 */
 export interface FidelityDetail extends FidelitySummary {
-  /** 今の確かめの版の物か。false なら、今の版での確かめ直しを待っている。 */
+  /** 今の確かめのバージョンの物か。false なら、今のバージョンでの確かめ直しを待っている。 */
   current: boolean;
   version: FidelityVersion | null;
   attemptId: string | null;
@@ -79,7 +79,7 @@ export interface FidelityReads {
     attemptId: string,
     picture: FidelityPicture,
   ): Promise<FidelityPicturePlace | undefined>;
-  /** 待ちと失敗の数 (今の版)。 */
+  /** 待ちと失敗の数 (今のバージョン)。 */
   counts(): Promise<{ version: FidelityVersion | null; waiting: number; failed: number }>;
 }
 
@@ -106,7 +106,7 @@ export const fidelityReadsOf = (
   const currentVersion = async (): Promise<FidelityVersion | undefined> =>
     options.version() ?? (await newestVersion(db));
 
-  /** アーカイブごとに、見せる結果の行を 1 つ。今の版が先で、無ければ済んだ中で最も新しい物。 */
+  /** アーカイブごとに、見せる結果の行を 1 つ。今のバージョンが先で、無ければ済んだ中で最も新しい物。 */
   const shown = (ids: readonly string[], version: FidelityVersion) => {
     const isCurrent = sql<boolean>`(c.viewer = ${version.viewer} and c.judge = ${version.judge})`;
     return db

@@ -322,7 +322,7 @@ export interface CrawlRouteDeps {
 }
 
 /**
- * `GET /api/crawls/:id/decisions` の robots の束の、当たった行 1 つ (`055`)。`line` の空はこの版より前の記録、-1 は
+ * `GET /api/crawls/:id/decisions` の robots の束の、当たった行 1 つ (`055`)。`line` の空はこのバージョンより前の記録、-1 は
  * 「断られたが当たった行が無い」で、どちらも `rule`・`groupLine`・`agents` が空。
  */
 interface RobotsLineTally {
@@ -401,7 +401,7 @@ const secretsOf = (
     }));
 
 /**
- * クロール 1 本のページの行と、その取り込みの WACZ の id・撮った時刻・WACZ が最初に入った合本の版。ページの一覧と
+ * クロール 1 本のページの行と、その取り込みの WACZ の id・撮った時刻・WACZ が最初に入った合本のバージョン。ページの一覧と
  * 1 ページのログのエンドポイントと、経緯のエンドポイント (`api/trace.ts`) が、同じ形を返すため。
  *
  * **繋ぐのは `task_id`** (`archives.crawl_id` は 027 より前の行で空。`waczCount` と同じ)。どちらも uuid (`043`) なので、
@@ -482,10 +482,10 @@ interface PageRow {
  * 取らなかった理由も、取れなかった理由も入る。`logCounts` の null は「この行の取り込みの `.result.json` から
  * 数を読んでいない」(`025`)。`robotsExemptionId` は、robots.txt が断っていて例外の行で外したページの、行の番号
  * (`047`。外していないページは null)。`robotsMatch` は、robots.txt で見送ったか外したページの当たった行 (`055`。番号・字・
- * 組の頭の行と字・照らした名)。番号 -1 は「断られたが当たった行が無い」で字と組が空。この版より前の記録と、robots.txt と
+ * 組の頭の行と字・照らした名)。番号 -1 は「断られたが当たった行が無い」で字と組が空。このバージョンより前の記録と、robots.txt と
  * 関わらないページは null。
  *
- * `capturedAt` と `bundledRev` は WACZ の物 (無ければ null)。`bundledRev` はその WACZ が最初に入った合本の版で、
+ * `capturedAt` と `bundledRev` は WACZ の物 (無ければ null)。`bundledRev` はその WACZ が最初に入った合本のバージョンで、
  * `bundledRev ≤ replayBundle.rev` なら、そのページは capture-ledger が指す合本の中で開ける (workbench が replay の
  * `#view=replay&url=…&ts=…` を組むのに使う)。`screenshot` は読み込みの後の節目のスクリーンショット
  * (`api/stage-screenshot.ts`)。
@@ -522,9 +522,9 @@ export const pageOf = (row: PageRow) => ({
  * 1 度も書けずに失敗だけがあるときは、`error` だけが値を持つ (`key`・`rev`・`pages`・`builtAt` は null)。
  * 書けた後に失敗したときは、capture-ledger が指す (前に書けた) 合本と、その後の失敗の理由が両方出る。
  *
- * 署名 (`028`): `signedRev`・`digestKey` は署名した版のうち最も大きい物と、その `replay-digest.json` の鍵で、
- * **指す版 (`rev`) とは別に動く** —— `signedRev === rev` なら、capture-ledger が指す合本は署名されている。`signError` は
- * 指す版に署名しなかった (できなかった) 理由 (走っているクロールの版と、署名の設定が無い配備では null)。
+ * 署名 (`028`): `signedRev`・`digestKey` は署名したバージョンのうち最も大きい物と、その `replay-digest.json` の鍵で、
+ * **指すバージョン (`rev`) とは別に動く** —— `signedRev === rev` なら、capture-ledger が指す合本は署名されている。`signError` は
+ * 指すバージョンに署名しなかった (できなかった) 理由 (走っているクロールのバージョンと、署名の設定が無い配備では null)。
  */
 const replayBundleOf = (
   crawl: Pick<
@@ -717,7 +717,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         {
           subject: identity.subject,
           crawlId: launched.crawlId,
-          // **何を走らせるかは、始めたときにしか見えない。** 版まで出す ——
+          // **何を走らせるかは、始めたときにしか見えない。** バージョンまで出す ——
           // id だけだと、後から登録済みの capture scripts を書き換えたときに「何が走ったのか」を
           // このログから言えなくなる。
           scripts: prepared.scripts.map((script) => `${script.id}@${String(script.version)}`),
@@ -932,8 +932,8 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
         error: errorIn(crawl, locale),
         errorKey: crawl.errorKey,
         errorParams: crawl.errorParams,
-        // **登録済みの capture scripts は身元だけ出す。** 何が走っているかを知るのに要るのは「どれの何版か」で、
-        // 中身は capture script の 1 版のエンドポイント (`GET /api/capture-scripts/:id/versions/:version`)・`pnpm run capture-scripts show`・
+        // **登録済みの capture scripts は身元だけ出す。** 何が走っているかを知るのに要るのは「どれのどのバージョンか」で、
+        // 中身は capture script の 1 つのバージョンのエンドポイント (`GET /api/capture-scripts/:id/versions/:version`)・`pnpm run capture-scripts show`・
         // archive に在る。**このクロール専用の script には頼まれた
         // 要素 (`inline`) を返すが、source は載せない** —— 走行中の行は workbench が 2 秒ごとに引き直すので、
         // 1 MiB の TS なら 2 秒に 1 MiB を運ぶことになる。書いた物を取り戻すのは「欄に戻す」の
@@ -1035,7 +1035,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
    * 行と列で読み直すエンドポイント** —— 行の失敗の文は capture-ledger の上限の 2,000 字で切られ、最初の数件しか無い。
    *
    * 送るのは、始めたときに行へ固定した写しを webhook と同じ形 (`toDispatched`) にした物で、flow の
-   * compile の段が送ったのと同じ組み合わせ。だから同じ版のサービスなら、同じ誤りが返る。通る
+   * compile の段が送ったのと同じ組み合わせ。だから同じバージョンのサービスなら、同じ誤りが返る。通る
    * 組み合わせなら `diagnostics` は空。`script` は誤りの在る capture scripts の id (受け皿の型や lib の
    * 誤りは `file` のまま)。Claude は呼ばない —— 読むだけのエンドポイントなので GET。
    */
@@ -1521,7 +1521,7 @@ export const registerCrawlRoutes = (app: FastifyInstance, deps: CrawlRouteDeps):
          order by robots_exemption_id, 2`.execute(db);
 
       // 当たった行 (`055`)。上の 2 つの束を、さらに当たった行で分ける。行の字と組は段とホストの `crawl_robots_lines` から、
-      // 照らした名は `crawl_robots` から引く。番号の空 (この版より前の記録) と -1 (当たった行が無い) も 1 つの行として数える ——
+      // 照らした名は `crawl_robots` から引く。番号の空 (このバージョンより前の記録) と -1 (当たった行が無い) も 1 つの行として数える ——
       // 束の `pages` と行の `pages` の和が合うように。同じ番号でも段で字が違えば (相手が段の間に書き替えた) 別の行
       const lines = await sql<RobotsLineTally & { hostname: string; exemptionId: string | null }>`
         select regexp_replace(p.host, ':[0-9]+$', '') as hostname,

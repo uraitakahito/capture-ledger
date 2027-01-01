@@ -20,7 +20,7 @@ const MANIFEST_KEY = "elsewhere/x y+z.result.json";
 
 /** 文書の行の文字。digest と長さを `archive_pages` に入れる (`035`)。 */
 const TEXT = "お知らせ\n2026-11-12 本文";
-/** 撮った BrowserHive と Chrome の版 (`datapackage.json`)。 */
+/** 撮った BrowserHive と Chrome のバージョン (`datapackage.json`)。 */
 const DATAPACKAGE = JSON.stringify({
   "browserhive:capture": {
     build: { version: "29.0.1" },

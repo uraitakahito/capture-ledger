@@ -69,7 +69,7 @@ describe("報告の JS の hash を、固定した capture scripts に写す", (
     expect(merged).toMatchObject({ status: 400, scriptId: "x@1" });
   });
 
-  it("id は同じでも版が違えば、別の物として無いと言う", () => {
+  it("id は同じでもバージョンが違えば、別の物として無いと言う", () => {
     const merged = mergeCompiled([ts("autoscroll", 3)], report([{ id: "autoscroll", version: 2 }]));
     expect(merged).toMatchObject({ status: 400, scriptId: "autoscroll@2" });
   });

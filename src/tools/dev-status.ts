@@ -71,7 +71,7 @@ if (counts === undefined) {
 const buildLine = async (spec: HostProcess) => {
   const running = await runningBuild(spec);
   if (running === undefined)
-    return `版を訊けない (:${String(spec.port)}${spec.identity} が答えない)`;
+    return `バージョンを訊けない (:${String(spec.port)}${spec.identity} が答えない)`;
   const named = `${running.version} (${running.gitSha})`;
   const checkout = checkoutOf(spec.root);
   if (checkout === undefined) return `${named}  checkout を読めない (git が答えない)`;
@@ -217,8 +217,8 @@ if (searchUrl === undefined) {
 }
 
 // ── ビューア ────────────────────────────────────────────────────────
-// WACZ を再生する 2 つ (compose が submodule から建てる)。動いている版を `/__version` で訊き、submodule の
-// pin (タグ) と比べる。違えば、段 stack から起こし直すと pin の版で建て直る。
+// WACZ を再生する 2 つ (compose が submodule から建てる)。動いているバージョンを `/__version` で訊き、submodule の
+// pin (タグ) と比べる。違えば、段 stack から起こし直すと pin のバージョンで建て直る。
 {
   const viewers = [
     { name: "replayweb-player", port: 8899, path: ".upstream/replayweb-player" },
@@ -269,10 +269,15 @@ if (searchUrl === undefined) {
   else text += `  pin は ${pin} —— 起こす: ${again}`;
   console.log(row("確かめ", text));
   if (running?.chromium != null && capturing === undefined)
-    console.log(row("", "撮る側 (127.0.0.1:9222) が答えないので、Chromium の版は比べていない"));
+    console.log(
+      row("", "撮る側 (127.0.0.1:9222) が答えないので、Chromium のバージョンは比べていない"),
+    );
   if (running?.chromium != null && capturing !== undefined && running.chromium !== capturing)
     console.log(
-      row("", `撮る側は ${capturing} —— 版が違う間に撮った物は判じられない。揃える: ${again}`),
+      row(
+        "",
+        `撮る側は ${capturing} —— バージョンが違う間に撮った物は判じられない。揃える: ${again}`,
+      ),
     );
   if (
     running !== undefined &&

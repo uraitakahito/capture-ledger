@@ -1,5 +1,5 @@
 /**
- * 再生の確かめの一式 (submodule `.upstream/capture-fidelity`) の、pin と動いている版。`dev:up` の段 fidelity・`dev:down`・
+ * 再生の確かめの一式 (submodule `.upstream/capture-fidelity`) の、pin と動いているバージョン。`dev:up` の段 fidelity・`dev:down`・
  * `dev:status` が使う。
  */
 import { spawnSync } from "node:child_process";
@@ -21,9 +21,9 @@ export const fidelityPin = (): string | undefined => {
 };
 
 /**
- * 撮る側 (compose の chromium-1。host の loopback に出ている CDP) の Chromium の版。答えなければ undefined。
+ * 撮る側 (compose の chromium-1。host の loopback に出ている CDP) の Chromium のバージョン。答えなければ undefined。
  *
- * capture-fidelity は、撮った版と再生する版の字が違う取り込みを「判じられない」で終える。その答えは済んだ物として残るので、
+ * capture-fidelity は、撮ったバージョンと再生するバージョンの字が違う取り込みを「判じられない」で終える。その答えは済んだ物として残るので、
  * BrowserHive の Chromium を上げたら、一式も起こし直す。
  */
 export const capturingChromium = async (): Promise<string | undefined> => {
@@ -38,7 +38,7 @@ export const capturingChromium = async (): Promise<string | undefined> => {
   }
 };
 
-/** 動いているサービスのタグと、届いている Chromium の版 (届いていなければ null)。答えなければ undefined。 */
+/** 動いているサービスのタグと、届いている Chromium のバージョン (届いていなければ null)。答えなければ undefined。 */
 export const fidelityRunning = async (
   url: string,
 ): Promise<{ tag: string | null; chromium: string | null } | undefined> => {

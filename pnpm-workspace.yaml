@@ -42,19 +42,19 @@ allowBuilds:
 # npm の `overrides` の移設先。pnpm 11 は package.json の `overrides` を読まず、
 # 書いても無視する (= 脆弱性修正が黙って失われる)。
 #
-# **override が要るのは、要求元の宣言した範囲が修正版と交わらないときだけ。** 交わるなら
-# lockfile の更新で足り、後戻りは audit が止める。役目を終えた override は黙って版を縛り
+# **override が要るのは、要求元の宣言した範囲が修正したバージョンと交わらないときだけ。** 交わるなら
+# lockfile の更新で足り、後戻りは audit が止める。役目を終えた override は黙ってバージョンを縛り
 # 続けるので、`pnpm run check:overrides` (src/tools/check-overrides.ts) が見張っている ——
 # 要らなくなったものは CI が名指しする。
 #
-# **下限は「修正版そのもの」に置くこと。** override は範囲を狭めるだけで lockfile を進める
-# 力は無いので、下限が脆弱な版を許していると、override があるのに古い版が居座り続ける
-# (以前の brace-expansion がそうだった: 修正版は >=5.0.9 なのに、指定は ^5.0.8)。
+# **下限は「修正したバージョンそのもの」に置くこと。** override は範囲を狭めるだけで lockfile を進める
+# 力は無いので、下限が脆弱なバージョンを許していると、override があるのに古いバージョンが居座り続ける
+# (以前の brace-expansion がそうだった: 修正したバージョンは >=5.0.9 なのに、指定は ^5.0.8)。
 #
 # 2026-09 に外したもの (どちらも上の検査が「もう要らない」と判定した):
 #   brace-expansion "^5.0.9" —— 要求元 minimatch 10.2.6 の範囲は ^5.0.8 で、lockfile は 5.0.9
 #   axios "^1.18.1"          —— 要求元 @openfga/sdk 0.9.7 が 1.19.0 を完全一致で指定している
-# js-yaml (旧 ^4.3.0) は、もともと移していない。修正版へは lockfile の更新で上がる。
+# js-yaml (旧 ^4.3.0) は、もともと移していない。修正したバージョンへは lockfile の更新で上がる。
 # axios は、2026-10 に別の勧告で足し直した (2026-11 に再び外した。下の記録)。2026-12 にまた足した (overrides の中)。
 #
 # 2026-10 に外したもの (上の検査が「もう要らない」と判定した):
@@ -91,27 +91,27 @@ overrides:
   # (Dependabot の security update も同じ訳で落ちた)。2026-10 の axios の override も、この訳で足した (鍵を親で絞るのは今回から。下)。
   # 勧告は baseURL が "/" だけの時に path の頭の \ や tab で別の host へ向けられる物で、SDK は
   # apiUrl と path を自分で繋いだ絶対 URL を渡し baseURL を使わないので、この repo の使い方は当たらない。
-  # 当たらなくても、runtime の依存に勧告の版を残さないために上げる。
+  # 当たらなくても、runtime の依存に勧告の当たるバージョンを残さないために上げる。
   # 1.22.0 の変化: proxy-from-env が runtime の依存から消えた (proxy の読み取りを axios が自前で持つ)。
   # 鍵を @openfga/sdk に絞るのは、ほかの依存が axios を別の範囲で求めた時に 1 系へ縛らないため。
   # 外す条件: @openfga/sdk が axios を 1.22.0 以上で求めるようになった時 (`npm view @openfga/sdk dependencies.axios`)。
   "@openfga/sdk>axios": ^1.22.0
 
-# audit から外す勧告。外すのは、上流が修正版を受け取れず、override でも越えられないものだけ。
+# audit から外す勧告。外すのは、上流が修正したバージョンを受け取れず、override でも越えられないものだけ。
 # 1 件ごとに、なぜ越えられないかと、外す条件を書く。
 auditConfig:
   # 今は無い。GHSA-fc5q-39xc-vjpf (picomatch の ReDoS) を置いていたが、
   # 勧告が 2026-11-18 に取り下げられ (withdrawn)、audit が出さなくなったので消した (CAPTURE-484)。
   ignoreGhsas: []
 
-# 公開から 72 時間 (4320 分) を過ぎた版だけを入れる。pnpm 11 の既定は 1440 (24 時間)
-# で、既定のままだと若い版を minimumReleaseAgeExclude に自動で足して install を通して
+# 公開から 72 時間 (4320 分) を過ぎたバージョンだけを入れる。pnpm 11 の既定は 1440 (24 時間)
+# で、既定のままだと若いバージョンを minimumReleaseAgeExclude に自動で足して install を通して
 # しまう (loose)。値を書くと minimumReleaseAgeStrict が既定で true になり、72 時間に
-# 満たない版は install が止まる。止まり方は 2 つ:
+# 満たないバージョンは install が止まる。止まり方は 2 つ:
 #   - 新しく解決する時 (pnpm add・lockfile の作り直し): ERR_PNPM_NO_MATURE_MATCHING_VERSION
-#   - lockfile に若い版がある時 (CI の --frozen-lockfile を含む): ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION
-# lockfile にある版も install のたびに照らし直す (trustLockfile が既定の false のため)。
+#   - lockfile に若いバージョンがある時 (CI の --frozen-lockfile を含む): ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION
+# lockfile にあるバージョンも install のたびに照らし直す (trustLockfile が既定の false のため)。
 #
-# 除外 (minimumReleaseAgeExclude) は置かない。どうしても若い版が要る時だけ、版を名指して
+# 除外 (minimumReleaseAgeExclude) は置かない。どうしても若いバージョンが要る時だけ、バージョンを名指して
 # 除外に足し、なぜ・いつ外すかを書くこと (CAPTURE-517。capture-scheduler と同じ形)。
 minimumReleaseAge: 4320

@@ -403,10 +403,10 @@ try {
   const reused = await create(`${org}-a`, new Date(now.getTime() + day), now);
   check("消した名前は使い直せる", reused.name === `${org}-a`);
 
-  // ── 版 ─────────────────────────────────────────────────
+  // ── バージョン ───────────────────────────────────────────
   const latest = await store.latestVersions();
   check(
-    "capture scripts の版は数で返る",
+    "capture scripts のバージョンは数で返る",
     [...latest.named.values(), ...latest.byDefault.values()].every(
       (version) => typeof version === "number",
     ),

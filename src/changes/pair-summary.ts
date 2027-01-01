@@ -2,15 +2,15 @@
  * 好きな 2 本の差分の要約 (CAPTURE-462)。人が押した時だけ、Claude を 1 回呼ぶ。
  *
  * 周回の要約 (`changes/worker.ts`) と同じ関数 (`summarizeChanges`)・同じ置き場 (派生の層。`derivations` の
- * `kind = 'change'`) を使う。**決まりの文は別** (`PAIR_PROMPT`。版 `PAIR_PROMPT_VERSION`) —— 人が選んだ 2 本は、
+ * `kind = 'change'`) を使う。**決まりの文は別** (`PAIR_PROMPT`。バージョンは `PAIR_PROMPT_VERSION`) —— 人が選んだ 2 本は、
  * 予定も撮り方も比べた行の種類も違いうるので、その違い (`recipeDiffers`・`stageDiffers`) を入力に添え、文がそれを読む。
- * **同じ差分に 2 度払わない** —— 入力の digest (差分・撮り方の違い・決まりの文) と版が同じ行が在れば、Claude を
+ * **同じ差分に 2 度払わない** —— 入力の digest (差分・撮り方の違い・決まりの文) とバージョンが同じ行が在れば、Claude を
  * 呼ばずにそれを返す (`034` の部分の一意)。周回が残した要約には当たらない (決まりの文が違うので、別の入力)。
  *
  * 予定の回の状態 (`crawl_changes`) は使わない (手の比較には回が無い)。周回のような自動のやり直しもしない (押し直す)。
  * 費用は「今」の取り込みを撮ったクロールの組織に数え、月の上限は周回・直す係と分け合う。
  *
- * **要約は証拠ではない。** 答えには `evidence: false` と model・決まりの文の版・費用を必ず付ける。
+ * **要約は証拠ではない。** 答えには `evidence: false` と model・決まりの文のバージョン・費用を必ず付ける。
  */
 import { randomUUID } from "node:crypto";
 
@@ -32,7 +32,7 @@ import {
   type PairCapture,
 } from "./summarize.js";
 
-/** `034` の部分の一意の索引。同じ入力・同じ版の 2 行目がこれにぶつかる。 */
+/** `034` の部分の一意の索引。同じ入力・同じバージョンの 2 行目がこれにぶつかる。 */
 const CHANGE_INPUT_INDEX = "derivations_change_input_idx";
 
 /** 派生の層に在る要約 1 行。`usd` は numeric なので文字列。 */
@@ -44,7 +44,7 @@ export interface StoredPairSummary {
 }
 
 export interface PairSummaryReads {
-  /** 同じ入力・同じ決まりの文の版の要約が在れば、その行。 */
+  /** 同じ入力・同じ決まりの文のバージョンの要約が在れば、その行。 */
   find(inputSha256: string, promptVersion: string): Promise<StoredPairSummary | undefined>;
 }
 

@@ -1101,13 +1101,13 @@
             ]
           },
           "current": {
-            "description": "今の確かめの版の結果か。false なら前の版の結果で、確かめ直しを待っている。",
+            "description": "今の確かめのバージョンの結果か。false なら前のバージョンの結果で、確かめ直しを待っている。",
             "type": "boolean"
           },
           "details": {
             "anyOf": [
               {
-                "description": "capture-fidelity の答えの残り (判定の線・再生の様子・要求の一覧など)。中身は確かめの版で変わる。"
+                "description": "capture-fidelity の答えの残り (判定の線・再生の様子・要求の一覧など)。中身は確かめのバージョンで変わる。"
               },
               {
                 "type": "null"
@@ -1306,7 +1306,7 @@
       "FidelityVersion": {
         "properties": {
           "judge": {
-            "description": "判定の決まりの版。",
+            "description": "判定の決まりのバージョン。",
             "format": "double",
             "type": "number"
           },
@@ -1851,7 +1851,7 @@
             "type": "array"
           },
           "robotsFetches": {
-            "description": "段とホストごとに robots.txt を読んだ結果。この版より前のクロールは空。",
+            "description": "段とホストごとに robots.txt を読んだ結果。このバージョンより前のクロールは空。",
             "items": {
               "$ref": "#/components/schemas/GetCrawlDecisionsRobotsFetchesItem"
             },
@@ -2010,7 +2010,7 @@
         "type": "object"
       },
       "GetCrawlDecisionsRobotsLinesItem": {
-        "description": "robots.txt の当たった行 1 つと、その行で見送ったか外したページの数。line の null はこの版より前の記録、-1 は当たった行が無い。どちらも rule・groupLine・agents は null。",
+        "description": "robots.txt の当たった行 1 つと、その行で見送ったか外したページの数。line の null はこのバージョンより前の記録、-1 は当たった行が無い。どちらも rule・groupLine・agents は null。",
         "properties": {
           "agents": {
             "anyOf": [
@@ -2753,7 +2753,7 @@
             "type": "boolean"
           },
           "failed": {
-            "description": "今の版で、判定を出せなかったアーカイブの数。",
+            "description": "今のバージョンで、判定を出せなかったアーカイブの数。",
             "format": "double",
             "type": "number"
           },
@@ -2793,7 +2793,7 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/FidelityVersion",
-                "description": "今の確かめの版。まだ 1 度も聞けていなければ null。"
+                "description": "今の確かめのバージョン。まだ 1 度も聞けていなければ null。"
               },
               {
                 "type": "null"
@@ -2801,7 +2801,7 @@
             ]
           },
           "waiting": {
-            "description": "今の版で、まだ判定の無いアーカイブの数。",
+            "description": "今のバージョンで、まだ判定の無いアーカイブの数。",
             "format": "double",
             "type": "number"
           }
@@ -4083,7 +4083,7 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RobotsMatch",
-                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。"
+                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。このバージョンより前の記録と、robots.txt と関わらないページは null。"
               },
               {
                 "type": "null"
@@ -5780,7 +5780,7 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RobotsMatch",
-                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。この版より前の記録と、robots.txt と関わらないページは null。"
+                "description": "robots.txt で見送ったか、例外の行で外したページの当たった行。このバージョンより前の記録と、robots.txt と関わらないページは null。"
               },
               {
                 "type": "null"
@@ -8857,7 +8857,7 @@
     },
     "/api/capture-scripts/{id}/versions": {
       "get": {
-        "description": "指定した capture scriptの版を一覧します。",
+        "description": "指定した capture scriptのバージョンを一覧します。",
         "operationId": "ListScriptVersions",
         "parameters": [
           {
@@ -8929,7 +8929,7 @@
     },
     "/api/capture-scripts/{id}/versions/{version}": {
       "get": {
-        "description": "指定した版のソースと宣言を読みます。",
+        "description": "指定したバージョンのソースと宣言を読みます。",
         "operationId": "GetScriptVersion",
         "parameters": [
           {
@@ -10831,7 +10831,7 @@
     },
     "/api/crawls/{id}/replay-bundle/wacz": {
       "get": {
-        "description": "クロールのリプレイバンドルの 1 版を、1 つの WACZ（元の WACZ をバイトのまま包んだ無圧縮の zip。datapackage の profile は multi-wacz-package）にして流します。外は署名しません。中の WACZ の署名はバイトのまま効き、リプレイバンドルの replay.json・pages.json・replay-digest.json も中に入ります。入る WACZ の全部に閲覧権限のある人だけが使えます（1 本でも閲覧権限がなければ 404）。",
+        "description": "クロールのリプレイバンドルの 1 つのバージョンを、1 つの WACZ（元の WACZ をバイトのまま包んだ無圧縮の zip。datapackage の profile は multi-wacz-package）にして流します。外は署名しません。中の WACZ の署名はバイトのまま効き、リプレイバンドルの replay.json・pages.json・replay-digest.json も中に入ります。入る WACZ の全部に閲覧権限のある人だけが使えます（1 本でも閲覧権限がなければ 404）。",
         "operationId": "GetReplayBundleWacz",
         "parameters": [
           {
@@ -10844,11 +10844,11 @@
             }
           },
           {
-            "description": "リプレイバンドルの版。省けば capture-ledger が今指す版。",
+            "description": "リプレイバンドルのバージョン。省けば capture-ledger が今指すバージョン。",
             "in": "query",
             "name": "rev",
             "schema": {
-              "description": "リプレイバンドルの版。省けば capture-ledger が今指す版。",
+              "description": "リプレイバンドルのバージョン。省けば capture-ledger が今指すバージョン。",
               "minimum": 1,
               "type": "number"
             }
@@ -10866,10 +10866,10 @@
             "description": "GetReplayBundleWacz 200 response",
             "headers": {
               "Content-Disposition": {
-                "description": "落とす file の名（`crawl-<id>-r<版>.multi.wacz`）。",
+                "description": "落とす file の名（`crawl-<id>-r<バージョン>.multi.wacz`）。",
                 "required": true,
                 "schema": {
-                  "description": "落とす file の名（`crawl-<id>-r<版>.multi.wacz`）。",
+                  "description": "落とす file の名（`crawl-<id>-r<バージョン>.multi.wacz`）。",
                   "type": "string"
                 }
               }

@@ -8,7 +8,7 @@
 # 要求する 3 つが渡らない:
 #
 #   - 署名の `--profile signing` と `--env-file signing.env` の対 (`.env` の 1 行から導く)
-#   - submodule の版 (下の build 引数。渡らないで建った image は、BrowserHive が起動を拒む)
+#   - submodule のバージョン (下の build 引数。渡らないで建った image は、BrowserHive が起動を拒む)
 #   - 起動の前の点検 (道具・DNS ドメイン・submodule)
 #
 # 理由は `scripts/stack.sh` の冒頭に書いてある。
@@ -28,7 +28,7 @@
 # 上流のソースは git URL からではなく .upstream/ の submodule から来る ——
 # `container build` は context のディレクトリしか受け取らないため。submodule は 6 本 (.gitmodules):
 #
-#   .upstream/browserhive        本体と、それが動作確認された版の chromium-server-docker (ここから建てる)
+#   .upstream/browserhive        本体と、それが動作確認されたバージョンの chromium-server-docker (ここから建てる)
 #   .upstream/seaweedfs          object store の検査と片付けの script (package.json の check:store-name・store:wipe)
 #   .upstream/replayweb-player   改変していない ReplayWeb.page のビューア (ここから建てる)
 #   .upstream/capture-player     ReplayWeb.page を改変した Web Capture のビューア (ここから建てる)
@@ -37,7 +37,7 @@
 #
 # web-fixtures を browserhive 越しではなく **直接** vendor しているのは、あちらの pin が
 # 別の都合で動くため。capture-ledger の試験が要るページ (`/links/*` など) が browserhive の pin に入るとは
-# 限らない —— 経由すると browserhive の版上げを待つことになる。版はそれぞれの submodule が持つ。
+# 限らない —— 経由すると browserhive がバージョンを上げるのを待つことになる。バージョンはそれぞれの submodule が持つ。
 #
 # 分けてあるのは、S3 が欲しいだけのときに browserhive 全体を要求しないため。
 # 以前は browserhive/etc/seaweedfs を mount していて、そうなっていた。
@@ -155,7 +155,7 @@ services:
 
   chromium-1: &chromium
     build:
-      # browserhive 自身が動作確認された版の chromium —— submodule の submodule なので、
+      # browserhive 自身が動作確認されたバージョンの chromium —— submodule の submodule なので、
       # この 2 つは一緒に動く。
       context: ./.upstream/browserhive/chromium-server-docker
       dockerfile: docker/Dockerfile
@@ -180,11 +180,11 @@ services:
       context: ./.upstream/browserhive
       dockerfile: Dockerfile.prod
       args:
-        # 版と revision を image に焼き込む。**`GetServerStatus` に出るだけではない** ——
+        # バージョンと revision を image に焼き込む。**`GetServerStatus` に出るだけではない** ——
         # archive の `datapackage.json` (`software` と `browserhive:capture.build`) と
         # WARC の `warcinfo` に入り、署名対象のバイト列の中で確定する。
         #
-        # 渡さないと版は "unknown"、revision は "dev" になる。**値は手で書かない** ——
+        # 渡さないとバージョンは "unknown"、revision は "dev" になる。**値は手で書かない** ——
         # `pnpm run stack:up` が `scripts/submodule-versions.sh`
         # から submodule の実際のタグを渡す。生の `container-compose up` を叩くと既定に
         # 落ち、**そうして建った image は BrowserHive が起動を拒む** (v9.4.0 から。
