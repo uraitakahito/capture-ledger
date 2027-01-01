@@ -1,5 +1,5 @@
 /**
- * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 17 個。
+ * クロールの語を、旧い言い方で書いていないかを見張る。規則は下の RULES の 18 個。
  *
  * ## なぜ要るのか
  *
@@ -105,6 +105,12 @@
  *   取り込みも同じ）。「見てよくない」は、中身が良くない物とも読めた。`can_view` でない物（失敗の時点の絵・Windmill の
  *   run・robots.txt の例外の組織）と「誰に見せてよいか」は別の話なので、形の並びだけを見る（OLD_VIEWABLE。
  *   capture-workbench も見張っている）
+ * - **version は「バージョン」と書く。** 2027-01 に（Jira CAPTURE-620）、version を指す「版」からそろえた（docs・
+ *   コメント・CLI の字・試験の名前・Smithy の説明で 660 行あまり）。「版」という表現が良くないと決めたため。言語・種類・刊の
+ *   「版」（日本語版・S3 版・収集版）と安定版は version でないので、通す字（NOT_VERSION_HAN）に挙げて許す。browserhive の
+ *   lint:terms・capture-workbench・capture-scheduler も同じ並びで見張っている。生成物（generated/）と browserhive の契約の写し
+ *   （src/rpc/generated/）と migration の注記は見ない —— 生成物は model/*.smithy から作り直し、写しの字は browserhive が決め、
+ *   走った migration は書き換えない
  *
  * ## 見ないもの
  *
@@ -198,6 +204,23 @@ const OLD_SESSION_NAME_TESTS: ReadonlySet<string> = new Set(["test/routes-crawls
  */
 const OLD_VIEWABLE =
   /見てよくな|見てはいけな|見てよい ?(?:archive|アーカイブ|WACZ|取り込み|行|当たり|名乗り|もの|物)|(?:archive|アーカイブ|WACZ|取り込み) ?を(?:全部|\*\*全部\*\*)? ?見てよ/u;
+
+/**
+ * version の意味でない「版」（CAPTURE-620）。browserhive の lint:terms・capture-workbench・capture-scheduler と同じ並び。
+ * 足すときは 4 つの repo で揃える。英字で始まる語の後（Web 版・S3 版）は通すが、数字で始まる物（1.2.0 版）と閉じ括弧の後
+ * （「(書こうとした) 版」）は version なので通さない。
+ */
+const NOT_VERSION_HAN =
+  /出版|図版|英語版|日本語版|クラウド版|ベータ版|安定版|最終版|完成版|オープンソース版|環境変数版|コンテナ版|収集版|[A-Za-z][A-Za-z0-9-]*\s?版/gu;
+/** 「版」を見ない所。生成物・browserhive の契約の写し・migration・CHANGELOG。 */
+const HAN_SKIP = /^(?:generated\/|src\/rpc\/generated\/|src\/db\/migrations\/)|(?:^|\/)CHANGELOG/u;
+/**
+ * file と字の組で除く物（4 つの repo で同じ形）。前の行の終わり「remark(unified)」に続く、作りの違いの「版」で、
+ * 行が分かれるので行ごとの検査では通す字に当たらない。
+ */
+const HAN_PAIRS: ReadonlyMap<string, string> = new Map([
+  ["docs-site/src/plugins/mdast-code-region.ts", "版はここへ移した"],
+]);
 
 interface Rule {
   find: (line: string, file: string) => boolean;
@@ -315,6 +338,13 @@ const RULES: Rule[] = [
     say:
       "「見てよくない」「見てよい」が残っています。`can_view` の無い物は「閲覧権限のない archive」、在る物は" +
       "「閲覧権限のある archive」と書きます（WACZ・アーカイブ・取り込みも同じ）。",
+  },
+  {
+    find: (line, file) =>
+      !HAN_SKIP.test(file) &&
+      !line.includes(HAN_PAIRS.get(file) ?? "\0") &&
+      line.replace(NOT_VERSION_HAN, "").includes("版"),
+    say: "version を指す「版」は「バージョン」と書く（CAPTURE-620）。言語・種類・刊・安定版の「版」は通す字に無ければ Tech Lead に頼む",
   },
 ];
 
