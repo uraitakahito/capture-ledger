@@ -1,4 +1,4 @@
-<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:8dfaa9806da1d3d2c39c536ecb7ebc599fea6c724961f022b7aaa03450ad0314 -->
+<!-- docs-site/figures/databases.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:ce968fec28ee7c5ace51dc6ff504abf5f6e9f06c3de22e1c4a61cc8439029769 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="16 34 826 278" width="826" height="278" style="min-width:613px" class="db-overview" role="group" aria-label="2 つの DB の全体像">
 <defs>
 <marker id="db-overview-ja-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
