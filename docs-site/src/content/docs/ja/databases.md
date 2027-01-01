@@ -99,7 +99,7 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 <figure data-docs-figure="db-scripts"></figure>
 
-<p class="sr-only">図：crawls は、capture_scripts 列の中の値で capture_scripts の版と hidden_script_sources を指す。hidden_script_disclosures は crawl_id の外部キーで crawls に付く。host_types は、どの表とも結ばない。</p>
+<p class="sr-only">図：crawls は、capture_scripts 列の中の値で capture_scripts のバージョンと hidden_script_sources を指す。hidden_script_disclosures は crawl_id の外部キーで crawls に付く。host_types は、どの表とも結ばない。</p>
 
 | テーブル                                                                                      | 役割                                                                                  |
 | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -116,11 +116,11 @@ capture-ledger の開発スタックには **Postgres が 2 つ**あります。
 
 <p class="sr-only">図：crawl_changes は crawl_id で crawls を、derivation_id で derivations を指す。page_changes は crawl_id で crawls を、archive_id で archives を指す。derivations は archive_id で archives を指す。</p>
 
-| テーブル                          | 役割                                                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [`crawl_changes`](#crawl_changes) | 予定の回ごとの状態（比べ中・変化なし・差分あり・要約済み・上限で待つ・失敗）。周回が作り、進める        |
-| [`page_changes`](#page_changes)   | ページ 1 つの差分。2 本の WACZ から作り直せる物だけ                                                     |
-| [`derivations`](#derivations)     | 派生の層。Claude が作った物（直す係の案・前回からの変化の要約）を、model・prompt の版・費用と一緒に残す |
+| テーブル                          | 役割                                                                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [`crawl_changes`](#crawl_changes) | 予定の回ごとの状態（比べ中・変化なし・差分あり・要約済み・上限で待つ・失敗）。周回が作り、進める                |
+| [`page_changes`](#page_changes)   | ページ 1 つの差分。2 本の WACZ から作り直せる物だけ                                                             |
+| [`derivations`](#derivations)     | 派生の層。Claude が作った物（直す係の案・前回からの変化の要約）を、model・prompt のバージョン・費用と一緒に残す |
 
 このほかに、Kysely が作る帳簿の表（`kysely_migration` / `kysely_migration_lock`）が 2 つあります（[下記](#kysely-が作る表)）。
 
@@ -132,14 +132,14 @@ OpenFGA が自分で作る表です。表どうしに外部キーは無く、ど
 
 <p class="sr-only">図：authorization_model・tuple・changelog・assertion は、store 列の値で store の行と結ぶ（外部キーは無い）。goose_db_version は、どの表とも結ばない。</p>
 
-| テーブル                                       | 役割                         |
-| ---------------------------------------------- | ---------------------------- |
-| [`tuple`](/capture-ledger/ja/databases/tuple/) | 関係そのもの。OpenFGA の中核 |
-| [`authorization_model`](#authorization_model)  | モデル。版ごとに 1 行、不変  |
-| [`changelog`](#changelog)                      | 書き込みの履歴               |
-| [`store`](#store)                              | 名前空間。削除は soft delete |
-| [`assertion`](#assertion)                      | 使っていない                 |
-| [`goose_db_version`](#goose_db_version)        | OpenFGA 自身のスキーマ移行   |
+| テーブル                                       | 役割                                |
+| ---------------------------------------------- | ----------------------------------- |
+| [`tuple`](/capture-ledger/ja/databases/tuple/) | 関係そのもの。OpenFGA の中核        |
+| [`authorization_model`](#authorization_model)  | モデル。バージョンごとに 1 行、不変 |
+| [`changelog`](#changelog)                      | 書き込みの履歴                      |
+| [`store`](#store)                              | 名前空間。削除は soft delete        |
+| [`assertion`](#assertion)                      | 使っていない                        |
+| [`goose_db_version`](#goose_db_version)        | OpenFGA 自身のスキーマ移行          |
 
 ## crawls の誰が始めたかの列
 
@@ -159,7 +159,7 @@ ID から引くと古い行の名前が出なくなるためです。`044` よ�
 
 ## crawls のリプレイバンドルの列
 
-クロールの[リプレイバンドル](/capture-ledger/ja/archive-ledger/#リプレイバンドル)は版ごとに保管庫へ書き、`crawls` の行は、capture-ledger がそれを指す
+クロールの[リプレイバンドル](/capture-ledger/ja/archive-ledger/#リプレイバンドル)はバージョンごとに保管庫へ書き、`crawls` の行は、capture-ledger がそれを指す
 ための列（`027`）と、署名したかを言う列（`028`）を持ちます。
 
 ```ts file="src/db/migrations/027-replay-bundles.ts#crawls-replay-bundle-columns"
@@ -170,20 +170,20 @@ ID から引くと古い行の名前が出なくなるためです。`044` よ�
 
 ```
 
-| 列                         | 何を持つか                                                                                                 |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `replay_bundle_next_rev`   | 次に払い出す版（1 から）。行の更新で取るので、行の鍵も掛かる                                               |
-| `replay_bundle_rev`        | capture-ledger が指す版 —— 書けた版のうち最も大きい物。**前へだけ進む**                                    |
-| `replay_bundle_key`        | その版の `replay.json` の鍵（`org/<orgId>/crawls/<crawlId>/r<版>/replay.json`）                            |
-| `replay_bundle_pages`      | その版の `pages.json` の行の数                                                                             |
-| `replay_bundle_built_at`   | 組んだ時刻（capture-ledger の時計）                                                                        |
-| `replay_bundle_error`      | 新しい版を書けなかった理由。次に書けたら消える                                                             |
-| `replay_bundle_signed_rev` | **署名した**版のうち最も大きい物。`replay_bundle_rev` とは別に、前へだけ進む                               |
-| `replay_bundle_digest_key` | その版の `replay-digest.json` の鍵。`replay_bundle_signed_rev` と一緒に書く（両方 NULL か両方に値。CHECK） |
-| `replay_bundle_sign_error` | capture-ledger が指す版に署名しなかった理由。走っているクロールと、署名の設定が無い配備では NULL           |
+| 列                         | 何を持つか                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `replay_bundle_next_rev`   | 次に払い出すバージョン（1 から）。行の更新で取るので、行の鍵も掛かる                                               |
+| `replay_bundle_rev`        | capture-ledger が指すバージョン —— 書けたバージョンのうち最も大きい物。**前へだけ進む**                            |
+| `replay_bundle_key`        | そのバージョンの `replay.json` の鍵（`org/<orgId>/crawls/<crawlId>/r<バージョン>/replay.json`）                    |
+| `replay_bundle_pages`      | そのバージョンの `pages.json` の行の数                                                                             |
+| `replay_bundle_built_at`   | 組んだ時刻（capture-ledger の時計）                                                                                |
+| `replay_bundle_error`      | 新しいバージョンを書けなかった理由。次に書けたら消える                                                             |
+| `replay_bundle_signed_rev` | **署名した**バージョンのうち最も大きい物。`replay_bundle_rev` とは別に、前へだけ進む                               |
+| `replay_bundle_digest_key` | そのバージョンの `replay-digest.json` の鍵。`replay_bundle_signed_rev` と一緒に書く（両方 NULL か両方に値。CHECK） |
+| `replay_bundle_sign_error` | capture-ledger が指すバージョンに署名しなかった理由。走っているクロールと、署名の設定が無い配備では NULL           |
 
-`replay_bundle_sign_error` は `replay_bundle_rev` を動かすのと同じ更新で書くので、いつも指す版のことを言います。
-`replay_bundle_signed_rev = replay_bundle_rev` なら、その版は署名されています。
+`replay_bundle_sign_error` は `replay_bundle_rev` を動かすのと同じ更新で書くので、いつも指すバージョンのことを言います。
+`replay_bundle_signed_rev = replay_bundle_rev` なら、そのバージョンは署名されています。
 
 ## crawls の失敗の文の列
 
@@ -213,7 +213,7 @@ capture-ledger の文を持っていた行にも鍵と値を入れました。�
 ### archive_pages
 
 アーカイブのページの一覧（WACZ の中の `pages/pages.jsonl`）の 1 行が、この表の 1 行です。主キーは
-`archive_id` と行の順（`ordinal`）です。クロールのリプレイバンドルのために 1 度だけ読み、版の `pages.json` は
+`archive_id` と行の順（`ordinal`）です。クロールのリプレイバンドルのために 1 度だけ読み、バージョンの `pages.json` は
 この表から組みます（`027`）。
 
 `text_sha256` はページの文字の digest、`text_chars` は長さです（`035`）。前回と digest が同じなら、WACZ を開かずに
@@ -235,9 +235,9 @@ WACZ を検める時に書き、絵そのものは写しません。まだ検め
 
 ### archive_fidelity_checks
 
-[再生の確かめ](/capture-ledger/ja/archive-ledger/#再生の確かめ)の仕事と結果です（`058`）。アーカイブと確かめの版の組ごとに
-1 行です。確かめの版は、ビューアのタグ（`viewer`）と、判定の決まりの版（`judge`）の組です。どちらかが上がると、新しい行で
-確かめ直します。前の版の行は残ります。
+[再生の確かめ](/capture-ledger/ja/archive-ledger/#再生の確かめ)の仕事と結果です（`058`）。アーカイブと確かめのバージョンの組ごとに
+1 行です。確かめのバージョンは、ビューアのタグ（`viewer`）と、判定の決まりのバージョン（`judge`）の組です。どちらかが上がると、新しい行で
+確かめ直します。前のバージョンの行は残ります。
 
 | `state`    | 意味                                                                                                       |
 | ---------- | ---------------------------------------------------------------------------------------------------------- |
@@ -291,14 +291,14 @@ WACZ を検める時に書き、絵そのものは写しません。まだ検め
 
 ### capture_scripts
 
-クロールが名指せる capture scripts です（`017`）。主キーは `id` と `version` で、直すたびに版を足し、前の版は
-上書きしません。クロールの行は、始めた時の版の写しを `crawls.capture_scripts` に持つので、後から版を足しても、
+クロールが名指せる capture scripts です（`017`）。主キーは `id` と `version` で、直すたびにバージョンを足し、前のバージョンは
+上書きしません。クロールの行は、始めた時のバージョンの写しを `crawls.capture_scripts` に持つので、後からバージョンを足しても、
 走ったクロールの記録は変わりません。`sha256` は DB が数えます。
 
 ### host_types
 
 受け皿（`__bh`）の型の写しです（`020`）。Capture scripts の source を読む人が、`globalThis.__bh` が何かを同じ所で
-読めるように置いてあります。中身が変わった時だけ版を足し、いちばん新しい版を見せます。
+読めるように置いてあります。中身が変わった時だけバージョンを足し、いちばん新しいバージョンを見せます。
 
 ### crawl_changes
 
@@ -324,7 +324,7 @@ WACZ を検める時に書き、絵そのものは写しません。まだ検め
 
 ### derivations
 
-派生の層です（`026`）。Claude が作った物（直す係の案と、前回からの変化の要約）を、証拠と分けて、model・prompt の版・
+派生の層です（`026`）。Claude が作った物（直す係の案と、前回からの変化の要約）を、証拠と分けて、model・prompt のバージョン・
 費用（`usd`）と一緒に残します。通らなかった回も残します。Claude を呼んだ分は、答えがどれでも費用が掛かるためです。
 組織ごとの月の上限も、この表の `usd` を足して数えます。
 
@@ -342,7 +342,7 @@ WACZ を検める時に書き、絵そのものは写しません。まだ検め
 **モデル（スキーマ）。更新も削除もありません。** 書き込むたびに新しい ID が発行され、
 古い行はそのまま残ります。モデル全体が `serialized_protobuf` に直列化されて入ります。
 
-Check で ID を指定すればその版で評価され、省略すれば常に最新です。**だから
+Check で ID を指定すればそのバージョンで評価され、省略すれば常に最新です。**だから
 `CAPTURE_LEDGER_FGA_MODEL_ID` を固定します** — 固定しないと、モデルを書き換えた瞬間に
 すべての判断が一斉に変わります。
 

@@ -34,10 +34,10 @@ description: 予定の表と、capture-ledger の中で 30 秒ごとに回る時
 ## 撮り方の固定
 
 予定を作ったときに、`POST /api/crawls` と同じ確かめを通して解決した撮り方を `recipe` に残します。
-Capture scripts の本文の写しまで入るので、新しい版が出ても回の中身は変わりません。答えの `outdated` が
+Capture scripts の本文の写しまで入るので、新しいバージョンが出ても回の中身は変わりません。答えの `outdated` が
 `true` になり、人が `repin` で固定し直します。シークレットだけは宣言を持ち、回ごとに Windmill へ訊き直します。
 
-回の行には撮り方の digest（`crawls.recipe_sha256`・`035`）も入ります。中身は capture scripts の id・版・phase・sha256・
+回の行には撮り方の digest（`crawls.recipe_sha256`・`035`）も入ります。中身は capture scripts の id・バージョン・phase・sha256・
 options、変数の値、User-Agent、宣言したシークレットの名前で、ページの中身を変えうる物だけです。起点・規則・
 `maxDepth`・`maxPages`・間隔は入れません。前回からの変化は、同じ予定でこれが同じ回どうしだけを比べます
 （変数を替えて固定し直した回は、前の回と比べません）。`035` より前の行は `pnpm run changes:backfill` が埋めます
@@ -144,7 +144,7 @@ CAPTURE-462）。比べる行の選び方と差分の作り方は、自動の比
 （`recipeDiffers`・`stageDiffers`）。WACZ は丸ごと読まず、`pages/pages.jsonl` だけを Range で読みます。
 
 要約は、**人が頼んだ時だけ**作ります（`POST /api/archives/:id/changes/summary`）。差分を読んだだけでは Claude を
-呼びません。同じ 2 本の要約が派生の層に在れば、それを返して払いません。決まりの文は周回の要約とは別の物（版 `change-pair-v1`）で、2 本の撮り方の違いも読みます（周回が残した要約には当たりません）。費用は
+呼びません。同じ 2 本の要約が派生の層に在れば、それを返して払いません。決まりの文は周回の要約とは別の物（バージョン `change-pair-v1`）で、2 本の撮り方の違いも読みます（周回が残した要約には当たりません）。費用は
 「今」の取り込みを撮ったクロールの組織に数え、月の上限を周回の要約・直す係と分け合います。上の表の状態
 （`crawl_changes`）は使わず、自動のやり直しもしません。
 

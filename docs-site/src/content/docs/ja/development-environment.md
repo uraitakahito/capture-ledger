@@ -6,7 +6,7 @@ description: 前提・日々のコマンド・Compose を使わない実行・�
 ## 前提
 
 - **Node.js 26** (`.nvmrc` のバージョン)。nvm があれば `nvm use`。
-- **pnpm 11** — `packageManager` が固定している版。Node 25 から corepack が同梱されないので、`npm i -g corepack` の後に `corepack enable` で入る。
+- **pnpm 11** — `packageManager` が固定しているバージョン。Node 25 から corepack が同梱されないので、`npm i -g corepack` の後に `corepack enable` で入る。
 - **[Apple Container](https://github.com/apple/container)** と **container-compose**
   （どちらも Homebrew）— スタックに必要。ホストだけの開発には不要。macOS 専用です。
 - **`curl`** と **`git`** が PATH にあること。
@@ -195,15 +195,15 @@ pnpm run dev:down     # ホストで動かしたもの → コンテナ（両 re
 file には cookie の値と token が載ります。**開かないでください**（`.dev/idp.env` と同じ扱い）。`dev:down` は消しません。
 
 段 `fidelity` は、[再生の確かめ](/capture-ledger/ja/archive-ledger/#再生の確かめ)の一式（サービスと、再生に使う専用の
-Chromium）を、submodule `.upstream/capture-fidelity` から起こします。image は版ごとに 1 度だけ建て、設定
+Chromium）を、submodule `.upstream/capture-fidelity` から起こします。image はバージョンごとに 1 度だけ建て、設定
 `CAPTURE_LEDGER_FIDELITY_*` の 4 つを `.env.local` に書きます（API が起動の時に読むので、段 `api` より前です）。token は初めの
 1 度だけ作り、値は印字しません。確かめるのは、初めに起こした時より後に撮った物だけです。その時刻が
 `CAPTURE_LEDGER_FIDELITY_SINCE` で、2 度目からは変えません（`.env.local` を消すと、その時からになります）。
-submodule の版で、撮る側と同じ版の Chromium で動いていれば、この段は起こし直さないので、確かめの途中の 1 件を切りません
-（Chromium の版が違うと判じられないので、BrowserHive の Chromium を上げた後は起こし直します）。一式は機械に 1 組で、token は checkout ごとの `.env.local` に在ります。
+submodule のバージョンで、撮る側と同じバージョンの Chromium で動いていれば、この段は起こし直さないので、確かめの途中の 1 件を切りません
+（Chromium のバージョンが違うと判じられないので、BrowserHive の Chromium を上げた後は起こし直します）。一式は機械に 1 組で、token は checkout ごとの `.env.local` に在ります。
 別の worktree で `dev:up` を打つと、その worktree の token で起こし直すので、前の worktree の API は、そちらで `dev:up` を打ち直すまで
 断られます（`dev:status` がそう言います）。単独で打つなら
-`pnpm run fidelity:up`。`dev:down` は 2 つの container も落とし、`dev:status` は動いている版を言います。確かめをしばらく止めるなら、
+`pnpm run fidelity:up`。`dev:down` は 2 つの container も落とし、`dev:status` は動いているバージョンを言います。確かめをしばらく止めるなら、
 submodule で `scripts/stack.sh down` を打ち、`.env.local` の 4 行を消し、API を起こし直します。取り込みは、無くても今までどおり
 動きます。止まるのは、次にこの段を通る `dev:up` までです。その時に 2 つがまた起き、token も `CAPTURE_LEDGER_FIDELITY_SINCE` も新しくなるので、
 止めていた間に撮った物は確かめません。
@@ -292,7 +292,7 @@ Docker Compose から来た場合、日常のコマンドはこう対応しま�
 | `docker compose run --rm <svc> …`   | `container run --rm <image> …`                |
 
 起動と停止だけ `container-compose` ではないのは、`scripts/stack.sh` が渡すものが 3 つあるから
-です —— 署名の profile と env ファイルの対、submodule の版（渡らないで建った image は
+です —— 署名の profile と env ファイルの対、submodule のバージョン（渡らないで建った image は
 BrowserHive が起動を拒みます）、そして起動の前の点検です。
 
 Chromium は 2 台とも **headless** です。描画を見たいときは、ローカルの Chrome で
@@ -364,7 +364,7 @@ Kysely が `corrupted migrations` で止まります。表を消すなら、落�
 
 `042` は `archives` に stored の生成列を足すので、Postgres が表を書き直します（行が多い DB では時間が掛かり、その間は表に書けません）。
 
-`043` は `crawl_pages.task_id` を text から uuid に変えるので、Postgres が `crawl_pages` を書き直し、索引も作り直します。その間は表を読むことも書くこともできません。鍵は 5 秒まで待ち、取れなければ何も変えずに落ちます（長い問い合わせが終わってから打ち直します）。`pg_input_is_valid` を使うので、Postgres 16 以上が要ります（compose と CI は 17）。uuid の形でない `task_id` が 1 行でもあれば、何も変えずに止まり、その行を名指します。空の文字列は NULL になります。**同じ版のコードと一緒に入れます** —— 前のコードは `uuid::text = text`、後のコードは `uuid = uuid` で繋ぐので、どちらも、もう一方の型に当たると `operator does not exist` で落ちます。戻すときも同じで、入れた版のまま `db:migrate:down` を流してから、古いコードに戻します。
+`043` は `crawl_pages.task_id` を text から uuid に変えるので、Postgres が `crawl_pages` を書き直し、索引も作り直します。その間は表を読むことも書くこともできません。鍵は 5 秒まで待ち、取れなければ何も変えずに落ちます（長い問い合わせが終わってから打ち直します）。`pg_input_is_valid` を使うので、Postgres 16 以上が要ります（compose と CI は 17）。uuid の形でない `task_id` が 1 行でもあれば、何も変えずに止まり、その行を名指します。空の文字列は NULL になります。**同じバージョンのコードと一緒に入れます** —— 前のコードは `uuid::text = text`、後のコードは `uuid = uuid` で繋ぐので、どちらも、もう一方の型に当たると `operator does not exist` で落ちます。戻すときも同じで、入れたバージョンのまま `db:migrate:down` を流してから、古いコードに戻します。
 
 ## ローカルで身元を用意する
 
@@ -503,13 +503,13 @@ route が機械の主体を 403 で断ります（登録と取り消しは、aut
 プール・app client・群は AWS の側で作ります。`idp:bootstrap`・`idp:token`・`idp:grant` は Floci 専用です。
 
 `idp:bootstrap` は、在る app client の設定が違えば直します（プールは作り直しません。client の ID も、出ているトークンも
-そのままです）。前の版が作った `workbench` の client には、サインアウトの後の戻り先が無いので、capture-workbench の
+そのままです）。前のバージョンが作った `workbench` の client には、サインアウトの後の戻り先が無いので、capture-workbench の
 「サインアウト」が IdP の `logout_uri is not registered for this client`（400）で止まったら、`pnpm run idp:bootstrap` を
 打ち直します。
 
 capture-workbench の app client には、AWS の側で、戻り先（許可するコールバック URL）`http://127.0.0.1:<WORKBENCH_PORT>/callback`
 と、サインアウトの後の戻り先（許可するサインアウト URL）`http://127.0.0.1:<WORKBENCH_PORT>/login` を登録します
-（手元の `idp:bootstrap` と同じ形）。capture-workbench は、v0.62.0 より後の版から、「サインアウト」で IdP の logout のエンドポイントへ回し、IdP は登録した物と 1 字でも違う
+（手元の `idp:bootstrap` と同じ形）。capture-workbench は、v0.62.0 より後のバージョンから、「サインアウト」で IdP の logout のエンドポイントへ回し、IdP は登録した物と 1 字でも違う
 戻り先を断るので、**サインアウト URL が無いと、サインアウトが IdP の誤りのページで止まります**。
 
 app client `deck`（capture-deck 用）は、手元だけの物です。capture-deck は、この機械の中の http の発行元だけを受け、
@@ -670,7 +670,7 @@ curl -s http://127.0.0.1:18085/__request-counts
 
 web-fixtures は `.upstream/browserhive` 経由ではなく `.upstream/web-fixtures` に**直接** vendor して
 いる。2 つの pin は別々の都合で動く —— capture-ledger の試験が要るページ（`/links/*` など）が BrowserHive の pin に入るとは
-限らず、経由すると BrowserHive の版上げを待つことになる。どちらももう一方を待つ理由が無い。
+限らず、経由すると BrowserHive のバージョンが上がるのを待つことになる。どちらももう一方を待つ理由が無い。
 
 ### 署名を試す
 

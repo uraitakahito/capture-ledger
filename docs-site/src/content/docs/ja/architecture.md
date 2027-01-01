@@ -84,7 +84,7 @@ capture-ledger は Node.js のプロセス 1 つです。API と、一定の間�
 | `src/replay-bundle/`・`src/fidelity/` | リプレイバンドルと、再生の確かめ                       |
 | `src/changes/`・`src/claude/`         | 前回からの変化と、その要約                             |
 | `src/exemptions/`・`src/authz/`       | robots.txt の例外と、それを登録できるかの確認          |
-| `src/scripts/`                        | capture scripts の保管と版                             |
+| `src/scripts/`                        | capture scripts の保管とバージョン                     |
 | `src/db/`                             | Postgres への接続とマイグレーション                    |
 | `src/rpc/`                            | BrowserHive の API の型（`generated/` は手で直さない） |
 
@@ -139,5 +139,5 @@ capture-ledger はホストで動き、`127.0.0.1` のホストポートを使�
 **SeaweedFS は、このスタックには入っていません。** [Web Capture](/capture-ledger/ja/#web-capture) の repo が共有する置き場で、
 宛先は `seaweedfs.crawler-storage:8333` です。[seaweedfs](https://github.com/uraitakahito/seaweedfs) の `scripts/stack.sh up` で起こします。
 
-起こし方は[開発環境](/capture-ledger/ja/development-environment/)に、BrowserHive の版の上げ方は
+起こし方は[開発環境](/capture-ledger/ja/development-environment/)に、BrowserHive のバージョンの上げ方は
 [BrowserHive の更新](/capture-ledger/ja/upgrading-browserhive/)にあります。

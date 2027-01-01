@@ -455,12 +455,12 @@ capture-workbench のタブ「変化」の「URL の履歴」が読みます。�
 本文は `{ "since": "<前の取り込みの id>" }` です。上の GET と同じ 2 本の差分を、Claude に要約させます。**鍵
 （`CAPTURE_LEDGER_ANTHROPIC_API_KEY`）が無い配備には、このエンドポイントがありません**（404）。
 
-自動の要約と同じ関数・同じ置き場（派生の層の `kind = 'change'`）を使います。決まりの文は別です（版 `change-pair-v1`）。
+自動の要約と同じ関数・同じ置き場（派生の層の `kind = 'change'`）を使います。決まりの文は別です（バージョン `change-pair-v1`）。
 自動の要約の文は「同じ予定・同じ撮り方の前の回と今回」が前提ですが、人が選んだ 2 本は、予定も撮り方も比べた行の種類も
 違いうるからです。Claude が読むのは、差分の行と前後 2 行と、2 本の撮り方の違い（答えと同じ `recipeDiffers`・`stageDiffers`）
 だけです。どちらかが真のとき、決まりの文は「サイトの変化か撮り方の違いかを決めつけない」と言います。
 
-- **同じ差分に 2 度払いません。** 差分から作る入力の digest と、決まりの文の版が同じ要約が在れば、Claude を呼ばずに
+- **同じ差分に 2 度払いません。** 差分から作る入力の digest と、決まりの文のバージョンが同じ要約が在れば、Claude を呼ばずに
   それを返します（`reused: true`）。自動の比べが残した要約でも、同じ差分なら当たります。
 - 費用は、「今」の取り込みを撮ったクロールの組織に数えます。月の上限（`CAPTURE_LEDGER_CLAUDE_BUDGET_USD`）は、
   自動の要約・capture scripts の直し方を訊く機能と分け合います。
@@ -836,7 +836,7 @@ WINDOW w AS (PARTITION BY host ORDER BY submitted_at);
 起点と同じ origin を辿り、外は落とす。規則は読んだ形でクロールの行に固定する（URL の前方一致は
 正規化した形）。
 
-`same-site` は lockfile が固定する `tldts` の版の Public Suffix List で決まり、**私的な区画も
+`same-site` は lockfile が固定する `tldts` のバージョンの Public Suffix List で決まり、**私的な区画も
 見る** —— `foo.github.io` と `bar.github.io` は別のサイト。IP アドレスと `localhost` は、
 それ自身が 1 つのサイト。
 
@@ -1147,7 +1147,7 @@ WACZ は `can_view` で絞りますが、失敗した取り込みには WACZ が
 クロールは robots.txt に従います（[相手に負荷をかけないために](#相手に負荷をかけないために)）。それでも撮る必要のあるページ —— 公開の投稿を証拠として残す、など —— のために、その組織の例外の編集を許された者（authzdesk が決めます。[誰が登録できるか](#誰が登録できるか)）が「このホストのこの path の型は、robots.txt が断っていても撮る」を、理由・期限・名乗る User-Agent と一緒に登録できます。行は [`robots_exemptions`](/capture-ledger/ja/databases/robots-exemptions/) に残ります。
 
 :::note[v0.117.0 から、行がクロールに効きます]
-v0.116.0 が入れたのは表と API だけでした。v0.117.0 から、capture-ledger は段を起こすたびに効く行を引き、flow の引数 `robots_exemptions` で渡します（[クロールへの効き方](#クロールへの効き方)）。robots.txt と path の型で判じるのは capture-scheduler の flow なので、**例外を判じる版の capture-scheduler が要ります**。入力を持たない古い flow は引数を黙って捨て、行を登録していても、今までどおり robots.txt に従います。
+v0.116.0 が入れたのは表と API だけでした。v0.117.0 から、capture-ledger は段を起こすたびに効く行を引き、flow の引数 `robots_exemptions` で渡します（[クロールへの効き方](#クロールへの効き方)）。robots.txt と path の型で判じるのは capture-scheduler の flow なので、**例外を判じるバージョンの capture-scheduler が要ります**。入力を持たない古い flow は引数を黙って捨て、行を登録していても、今までどおり robots.txt に従います。
 :::
 
 入れない物も決めてあります。ログインの壁・CAPTCHA・rate limit を避ける仕組みと、browser の名に見せかける名乗りは、例外の対象にしません。相手の利用規約は、登録する人が別に確かめます。
@@ -1213,7 +1213,7 @@ BrowserHive/1.0
 BrowserHive/1.0 (+https://example.test/bot)
 ```
 
-- 頭は `BrowserHive/<版>`。版は英数字と `.+-` で 32 字まで。
+- 頭は `BrowserHive/<バージョン>`。バージョンは英数字と `.+-` で 32 字まで。
 - 注は任意で 1 つ。中身は `+https://…`（か `+http://…`）の URL ちょうど 1 つです。地の文は書けません（`(compatible; Googlebot)` のように、ほかのクローラや browser の名を並べて名乗れてしまうため）。
 - 全体で 512 字まで。
 - 字のどこにも（URL の中も）、browser とよく知られたクローラの名を含められません（`mozilla`・`chrome`・`safari`・`applewebkit`・`gecko`・`firefox`・`msie`・`trident`・`crios`・`fxios`・`compatible`・`google`・`bingbot`・`twitterbot`・`facebookexternalhit`・`applebot` など。大文字小文字を問わない。`{chrome}` と、語としての `edg`・`edge`・`edga`・`edgios`・`opr`・`opera` も）。
@@ -1430,18 +1430,18 @@ curl -X POST .../api/crawls/<id>/replay-bundle -H 'content-type: application/jso
 #         "signed": false, "signError": null, "digestKey": null }
 ```
 
-叩くたびに**新しい版**（`rev`）を書きます。版の番号はクロールの行が払い出し
+叩くたびに**新しいバージョン**（`rev`）を書きます。バージョンの番号はクロールの行が払い出し
 （`crawls.replay_bundle_next_rev`。1 回に 1 つ、1 から）、2 つの物は設定の bucket
-（WACZ と同じ bucket）の `org/<orgId>/crawls/<crawlId>/r<版>/` に `application/json` で置きます。
-一度書いた版は書き換えません。クロールが指すのは書けた版のうち最も新しい物
+（WACZ と同じ bucket）の `org/<orgId>/crawls/<crawlId>/r<バージョン>/` に `application/json` で置きます。
+一度書いたバージョンは書き換えません。クロールが指すのは書けたバージョンのうち最も新しい物
 （`crawls.replay_bundle_rev`）で、**前へだけ進みます**。次の段は前の段の報告の中で出されるので、
 段 N のリプレイバンドルが段 N+1 のリプレイバンドルより後に書き終わることがあり、それでクロールを戻してはいけないからです。
-本文の `depth` は記録するだけです（`replay.json` の `replayBundle.depth`）。版ではありません ――
+本文の `depth` は記録するだけです（`replay.json` の `replayBundle.depth`）。バージョンではありません ――
 作り直しで同じ深さを 2 度書くためです。
 
 | 欄          | 意味                                                                                                                                |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `rev`       | 書いた（書こうとした）版。入れる WACZ が無く、何も書かなかったときは `null`                                                         |
+| `rev`       | 書いた（書こうとした）バージョン。入れる WACZ が無く、何も書かなかったときは `null`                                                 |
 | `pages`     | `pages.json` の行の数（`totalPages`）                                                                                               |
 | `members`   | `resources` に入れた WACZ の数                                                                                                      |
 | `skipped`   | 記録が 0 で外した WACZ の数（下）                                                                                                   |
@@ -1451,7 +1451,7 @@ curl -X POST .../api/crawls/<id>/replay-bundle -H 'content-type: application/jso
 | `signError` | 終わったクロールのリプレイバンドルに署名しなかった（できなかった）理由。署名した・走っているクロール・署名の設定が無いときは `null` |
 | `digestKey` | 書いた `replay-digest.json` の鍵。署名しなかったら `null`                                                                           |
 
-**書けなくても 200 です。** 理由を `error` と `crawls.replay_bundle_error` に残します（後の版が
+**書けなくても 200 です。** 理由を `error` と `crawls.replay_bundle_error` に残します（後のバージョンが
 書けたら消えます）。リプレイバンドルは撮った物から作る派生物で、flow の段を誤りにすると、次の段が既に走って
 いるのにクロールが failed になります。401・404（`can_submit` が無い・クロールが無い）・400（id が
 UUID でない・本文が `{depth}` でない）は索引のエンドポイントと同じです。
@@ -1461,13 +1461,13 @@ UUID でない・本文が `{depth}` でない）は索引のエンドポイン�
 クロールのアーカイブを `archives.crawl_id` で引きます。取り込みを受けるときに入ります（reconcile は
 `crawl_pages.task_id` からクロールを引きます）。まだ検めていないアーカイブ（`inspected_at` が空）は
 1 度だけ読みます: sha256 と大きさ（`resources[].hash` が sha256 を運びます）、`indexes/index.cdxj`
-が空か、`pages/pages.jsonl` の行。行は `archive_pages` に入れ、後の版は WACZ を読み直しません。
+が空か、`pages/pages.jsonl` の行。行は `archive_pages` に入れ、後のバージョンは WACZ を読み直しません。
 文書の行には `keys` も付けます ―― 頼んだ URL と、BrowserHive の答え（その取り込みの `.result.json`）の
 `document.url`（リダイレクトの後）を `parseHttpUrl` と同じ形に正規化した物で、replayweb-player が
 ページを引く鍵です。写しの行には付けません。
 
 各行には、文字（`text`）の sha256 と長さ、伏せた理由（`textWithheld`）も入れ、`datapackage.json` の
-`browserhive:capture.build.version` と `browserhive:capture.browser.product` から撮った BrowserHive と Chrome の版を `archives` に入れます（`035`）。前回からの変化（[定期実行](/capture-ledger/ja/schedules/)）は、
+`browserhive:capture.build.version` と `browserhive:capture.browser.product` から撮った BrowserHive と Chrome のバージョンを `archives` に入れます（`035`）。前回からの変化（[定期実行](/capture-ledger/ja/schedules/)）は、
 digest が同じページの WACZ を開かずに「同じ」と言えます。文字そのものは capture-ledger の DB に持ちません。
 `035` より前の行は `pnpm run changes:backfill` が埋めます。
 
@@ -1491,13 +1491,13 @@ digest が同じページの WACZ を開かずに「同じ」と言えます。�
 
 ### 読み返す
 
-`GET /api/crawls` と `GET /api/crawls/:id` は `replayBundle` を持ちます: クロールが指す版の
+`GET /api/crawls` と `GET /api/crawls/:id` は `replayBundle` を持ちます: クロールが指すバージョンの
 `{ key, rev, pages, builtAt, error, signedRev, digestKey, signError }`（`key` はその `replay.json` の鍵）で、
-書けた版も失敗も無ければ `null` です。最初の版が書ける前の失敗は、`error` だけが値を持ちます。
-`signedRev` と `digestKey` は署名した版のうち最も大きい物と、その `replay-digest.json` の鍵で、**指す版とは別に
-前へだけ進みます**。`signedRev === rev` なら、クロールが指すリプレイバンドルは署名されています。`signError` は指す版に署名
-しなかった理由です（走っているクロールの版と、署名の設定が無い配備では `null`）。
-`GET /api/crawls/:id/pages` のページは `capturedAt` と `bundledRev`（その WACZ が最初に入った版）を持ち、
+書けたバージョンも失敗も無ければ `null` です。最初のバージョンが書ける前の失敗は、`error` だけが値を持ちます。
+`signedRev` と `digestKey` は署名したバージョンのうち最も大きい物と、その `replay-digest.json` の鍵で、**指すバージョンとは別に
+前へだけ進みます**。`signedRev === rev` なら、クロールが指すリプレイバンドルは署名されています。`signError` は指すバージョンに署名
+しなかった理由です（走っているクロールのバージョンと、署名の設定が無い配備では `null`）。
+`GET /api/crawls/:id/pages` のページは `capturedAt` と `bundledRev`（その WACZ が最初に入ったバージョン）を持ち、
 `bundledRev ≤ replayBundle.rev` なら、そのページはクロールが指すリプレイバンドルの中にあります。
 
 ```
@@ -1510,11 +1510,11 @@ http://127.0.0.1:8899/?source=/wacz/<replayBundle.key>
 pnpm run replay-bundle:rebuild --crawl <id>
 ```
 
-同じ形で新しい版を書きます。capture-ledger の DB と保管庫を直に読み書きし、アクセストークンは使いません。打つのは、
+同じ形で新しいバージョンを書きます。capture-ledger の DB と保管庫を直に読み書きし、アクセストークンは使いません。打つのは、
 リプレイバンドルに入らなかった物があるときです: 最後の段の後に reconcile が受けた取り込み、リプレイバンドルを書けなかった段、
 migration `027` より前のクロール（先に、そのクロールのアーカイブを `crawl_pages.task_id` で
 クロールに繋ぎます）。署名も API と同じに判定するので、**署名の付かなかった終わったクロールに署名し直すのも
-これ**です（新しい版を書いて署名します）。書けなかった・読めなかった WACZ が在る・署名が付かなかった、の
+これ**です（新しいバージョンを書いて署名します）。書けなかった・読めなかった WACZ が在る・署名が付かなかった、の
 どれでも終了コード 1 です。
 
 :::caution[1 つの物が、クロールの鍵を全部並べる]
@@ -1529,18 +1529,18 @@ bucket は replayweb-player の `/wacz/` を通して匿名で読めるので、
 GET /api/crawls/:id/replay-bundle/wacz[?rev=<n>]
 ```
 
-リプレイバンドルの 1 版を、人に渡す 1 つの file にします（CAPTURE-33）。今の再生（`replay.json` を開く）は置き換えません。
-`rev` を省けば、クロールが指す版です。
+リプレイバンドルの 1 つのバージョンを、人に渡す 1 つの file にします（CAPTURE-33）。今の再生（`replay.json` を開く）は置き換えません。
+`rev` を省けば、クロールが指すバージョンです。
 
-- **中身:** 無圧縮の zip で、datapackage の `profile` は `multi-wacz-package` です。根に、その版の `resources` の
-  WACZ を**バイトのまま**並べ、リプレイバンドルの `replay.json`・`pages.json`・（署名した版は）`replay-digest.json` を足し、
+- **中身:** 無圧縮の zip で、datapackage の `profile` は `multi-wacz-package` です。根に、そのバージョンの `resources` の
+  WACZ を**バイトのまま**並べ、リプレイバンドルの `replay.json`・`pages.json`・（署名したバージョンは）`replay-digest.json` を足し、
   最後に外の `datapackage.json` を置きます。外の `resources` は WACZ だけで、リプレイバンドルの 3 つは
-  `capture-ledger:replayBundle` に `hash` と `bytes` つきで載ります。同じ版からは、いつも同じバイト列です。
+  `capture-ledger:replayBundle` に `hash` と `bytes` つきで載ります。同じバージョンからは、いつも同じバイト列です。
 - **外は署名しません。** 中の WACZ の署名はバイトのまま効き、リプレイバンドルの署名は `replay-digest.json` で中を運ばれます。
-  file の名は `crawl-<id>-r<版>.multi.wacz` で、題は「…を包んだ物（元の WACZ N 本・外は署名なし）」です。
+  file の名は `crawl-<id>-r<バージョン>.multi.wacz` で、題は「…を包んだ物（元の WACZ N 本・外は署名なし）」です。
   `browserhive:capture` は書かないので、BrowserHive WACZ を名乗りません。
 - **使える人:** `can_submit` に加えて、入る WACZ の**全部**に閲覧権限（`can_view`）のある人です。1 本でも閲覧権限がなければ
-  404 で、何が足りないかは言いません。WACZ の無い版も 404 です。クロールの段の報告で入った WACZ は、
+  404 で、何が足りないかは言いません。WACZ の無いバージョンも 404 です。クロールの段の報告で入った WACZ は、
   締まった時には閲覧権限のある物に入っています（上の「なぜ Outbox が要るのか」）。OpenFGA がすぐに答えなかった時・届ける前に API が落ちた時と、
   `reconcile` で後から入った WACZ は、tuple が流れるまで（5 秒ほど）入らないので、その間は 404 になりえます。狭い scope（AI の担当）は 403 で、
   代わりに命令（下）を打ちます。
@@ -1554,7 +1554,7 @@ GET /api/crawls/:id/replay-bundle/wacz[?rev=<n>]
   違う・長さが違う・保管庫の失敗）では接続を壊します。ブラウザの download は失敗になります。中の WACZ はバイトのまま
   入っているので、**途中で切れた file は、ほかの道具（Python の zipfile など）に中の 1 本として開かれえます。**
   受け取った file は、大きさ（`Content-Length` と同じ値。HEAD でも取れます）と照らします。命令で書いた file なら、
-  命令が出す sha256 とも照らせます（同じ版からはいつも同じバイト列なので、同じ値になります）。
+  命令が出す sha256 とも照らせます（同じバージョンからはいつも同じバイト列なので、同じ値になります）。
 
 ```sh
 pnpm run replay-bundle:pack --crawl <id> [--rev <n>] --out <file>
@@ -1568,7 +1568,7 @@ pnpm run replay-bundle:pack --crawl <id> [--rev <n>] --out <file>
 
 **確かめる:** 展開すると、リプレイバンドルの確かめの並び（下の `replay-bundle:verify --dir`）になります。中の WACZ の署名は、
 1 本ずつ取り出して `wacz-signer verify --data datapackage.json`（v0.10.0 から。自分で計った hash と照らす）で
-確かめます（手順は下の「第三者の手順」の 6 と同じ形。前の版なら 2・6・7）。
+確かめます（手順は下の「第三者の手順」の 6 と同じ形。前のバージョンなら 2・6・7）。
 
 ### リプレイバンドルの署名
 
@@ -1582,8 +1582,8 @@ wacz-signer の答えの 9 つの欄（`hash`・`created`・`software`・`versio
 署名するのは、次の 3 つが揃ったときだけです:
 
 - 署名の設定が在る（下の[署名の設定](#署名の設定)）
-- クロールが終わっている（`succeeded`・`failed`）。状態は、版を払い出す更新の returning で、クロールの行の鍵の
-  下で読みます —— その版の中身を読んだ時の状態です
+- クロールが終わっている（`succeeded`・`failed`）。状態は、バージョンを払い出す更新の returning で、クロールの行の鍵の
+  下で読みます —— そのバージョンの中身を読んだ時の状態です
 - まだ検めていない WACZ が 0 本。検められなかった WACZ はリプレイバンドルに入らないので、署名すると「このクロールの WACZ は
   これで全部」と言ってしまいます
 
@@ -1593,13 +1593,13 @@ wacz-signer の答えの 9 つの欄（`hash`・`created`・`software`・`versio
 段の報告は、締めたクロールを `succeeded` に戻しません（条件は行の更新の中で見ます）。
 
 書く順は `pages.json` → `replay-digest.json` → `replay.json` です。入口の `replay.json` が現れた時点で、それを覆う
-digest も在ります。署名を頼むのは版の払い出しのトランザクションの外で、TSA との往復を待つ間、クロールの行の鍵を
+digest も在ります。署名を頼むのはバージョンの払い出しのトランザクションの外で、TSA との往復を待つ間、クロールの行の鍵を
 持ちません。
 
 **署名が付かなくてもリプレイバンドルは書きます**（replay は開けます）。wacz-signer が答えない・TSA に届かない（`502`）・返って
 きた署名が検めを通らない・まだ検めていない WACZ が残る、のどれでも、理由を `signError` と
-`crawls.replay_bundle_sign_error` に残します。署名し直すのは[作り直しの道具](#リプレイバンドルを作り直す)で、新しい版を書いて
-署名します（前の置き場に digest を足すことはしません —— 版ごとの置き場は書いたら変えません）。
+`crawls.replay_bundle_sign_error` に残します。署名し直すのは[作り直しの道具](#リプレイバンドルを作り直す)で、新しいバージョンを書いて
+署名します（前の置き場に digest を足すことはしません —— バージョンごとの置き場は書いたら変えません）。
 
 #### 何を証すか
 
@@ -1610,8 +1610,8 @@ digest も在ります。署名を頼むのは版の払い出しのトランザ�
 | `resources[].hash`                                    | WACZ ごとの sha256（capture-ledger が WACZ を 1 度読んで計った物） |
 | `replayBundle.pagesHash`                              | `pages.json` のバイト列の sha256                                   |
 | `replayBundle.skippedResources`                       | 記録が 0 で外した WACZ の名前と sha256                             |
-| `replayBundle.crawlState`・`stopReason`・`finishedAt` | 版を払い出した時のクロールの状態                                   |
-| `replayBundle.crawlId`・`rev`・`pagesQueryUrl`        | どのクロールの何版で、どこに置いたか                               |
+| `replayBundle.crawlState`・`stopReason`・`finishedAt` | バージョンを払い出した時のクロールの状態                           |
+| `replayBundle.crawlId`・`rev`・`pagesQueryUrl`        | どのクロールのどのバージョンで、どこに置いたか                     |
 
 だから署名 1 つで、このクロールに**どの WACZ がどの中身で属すか**と、クロールが**どの状態で終わったか**を、
 第三者が確かめられます。形の `version` は 1 のままです（欄を足しただけで、replay は `replayBundle` を読みません）。
@@ -1621,7 +1621,7 @@ digest も在ります。署名を頼むのは版の払い出しのトランザ�
 - **`builtAt` は capture-ledger の時計の主張にすぎません。** 時刻として確かなのは、時刻印の genTime（TSA が押した時刻）だけ
   です。`finishedAt` も capture-ledger の時計です
 - 「このクロールの WACZ はこれで全部」は、capture-ledger がその時に知っていた範囲です。報告の届かなかった取り込み（落ちた段の
-  途中までに撮れた物）は入りません。後から reconcile が受けた物は、作り直せば次の版に入ります
+  途中までに撮れた物）は入りません。後から reconcile が受けた物は、作り直せば次のバージョンに入ります
 - WACZ の中の署名（各 WACZ の `datapackage-digest.json`）は照らしません。リプレイバンドルの署名が言うのは、WACZ のバイト列が
   リプレイバンドルの言う物と同じことまでです
 - `skippedResources` は名前と sha256 だけで、在り処を持ちません
@@ -1660,7 +1660,7 @@ pnpm run replay-bundle:verify --crawl <id> --rev 5
 pnpm run replay-bundle:verify --crawl <id> --rev 5 --dir ./r5
 ```
 
-上から、capture-ledger が指す版（保管庫から）・版を名指す・手元の写し。
+上から、capture-ledger が指すバージョン（保管庫から）・バージョンを名指す・手元の写し。
 
 | 名前        | 照らす物                                                                                             |
 | ----------- | ---------------------------------------------------------------------------------------------------- |
@@ -1671,7 +1671,7 @@ pnpm run replay-bundle:verify --crawl <id> --rev 5 --dir ./r5
 | `wacz`      | 各 WACZ を流して計った sha256 = `resources[].hash`（1 本に 1 行）                                    |
 
 **全部 ok のときだけ終了コード 0 です。** 1 つが落ちても残りを照らし、落ちた物を全部名指します。保管庫から読む
-ときは capture-ledger の DB でクロールの組織と版を引き（`--rev` を省けば capture-ledger が指す版。署名した版が別なら、それも言います）、
+ときは capture-ledger の DB でクロールの組織とバージョンを引き（`--rev` を省けば capture-ledger が指すバージョン。署名したバージョンが別なら、それも言います）、
 設定の bucket から読みます。手元の写し（`--dir`）は、置き場の 3 つと、`resources[].name` の名前の WACZ が並ぶ
 フォルダで、どの置き場の写しかを `--crawl` と `--rev` で言います（r3 の中身を r5 と言えば `place` が落ちます）。
 錨は `CAPTURE_LEDGER_SIGNER_TRUST_ANCHOR`・`CAPTURE_LEDGER_SIGNER_TIMESTAMP_ANCHOR` を読み、`--trust-anchor`・
@@ -1739,7 +1739,7 @@ jq -j .signedData.signature replay-digest.json > signature.b64
 openssl ts -verify -data signature.b64 -in token.tsr -CAfile insecure-dev-tsa-ca.crt
 ```
 
-**v0.10.0 より前の wacz-signer では、6 だけでは足りません。** 前の版は、署名を `signedData.hash` の欄に対して検める
+**v0.10.0 より前の wacz-signer では、6 だけでは足りません。** 前のバージョンは、署名を `signedData.hash` の欄に対して検める
 だけで、その欄が `replay.json` の hash かは見ず（2 が要ります）、時刻印は時刻印の中の最後の証明書を根として扱うので
 自作の TSA の時刻印も通し（7 が要ります）、根を渡さなかった段を `skipped` にしたまま `valid` と言いました。
 TSA の証明書が切れた後に 7 を打つなら、時刻印の時刻（`openssl ts -reply -in token.tsr -text` の `Time stamp`）を
@@ -1756,11 +1756,11 @@ epoch の秒にして `-attime` に渡します。`-attime` は LibreSSL（macOS
 API のプロセスが 30 秒ごとに待ちを見て、撮った古い順に 1 件ずつ頼みます。確かめは取り込みの後の仕事です。capture-fidelity
 が止まっていても取り込みは今までどおり済み、アーカイブは待ちます。
 
-| 判定           | 意味                                                                        |
-| -------------- | --------------------------------------------------------------------------- |
-| `same`         | 撮った時と同じ見た目で再生できる                                            |
-| `differs`      | 見た目が違う。どこが違うかは、差の絵で分かる                                |
-| `undetermined` | 判じられない。WACZ にスクリーンショットが無い、ブラウザの版が合わない、など |
+| 判定           | 意味                                                                                |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `same`         | 撮った時と同じ見た目で再生できる                                                    |
+| `differs`      | 見た目が違う。どこが違うかは、差の絵で分かる                                        |
+| `undetermined` | 判じられない。WACZ にスクリーンショットが無い、ブラウザのバージョンが合わない、など |
 
 再生した絵と差の絵は、アーカイブと同じ bucket の `org/<組織>/fidelity/<アーカイブの id>/<試行の id>/` に置きます。
 
@@ -1777,7 +1777,7 @@ API のプロセスが 30 秒ごとに待ちを見て、撮った古い順に 1 
 `null` です。結果を引けない時も、一覧は答えます（欄は `null` で、log に警告が出ます）。クロールのページでは、閲覧権限の無いアーカイブの行も `null` です。ページの一覧はクロールを頼める人なら見られますが、
 結果はアーカイブの閲覧権限で分けるためです。
 
-確かめの版が上がった後は、確かめ直すまで、前の版の結果を `current: false` で答えます。出ていた判定が `waiting` に戻ることは
+確かめのバージョンが上がった後は、確かめ直すまで、前のバージョンの結果を `current: false` で答えます。出ていた判定が `waiting` に戻ることは
 ありません。
 
 ### 再生の確かめの設定
@@ -1795,7 +1795,7 @@ API のプロセスが 30 秒ごとに待ちを見て、撮った古い順に 1 
 
 | 起きた事                                                             | すること                                                                                |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| サービスが塞がっている・版が変わったばかり                           | 数えずに待ちへ戻し、その周を終える                                                      |
+| サービスが塞がっている・バージョンが変わったばかり                   | 数えずに待ちへ戻し、その周を終える                                                      |
 | サービスが token・URL の宛先・自分の network の形を断った            | 1 分後の待ちへ戻し、log に誤りを出す。設定が違っています                                |
 | WACZ が読めない・大きすぎる                                          | `failed` にする。やり直しても同じ答えになるためです                                     |
 | 確かめの途中で繋がりが切れた                                         | 落ちた 1 回に数え、その周を終える。その WACZ がサービスを落としたのかもしれないためです |
@@ -1810,7 +1810,7 @@ API のプロセスが 30 秒ごとに待ちを見て、撮った古い順に 1 
 ```sh
 # 失敗の数を、訳ごとに見る（何も変えません）
 pnpm run fidelity:retry
-# 訳を直した後に、その訳の物を待ちへ戻す（最も新しい確かめの版の物だけ）
+# 訳を直した後に、その訳の物を待ちへ戻す（最も新しい確かめのバージョンの物だけ）
 pnpm run fidelity:retry --error wacz-not-found
 ```
 

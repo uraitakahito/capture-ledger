@@ -8,7 +8,7 @@ description: 手元の Cognito の代役 Floci を、全ての製品で 1 つの
 container `idp.box` で動き、プールをディスクに持つので、どの製品の dev を作り直しても、プール・client・人の `sub` は
 替わりません。本番の IdP は Amazon Cognito で、このページは手元だけの話です。
 
-立てる・止める・版を上げる・プールや人を作るのは**共通の DevOps**（環境 `dev-idp`。持ち主は engineering、手続きは
+立てる・止める・バージョンを上げる・プールや人を作るのは**共通の DevOps**（環境 `dev-idp`。持ち主は engineering、手続きは
 「TPM に相談」）です。ほかのメンバーは `roster ask devops` で頼みます。
 
 ## 形
@@ -158,16 +158,16 @@ roster infra run dev-idp -- container start idp.box
 ```
 
 - `-v` の左は字で書く決まりなので、`<利用者>` は打つ時に字で埋めます。置き場が無ければ `mkdir -p -m 700 ~/.config/idp/backup`。
-- 取るのは、版を上げる前・人や client を足す前。変わるのは足す時だけなので、毎日は要りません。
+- 取るのは、バージョンを上げる前・人や client を足す前。変わるのは足す時だけなので、毎日は要りません。
 - **控えには署名の秘密の鍵（`cognito-pools.json`）とパスワードの hash が入ります。** `~/.config/idp/backup/`（700・file は 600）の外に置かない・上げない。
 - 戻す: 止めて container を消し、新しい volume（`idp-data-v2`）に控えを展開して、その volume で「立てる」の `container run` を打ちます。
 
-### 版を上げる
+### バージョンを上げる
 
 1. release notes で、保存の形・Cognito・`sub`・SecretHash の変更を読みます（2.8.0 は `sub` を書く要求を断り、secret の在る client の refresh に SecretHash を求めます）。
 2. 控えを取り、控えを展開した使い捨ての volume に新しい digest の使い捨ての container を当てて、プール・client・`sub`・JWKS が読めるかを見ます。
 3. 止めて消し、新しい digest で「立てる」の `container run`（同じ volume）。プールの ID・client の ID・人の `sub`・JWKS の `kid` が前と同じかを見ます。
-4. 戻す時は、前の digest で同じ事をします（新しい版が file の形を進めていたら、控えから戻す）。capture-ledger の CI の job `idp` の digest も揃えます。
+4. 戻す時は、前の digest で同じ事をします（新しいバージョンが file の形を進めていたら、控えから戻す）。capture-ledger の CI の job `idp` の digest も揃えます。
 
 ### しない事
 
