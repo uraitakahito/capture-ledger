@@ -23,6 +23,10 @@ const ANSWER = {
   browser: { captured: "Chrome/156", replayed: "Chrome/156" },
   numbers: { total: 100, compared: 90, different: 9, comparedRatio: 0.9, differentRatio: 0.1 },
   replay: { settle: {}, requests: { total: 5, failedCount: 2, failed: [] } },
+  attempts: [
+    { verdict: { verdict: "differs", reason: "pixels" }, differentRatio: 0.35 },
+    { verdict: { verdict: "differs", reason: "pixels" }, differentRatio: 0.1 },
+  ],
   capturedPicture: { recordId: "urn:uuid:1", bytes: 10, waczOffset: 1234, waczLength: 56 },
   pictures: { replayed: WEBP.toString("base64"), diff: WEBP.toString("base64") },
   elapsedMs: 3210,
@@ -103,6 +107,9 @@ describe("1 件を頼む", () => {
       recordId: "urn:uuid:1",
       bytes: 10,
     });
+    expect(outcome.kind === "answered" && outcome.answer.details["attempts"]).toEqual(
+      ANSWER.attempts,
+    );
     // 行に残す物に、絵の base64 とページの URL を入れない
     const details = outcome.kind === "answered" ? JSON.stringify(outcome.answer.details) : "";
     expect(details).not.toContain(WEBP.toString("base64"));
@@ -178,6 +185,7 @@ describe("答えを読む", () => {
       differentPixels: null,
       failedRequests: null,
       capture: null,
+      details: { attempts: null },
       pictures: {},
     });
   });
