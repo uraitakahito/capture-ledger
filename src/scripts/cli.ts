@@ -10,12 +10,12 @@
  *   pnpm run capture-scripts add autoscroll --file ./x.ts --options '{"maxSteps":60}'
  *   pnpm run capture-scripts add my-search --file ./x.ts --site www.example.com   # サイト用 (対象サイト)。--site は何度でも
  *   pnpm run capture-scripts add my-search --file ./x.ts --params '[{"name":"query","kind":"variable","summary":"検索語"}]'   # 読む値の宣言
- *   pnpm run capture-scripts list                                           # 各 id の最新版
- *   pnpm run capture-scripts list --all --json                              # 版を全部、機械向け
- *   pnpm run capture-scripts list autoscroll --all                          # 1 つの id の版の並び
+ *   pnpm run capture-scripts list                                           # 各 id の最新バージョン
+ *   pnpm run capture-scripts list --all --json                              # 全てのバージョン、機械向け
+ *   pnpm run capture-scripts list autoscroll --all                          # 1 つの id のバージョンの並び
  *   pnpm run capture-scripts list --seed https://example.com/               # その起点で既定が走らせる物
  *   pnpm run capture-scripts show autoscroll                                # source をそのまま出す
- *   pnpm run capture-scripts show autoscroll --version 1                    # 古い版 (無効な版も)
+ *   pnpm run capture-scripts show autoscroll --version 1                    # 古いバージョン (無効なバージョンも)
  *   pnpm run capture-scripts types                                          # 受け皿 __bh の型
  *   pnpm run capture-scripts disable autoscroll                             # 既定の顔ぶれから外す (次の import でカタログの default に戻る)
  *   pnpm run capture-scripts enable autoscroll
@@ -85,7 +85,7 @@ const parseOptions = (raw: string): Record<string, unknown> => {
 };
 
 const parseVersion = (raw: string): number => {
-  if (!/^[1-9][0-9]*$/.test(raw)) throw new InvalidArgumentError("版は 1 以上の整数");
+  if (!/^[1-9][0-9]*$/.test(raw)) throw new InvalidArgumentError("バージョンは 1 以上の整数");
   return Number(raw);
 };
 
@@ -118,7 +118,7 @@ const paramsNote = (params: readonly ScriptParam[]): string =>
     ? ""
     : `  値:${params.map((p) => `${p.name}${p.kind === "secret" ? (p.archive === "keep" ? "(秘・keep)" : "(秘)") : ""}${p.required ? "!" : ""}`).join(",")}`;
 
-/** 中身を隠す版にだけ、そう添える */
+/** 中身を隠すバージョンにだけ、そう添える */
 const archiveNote = (archive: ScriptArchive): string =>
   archive === "digest" ? "  中身はアーカイブに残さない" : "";
 
@@ -158,7 +158,7 @@ const program = new Command()
 
 program
   .command("add")
-  .description("Capture script を 1 本足す。版は自動で採番する (中身が同じなら足さない)")
+  .description("Capture script を 1 本足す。バージョンは自動で採番する (中身が同じなら足さない)")
   .argument("<id>", "報告と archive に出る名前 (例: autoscroll)")
   .requiredOption(
     "--file <path>",
@@ -184,7 +184,7 @@ program
   .addOption(
     new Option(
       "--archive <what>",
-      "アーカイブに残す物。source は JavaScript と名前、digest は別名と指紋だけ (省けば最新版と同じ。初めての版は source)",
+      "アーカイブに残す物。source は JavaScript と名前、digest は別名と指紋だけ (省けば最新バージョンと同じ。最初のバージョンは source)",
     ).choices(["source", "digest"]),
   )
   .addOption(databaseUrlOption)
@@ -232,7 +232,7 @@ program
         process.stdout.write(
           `${result.reused ? "=" : "✓"} ${id} v${String(result.version)}  ${opts.phase}  ` +
             `sha256:${result.sha256.slice(0, 12)}…  ` +
-            `${result.reused ? "中身が同じなので、版は増やしていない" : "足した"}` +
+            `${result.reused ? "中身が同じなので、バージョンは増やしていない" : "足した"}` +
             `${sitesNote(opts.site ?? [])}${paramsNote(opts.params ?? [])}${archiveNote(result.archive)}\n`,
         );
       });
@@ -246,16 +246,16 @@ program
  * 読み込みの後か) であって、打つ人の選択ではない。`--phase` を打ち間違えると、
  * 遷移の前に入れるはずのコードが読み込みの後に 1 回だけ走り、**しかも成功する**。
  *
- * 中身が同じものは版が増えない (`addScript`) ので、**何度流しても構わない**。
+ * 中身が同じものはバージョンが増えない (`addScript`) ので、**何度流しても構わない**。
  * 置き場所を移したあとの流し直しも、capture-ledger から見れば何も起きない。
  *
- * **既定に入るか (`enabled`) もカタログが正。** `default: false` の id は全版を無効にする —— 最新版だけを
- * 無効にすると、既定は「有効な版の中の最新」を選ぶので古い版が昇格する (`setScriptEnabled` を見ること)。
- * `default` が真 (省いた) なら、取り込んだ版を有効にする。CLI の `enable`・`disable` で手で替えた物も、
+ * **既定に入るか (`enabled`) もカタログが正。** `default: false` の id は全てのバージョンを無効にする —— 最新バージョンだけを
+ * 無効にすると、既定は「有効なバージョンの中の最新」を選ぶので古いバージョンが昇格する (`setScriptEnabled` を見ること)。
+ * `default` が真 (省いた) なら、取り込んだバージョンを有効にする。CLI の `enable`・`disable` で手で替えた物も、
  * 次の import でカタログに戻る。
  *
- * **既定の実行順もカタログが正。** 項目の並びの添字を、各 id の全部の版に書く (`setScriptPositions`)。
- * 版が増えなくても書くので、並びだけを変えたカタログも流し直せば効く。
+ * **既定の実行順もカタログが正。** 項目の並びの添字を、各 id の全てのバージョンに書く (`setScriptPositions`)。
+ * バージョンが増えなくても書くので、並びだけを変えたカタログも流し直せば効く。
  *
  * 同じ置き場所の types/host.d.ts (受け皿 `__bh` の型) も写す (`host_types`・`020`)。Capture scripts の source を
  * 読む人に見せる写しで、走るものではない —— 無ければ言って、capture scripts だけを入れる。
@@ -396,7 +396,7 @@ program
           params: entry.params,
         });
         if (!result.reused) added += 1;
-        // 既定に入るかはカタログが正 (上の説明)。外すなら全版、入れるなら取り込んだ版
+        // 既定に入るかはカタログが正 (上の説明)。外すなら全てのバージョン、入れるなら取り込んだバージョン
         await setScriptEnabled(
           db,
           entry.default
@@ -406,13 +406,13 @@ program
         process.stdout.write(
           `${result.reused ? "=" : "✓"} ${entry.id} v${String(result.version)}  ` +
             `${entry.phase.padEnd(8)}  sha256:${result.sha256.slice(0, 12)}…  ` +
-            `${result.reused ? "中身が同じなので、版は増やしていない" : "足した"}` +
+            `${result.reused ? "中身が同じなので、バージョンは増やしていない" : "足した"}` +
             `${entry.category === null ? "" : `  分類 ${entry.category}`}` +
             `${sitesNote(entry.sites)}${paramsNote(entry.params)}${archiveNote(result.archive)}` +
-            `${entry.default ? "" : "  既定に入らない (全版を無効にした)"}\n`,
+            `${entry.default ? "" : "  既定に入らない (全てのバージョンを無効にした)"}\n`,
         );
       }
-      // 版が増えなくても書く。並びだけを変えたカタログも、流し直せば効く
+      // バージョンが増えなくても書く。並びだけを変えたカタログも、流し直せば効く
       await setScriptPositions(
         db,
         catalog.map((entry) => entry.id),
@@ -423,7 +423,7 @@ program
         catalog.map((entry) => ({ id: entry.id, category: entry.category })),
       );
       process.stdout.write(
-        `${dir}: ${String(catalog.length)} 本を読み、${String(added)} 本が新しい版になった\n`,
+        `${dir}: ${String(catalog.length)} 本を読み、${String(added)} 本が新しいバージョンになった\n`,
       );
       if (hostTypes === undefined) {
         process.stdout.write(`${typesPath} が無い。受け皿の型は取り込んでいない\n`);
@@ -433,7 +433,7 @@ program
       process.stdout.write(
         `${types.reused ? "=" : "✓"} host.d.ts v${String(types.version)}  ` +
           `sha256:${types.sha256.slice(0, 12)}…  ` +
-          `${types.reused ? "中身が同じなので、版は増やしていない" : "足した"}\n`,
+          `${types.reused ? "中身が同じなので、バージョンは増やしていない" : "足した"}\n`,
       );
     });
   });
@@ -446,9 +446,9 @@ const describeRow = (row: ScriptRow): string =>
 
 program
   .command("list")
-  .description("Capture scripts を並べる。既定は各 id の最新版だけ")
-  .argument("[id]", "この id だけ (--all と合わせると、その id の版の並び)")
-  .option("--all", "版を全部")
+  .description("Capture scripts を並べる。既定は各 id の最新バージョンだけ")
+  .argument("[id]", "この id だけ (--all と合わせると、その id のバージョンの並び)")
+  .option("--all", "全てのバージョン")
   .option("--json", "JSON で出す")
   .option(
     "--seed <url>",
@@ -463,7 +463,7 @@ program
     ) => {
       await withDb(opts.databaseUrl, async (db) => {
         if (opts.seed !== undefined) {
-          // 起点で選ぶのは各 id の最新版だけなので、id や --all とは一緒に使えない
+          // 起点で選ぶのは各 id の最新バージョンだけなので、id や --all とは一緒に使えない
           if (rawId !== undefined || opts.all === true)
             return fail("--seed は id・--all と一緒に使えない");
           const parsed = opts.seed.map((raw) => parseHttpUrl(raw));
@@ -509,7 +509,7 @@ program
         const enabled = rows.filter((row) => row.enabled).length;
         process.stdout.write(
           `${String(rows.length)} 行 (有効 ${String(enabled)}・無効 ${String(rows.length - enabled)})。` +
-            "何も指定しないクロールは、有効な各 id の最新版のうち、対象サイトの無い物と、起点に合う物を走らせる " +
+            "何も指定しないクロールは、有効な各 id の最新バージョンのうち、対象サイトの無い物と、起点に合う物を走らせる " +
             "(--seed で見る)\n",
         );
       });
@@ -518,14 +518,14 @@ program
 
 program
   .command("show")
-  .description("source をそのまま出す。版を省くと最新版、書けばその版 (無効な版も)")
+  .description("source をそのまま出す。バージョンを省くと最新、書けばそのバージョン (無効でも出す)")
   .argument("<id>", "capture script の id")
-  .addOption(new Option("--version <n>", "この版").argParser(parseVersion))
+  .addOption(new Option("--version <n>", "このバージョン").argParser(parseVersion))
   .addOption(databaseUrlOption)
   .action(async (rawId: string, opts: { version?: number; databaseUrl: string }) => {
     await withDb(opts.databaseUrl, async (db) => {
       const id = nonEmpty(rawId);
-      // 版を省いたときは、名指しの解決と同じ道で版を決める —— 「クロールが送るのはこれ」と
+      // バージョンを省いたときは、名指しの解決と同じ道でバージョンを決める —— 「クロールが送るのはこれ」と
       // 同じものを見せるため。1 本だけ頼むので、重ね (`duplicate`) は起きない。
       const resolved = await resolveScripts(db, [{ catalog: id }]);
       if (resolved.kind !== "ok") return fail(`登録されていない: ${resolved.ids.join(", ")}`);
@@ -540,7 +540,7 @@ program
 
 program
   .command("types")
-  .description("受け皿 __bh の型 (import が写した、いちばん新しい版) をそのまま出す")
+  .description("受け皿 __bh の型 (import が写した、いちばん新しいバージョン) をそのまま出す")
   .addOption(databaseUrlOption)
   .action(async (opts: { databaseUrl: string }) => {
     await withDb(opts.databaseUrl, async (db) => {
@@ -559,14 +559,14 @@ const toggle = (name: "enable" | "disable", enabled: boolean): void => {
     .command(name)
     .description(
       enabled
-        ? "既定の顔ぶれに戻す (版を省くと、その id の全版)"
+        ? "既定の顔ぶれに戻す (バージョンを省くと、その id の全て)"
         : "既定の顔ぶれから外す (消さない。クロールの scripts で名指しすれば走る)",
     )
     .argument("<id...>", "capture script の id")
     .addOption(
       new Option(
         "--version <n>",
-        "この版だけ。**省くとその id の全版** —— 最新版だけ外すと古い版が既定に昇格する",
+        "このバージョンだけ。**省くと全てのバージョン** —— 最新だけを外すと、古いバージョンが既定に昇格する",
       ).argParser(parseVersion),
     )
     .addOption(databaseUrlOption)
@@ -593,9 +593,11 @@ toggle("disable", false);
 
 program
   .command("rm")
-  .description("行を消す。版を省くと、その id の全版。履歴を残したいなら disable する")
+  .description(
+    "行を消す。バージョンを省くと、その id の全てを消す。履歴を残したいなら disable する",
+  )
   .argument("<id...>", "capture script の id")
-  .addOption(new Option("--version <n>", "この版だけ").argParser(parseVersion))
+  .addOption(new Option("--version <n>", "このバージョンだけ").argParser(parseVersion))
   .addOption(databaseUrlOption)
   .action(async (ids: string[], opts: { version?: number; databaseUrl: string }) => {
     await withDb(opts.databaseUrl, async (db) => {
@@ -608,7 +610,7 @@ program
       }
       for (const row of result.changed) {
         process.stdout.write(
-          `✓ ${row.id}  ${opts.version === undefined ? "全版を" : `v${String(opts.version)} を`}消した\n`,
+          `✓ ${row.id}  ${opts.version === undefined ? "全てのバージョンを" : `v${String(opts.version)} を`}消した\n`,
         );
       }
     });

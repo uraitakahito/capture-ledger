@@ -23,11 +23,11 @@ import { recordingDb } from "./recording-db.js";
 /**
  * Capture scripts を読む芯 (`src/scripts/store.ts`) が、**実際に組む SQL** を見る。
  *
- * 代役は Kysely 本体に SQL を組ませて記録する (`recording-db.ts`)。版の絞り込みを書き忘れれば、
+ * 代役は Kysely 本体に SQL を組ませて記録する (`recording-db.ts`)。バージョンの絞り込みを書き忘れれば、
  * SQL の文字列にそれが出る。Postgres で本当に通るかは、CI の `src/tools/scripts-smoke.ts` が見る。
  */
-describe("Capture script の 1 版を読む", () => {
-  it("id と版で絞り、source と渡す値まで 1 行だけ引く", async () => {
+describe("Capture script の 1 つのバージョンを読む", () => {
+  it("id とバージョンで絞り、source と渡す値まで 1 行だけ引く", async () => {
     const row = { id: "autoscroll", version: 1, source: "// a\n" };
     const { db, queries } = recordingDb([[row]]);
 
@@ -42,7 +42,7 @@ describe("Capture script の 1 版を読む", () => {
     expect(result).toEqual(row);
   });
 
-  it("有効かどうかでは絞らない（無効な版も、過去のクロールが走らせた物）", async () => {
+  it("有効かどうかでは絞らない（無効なバージョンも、過去のクロールが走らせた物）", async () => {
     const { db, queries } = recordingDb([[]]);
 
     const result = await readScript(db, "autofetch", 3);
@@ -62,7 +62,7 @@ describe("Capture script の 1 版を読む", () => {
 });
 
 describe("Capture scripts を並べる", () => {
-  it("id を渡せば、その id だけに絞る（版を全部なら distinct on を付けない）", async () => {
+  it("id を渡せば、その id だけに絞る（全てのバージョンなら distinct on を付けない）", async () => {
     const { db, queries } = recordingDb([[]]);
 
     await listScripts(db, { allVersions: true, id: "autoscroll" });
@@ -74,7 +74,7 @@ describe("Capture scripts を並べる", () => {
     expect(queries[0]?.parameters).toEqual(["autoscroll"]);
   });
 
-  it("id を渡さなければ絞らず、各 id の最新版だけ（いままでどおり）", async () => {
+  it("id を渡さなければ絞らず、各 id の最新バージョンだけ（いままでどおり）", async () => {
     const { db, queries } = recordingDb([[]]);
 
     await listScripts(db);
@@ -87,7 +87,7 @@ describe("Capture scripts を並べる", () => {
 });
 
 describe("受け皿の型を足す", () => {
-  it("いちばん新しい版と中身が同じなら、版を増やさない（INSERT を出さない）", async () => {
+  it("いちばん新しいバージョンと中身が同じなら、バージョンを増やさない（INSERT を出さない）", async () => {
     const { db, queries } = recordingDb([
       [{ version: 1, source: "declare var __bh: {};\n", sha256: "ab" }],
     ]);
@@ -101,7 +101,7 @@ describe("受け皿の型を足す", () => {
     expect(result).toEqual({ version: 1, sha256: "ab", reused: true });
   });
 
-  it("中身が違えば、最新 + 1 の版で足す", async () => {
+  it("中身が違えば、最新 + 1 のバージョンで足す", async () => {
     const { db, queries } = recordingDb([
       [{ version: 1, source: "declare var __bh: {};\n", sha256: "ab" }],
       [{ version: 2, sha256: "cd" }],
@@ -133,7 +133,7 @@ describe("受け皿の型を足す", () => {
 });
 
 describe("受け皿の型を読む", () => {
-  it("いちばん新しい版を 1 つだけ、バイト数つきで引く", async () => {
+  it("いちばん新しいバージョンを 1 つだけ、バイト数つきで引く", async () => {
     const { db, queries } = recordingDb([[]]);
 
     const result = await readHostTypes(db);
@@ -209,7 +209,7 @@ describe("走らせるものを決める（scripts を省いた頼み）", () =>
     position,
   });
 
-  it("有効な各 id の最新版を引き、対象サイトで絞るのは引いた後（SQL に対象サイトの条件を書かない）", async () => {
+  it("有効な各 id の最新バージョンを引き、対象サイトで絞るのは引いた後（SQL に対象サイトの条件を書かない）", async () => {
     const { db, queries } = recordingDb([[]]);
 
     await resolveScripts(db, undefined, ["site.test"]);
@@ -220,8 +220,8 @@ describe("走らせるものを決める（scripts を省いた頼み）", () =>
     );
   });
 
-  it("対象サイトの無い物と、起点に合う物だけを残す（合わない最新版の代わりに古い版を出さない）", async () => {
-    // DB が返すのは各 id の最新版だけ。google-results は v2 だけが来る（v1 に対象サイトが無くても出てこない）
+  it("対象サイトの無い物と、起点に合う物だけを残す（合わない最新バージョンの代わりに古いバージョンを出さない）", async () => {
+    // DB が返すのは各 id の最新バージョンだけ。google-results は v2 だけが来る（v1 に対象サイトが無くても出てこない）
     const { db } = recordingDb([
       [
         row("autofetch", 1, []),
@@ -306,7 +306,7 @@ describe("走らせるものを決める（scripts を省いた頼み）", () =>
 });
 
 describe("既定の実行順を書く（カタログの並び）", () => {
-  it("並びの添字を、各 id の全部の版に書く（版を絞らない・1 つのトランザクション）", async () => {
+  it("並びの添字を、各 id の全てのバージョンに書く（バージョンを絞らない・1 つのトランザクション）", async () => {
     const { db, queries } = recordingDb([]);
 
     await setScriptPositions(db, ["autoscroll", "autofetch"]);
@@ -324,7 +324,7 @@ describe("既定の実行順を書く（カタログの並び）", () => {
 });
 
 describe("分類を書く（catalog の category。054）", () => {
-  it("各 id の全部の版に、その値を書く（null は分類なし・版を絞らない・1 つのトランザクション）", async () => {
+  it("各 id の全てのバージョンに、その値を書く（null は分類なし・バージョンを絞らない・1 つのトランザクション）", async () => {
     const { db, queries } = recordingDb([]);
 
     await setScriptCategories(db, [
@@ -343,7 +343,7 @@ describe("分類を書く（catalog の category。054）", () => {
     expect(queries[2]?.parameters).toEqual([null, "egov-law-search"]);
   });
 
-  it("新しい版は最新版の分類を受け継ぐ（手で足した版が分類なしに落ちない）", async () => {
+  it("新しいバージョンは最新バージョンの分類を受け継ぐ（手で足したバージョンが分類なしに落ちない）", async () => {
     const latest = {
       version: 1,
       source: "old;",
@@ -364,7 +364,7 @@ describe("分類を書く（catalog の category。054）", () => {
   });
 });
 
-describe("新しい版は順を受け継ぐ", () => {
+describe("新しいバージョンは順を受け継ぐ", () => {
   const latest = {
     version: 1,
     source: "old;",
@@ -375,7 +375,7 @@ describe("新しい版は順を受け継ぐ", () => {
     position: 2,
   };
 
-  it("最新版の position を新しい版に書く（手で足した版が後ろへ飛ばない）", async () => {
+  it("最新バージョンの position を新しいバージョンに書く（手で足したバージョンが後ろへ飛ばない）", async () => {
     const { db, queries } = recordingDb([[latest], [{ version: 2, sha256: "h" }]]);
 
     await addScript(db, { id: "autofetch", phase: "behavior", source: "new;" });
@@ -385,7 +385,7 @@ describe("新しい版は順を受け継ぐ", () => {
     expect(insert?.parameters).toContain(2);
   });
 
-  it("最初の版には書かない（列の既定に任せる）", async () => {
+  it("最初のバージョンには書かない（列の既定に任せる）", async () => {
     const { db, queries } = recordingDb([[], [{ version: 1, sha256: "h" }]]);
 
     await addScript(db, { id: "autofetch", phase: "behavior", source: "new;" });
@@ -395,7 +395,7 @@ describe("新しい版は順を受け継ぐ", () => {
 });
 
 describe("選べる capture scripts（GET /api/capture-scripts）", () => {
-  it("各 id に 1 行。有効な版があればその最新、無ければ最新版（既定に入らない物も載せる）", async () => {
+  it("各 id に 1 行。有効なバージョンがあればその最新、無ければ最新バージョン（既定に入らない物も載せる）", async () => {
     const { db, queries } = recordingDb([[]]);
 
     await pickable(db);
@@ -418,7 +418,7 @@ describe("選べる capture scripts（GET /api/capture-scripts）", () => {
   });
 });
 
-describe("有効な各 id の最新版（既定が空のときの 400 が使う）", () => {
+describe("有効な各 id の最新バージョン（既定が空のときの 400 が使う）", () => {
   it("対象サイトつきで、サイト用の capture scripts も入れる（source は引かない）", async () => {
     const { db, queries } = recordingDb([[]]);
 
@@ -575,7 +575,7 @@ describe("宣言を足す（対象サイトと同じ扱い）", () => {
     expect(result).toEqual(row);
   });
 
-  it("宣言を渡さなければ、中身が同じなら版を増やさない（意見が無い）", async () => {
+  it("宣言を渡さなければ、中身が同じならバージョンを増やさない（意見が無い）", async () => {
     const { db, queries } = recordingDb([[latest]]);
 
     const result = await addScript(db, { id: "egov-law-search", phase: "behavior", source: "x;" });
@@ -584,7 +584,7 @@ describe("宣言を足す（対象サイトと同じ扱い）", () => {
     expect(result.reused).toBe(true);
   });
 
-  it("違う宣言を渡せば、中身が同じでも版を足し、宣言を JSON で書く", async () => {
+  it("違う宣言を渡せば、中身が同じでもバージョンを足し、宣言を JSON で書く", async () => {
     const { db, queries } = recordingDb([[latest], [{ version: 2, sha256: "h" }]]);
     const params = [
       { name: "query", kind: "variable" as const, required: true, summary: "検索語" },
@@ -603,7 +603,7 @@ describe("宣言を足す（対象サイトと同じ扱い）", () => {
     expect(result.version).toBe(2);
   });
 
-  it("同じ宣言を渡せば、版を増やさない", async () => {
+  it("同じ宣言を渡せば、バージョンを増やさない", async () => {
     const { db, queries } = recordingDb([[latest]]);
 
     await addScript(db, {
@@ -616,9 +616,9 @@ describe("宣言を足す（対象サイトと同じ扱い）", () => {
     expect(queries.map((q) => q.sql.split(" ")[0])).toEqual(["begin", "select", "commit"]);
   });
 
-  it("jsonb が鍵の順を並べ替えて返しても、同じ宣言・同じ options と見なす（版を増やさない）", async () => {
+  it("jsonb が鍵の順を並べ替えて返しても、同じ宣言・同じ options と見なす（バージョンを増やさない）", async () => {
     // Postgres の jsonb は短い鍵を先に並べる。書いた順 (name, kind, required, summary) のまま文字列で比べると、
-    // 2 度目の import が毎回新しい版を足す (CI の smoke で実測)
+    // 2 度目の import が毎回新しいバージョンを足す (CI の smoke で実測)
     const fromJsonb = {
       ...latest,
       params: [{ kind: "variable", name: "query", summary: "検索語", required: false }],
@@ -655,13 +655,13 @@ describe("アーカイブに残す物を足す", () => {
     return { result, insert: queries.find((q) => q.sql.startsWith("insert")) };
   };
 
-  it("省けば最新版の物を受け継ぐ —— 隠していた物を、中身を直しただけで残し始めない", async () => {
+  it("省けば最新バージョンの物を受け継ぐ —— 隠していた物を、中身を直しただけで残し始めない", async () => {
     const { result, insert } = await add(latest, { source: "y;" });
     expect(result).toMatchObject({ version: 4, archive: "digest" });
     expect(insert?.parameters).toContain("digest");
   });
 
-  it("違う物を渡せば、中身が同じでも版を足す。同じ物なら足さない", async () => {
+  it("違う物を渡せば、中身が同じでもバージョンを足す。同じ物なら足さない", async () => {
     expect((await add(latest, { archive: "source" })).result).toMatchObject({
       version: 4,
       archive: "source",
@@ -669,7 +669,7 @@ describe("アーカイブに残す物を足す", () => {
     expect((await add(latest, { archive: "digest" })).result.reused).toBe(true);
   });
 
-  it("隠す版が渡す値を持つことになるなら、足さずに断る。最新版が持つ値も、黙って落とさない", async () => {
+  it("隠すバージョンが渡す値を持つことになるなら、足さずに断る。最新バージョンが持つ値も、黙って落とさない", async () => {
     const tuned = { ...latest, archive: "source", options: { n: 1 } };
     for (const [row, input] of [
       [latest, { options: { n: 1 } }],
@@ -698,7 +698,7 @@ describe("対象サイトを足す（options と同じ扱い）", () => {
     archive: "source",
   };
 
-  it("対象サイトを渡さなければ、中身が同じなら版を増やさない（意見が無い）", async () => {
+  it("対象サイトを渡さなければ、中身が同じならバージョンを増やさない（意見が無い）", async () => {
     const { db, queries } = recordingDb([[latest]]);
 
     const result = await addScript(db, { id: "example-title", phase: "behavior", source: "x;" });
@@ -707,7 +707,7 @@ describe("対象サイトを足す（options と同じ扱い）", () => {
     expect(result.reused).toBe(true);
   });
 
-  it("違う対象サイトを渡せば、中身が同じでも版を足す", async () => {
+  it("違う対象サイトを渡せば、中身が同じでもバージョンを足す", async () => {
     const { db, queries } = recordingDb([[latest], [{ version: 2, sha256: "h" }]]);
 
     const result = await addScript(db, {
@@ -722,7 +722,7 @@ describe("対象サイトを足す（options と同じ扱い）", () => {
     expect(result.version).toBe(2);
   });
 
-  it("同じ対象サイトを渡せば、版を増やさない", async () => {
+  it("同じ対象サイトを渡せば、バージョンを増やさない", async () => {
     const { db, queries } = recordingDb([[latest]]);
 
     await addScript(db, {

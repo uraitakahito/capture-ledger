@@ -1,18 +1,18 @@
 /**
- * Capture scripts を読むエンドポイント。**一覧は身元だけ、中身は 1 版のエンドポイント。**
+ * Capture scripts を読むエンドポイント。**一覧は身元だけ、中身は 1 つのバージョンのエンドポイント。**
  *
  * | エンドポイント | 返すもの |
  * | --- | --- |
- * | `GET /api/capture-scripts` | 有効な各 id の最新版の身元と対象サイトと宣言 (サイト用の capture scripts も。何も指定しないクロールが走らせるのは、対象サイトの無い物と起点に合う物) |
- * | `GET /api/capture-scripts/:id/versions` | 1 つの id の版の並び (新しい順)。**source は返さない** |
- * | `GET /api/capture-scripts/:id/versions/:version` | 1 版を丸ごと (source・渡す値・対象サイト・宣言・有効か・取り込んだ時刻) |
- * | `GET /api/host-types` | 受け皿 `__bh` の型のいちばん新しい版 (読む人に見せる写し。`020`) |
+ * | `GET /api/capture-scripts` | 有効な各 id の最新バージョンの身元と対象サイトと宣言 (サイト用の capture scripts も。何も指定しないクロールが走らせるのは、対象サイトの無い物と起点に合う物) |
+ * | `GET /api/capture-scripts/:id/versions` | 1 つの id のバージョンの並び (新しい順)。**source は返さない** |
+ * | `GET /api/capture-scripts/:id/versions/:version` | 1 つのバージョンを丸ごと (source・渡す値・対象サイト・宣言・有効か・取り込んだ時刻) |
+ * | `GET /api/host-types` | 受け皿 `__bh` の型のいちばん新しいバージョン (読む人に見せる写し。`020`) |
  * | `POST /api/capture-scripts/check` | 書きかけの TS の変数の宣言と誤り。行を立てない。capture-workbench が欄を作るのに使う |
  *
  * 一覧が身元と対象サイトと宣言と、アーカイブに残す物 (`id` / `version` / `phase` / `sha256` / `sites` / `params` / `archive`) だけなのは、何が走るかを知るのに
- * 要るのが「どれの何版か」「どの起点で走るか」「どの値を読むか」だから。workbench は `params` で、新しいクロールの
- * 画面に変数の欄を並べる (`024`)。中身は 1 版のエンドポイント・`pnpm run capture-scripts show`・アーカイブ (`behaviors/custom.jsonl`。
- * phase が preload の物は `preload/scripts.jsonl`。どちらも変換後の JS) に在る。1 版のエンドポイントは**有効かどうかを見ない** —— 無効な版も、過去のクロールが
+ * 要るのが「どれのどのバージョンか」「どの起点で走るか」「どの値を読むか」だから。workbench は `params` で、新しいクロールの
+ * 画面に変数の欄を並べる (`024`)。中身は 1 つのバージョンのエンドポイント・`pnpm run capture-scripts show`・アーカイブ (`behaviors/custom.jsonl`。
+ * phase が preload の物は `preload/scripts.jsonl`。どちらも変換後の JS) に在る。1 つのバージョンのエンドポイントは**有効かどうかを見ない** —— 無効なバージョンも、過去のクロールが
  * 走らせた物で、読み返す相手になる。
  *
  * ## なぜ顔ぶれのエンドポイントが要るのか
@@ -23,7 +23,7 @@
  * 「全部 ✓ なら、クロールを始めれば最後まで走る設定になっている」と名乗っているので、
  * 頼む前に空かどうかを言えなければ、その約束が嘘になる。
  *
- * 一覧は `pickable(db)` —— 各 id に 1 行、既定で走る版（有効な版の中の最新）か、無ければ最新版を、
+ * 一覧は `pickable(db)` —— 各 id に 1 行、既定で走るバージョン（有効なバージョンの中の最新）か、無ければ最新バージョンを、
  * サイト用の capture scripts（対象サイトのある物。`021`）も含めて返す。`enabled` が既定に入るかで、既定に入らない物
  * （カタログの `default: false`）も名指しすれば走るので載せる。既定で走るのは `enabled` の物のうち対象サイトの無い物と、
  * 起点に合う物で、選ぶのはクロールを始めるときの `resolveScripts`（起点を見る）。workbench はこの一覧で対象サイトと
@@ -35,7 +35,7 @@
  * 全部 `POST /api/crawls` と同じ `maySubmit` —— **始められる者だけが、何が走るかを見られる。**
  * 許可が無い者には、**何も無い時と同じ答え**を返す (在ることを漏らさない)。名指しの無い一覧 (集まりの頭。
  * `GET /api/capture-scripts`) は 200 の空で、`/api/crawls`・`/api/schedules`・`/api/archives` と同じ。名指す物と、
- * その下の一覧・検査・書き込み (版の並び・1 版・受け皿の型・`POST /api/capture-scripts/check`) は 404 で、
+ * その下の一覧・検査・書き込み (バージョンの並び・1 つのバージョン・受け皿の型・`POST /api/capture-scripts/check`) は 404 で、
  * `GET /api/crawls/:id` とその下と同じ (CAPTURE-524)。
  */
 import { createHash } from "node:crypto";
@@ -114,7 +114,7 @@ export const registerScriptsRoute = (app: FastifyInstance, deps: ScriptsRouteDep
     });
   });
 
-  /** 1 つの id の版。新しい順。**source は返さない**（読むのは 1 版のエンドポイント）。無い id は 404。 */
+  /** 1 つの id のバージョン。新しい順。**source は返さない**（読むのは 1 つのバージョンのエンドポイント）。無い id は 404。 */
   app.get<{ Params: { id: string } }>(
     "/api/capture-scripts/:id/versions",
     {
@@ -147,7 +147,7 @@ export const registerScriptsRoute = (app: FastifyInstance, deps: ScriptsRouteDep
   );
 
   /**
-   * 1 版を丸ごと。**有効かどうかは見ない**（`readScript`）。版は 1 以上の整数で、数でなければ
+   * 1 つのバージョンを丸ごと。**有効かどうかは見ない**（`readScript`）。バージョンは 1 以上の整数で、数でなければ
    * 許可を見る前に 400。
    */
   app.get<{ Params: { id: string; version: number } }>(

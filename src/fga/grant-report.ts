@@ -29,7 +29,7 @@ export const describeGrant = (report: GrantReport): string => {
     ? `${user} は ${org} のクロールを始められます`
     : `${user} は ${org} のクロールを始められません`;
   // 消したのにまだ始められる: 別の関係が残っている。黙ると「消えた」と読まれる。
-  // 書いたのに始められない: 指している model の `can_submit` が、この版の `fga/model.fga` と違う。
+  // 書いたのに始められない: 指している model の `can_submit` が、このバージョンの `fga/model.fga` と違う。
   const note =
     remove && canSubmit
       ? "。ほかの関係で許されています"

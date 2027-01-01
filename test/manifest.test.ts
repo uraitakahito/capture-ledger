@@ -516,7 +516,7 @@ describe("readManifest", () => {
     expect(readManifest({ ...v12Manifest, artifacts }).artifacts).toEqual(artifacts);
   });
 
-  /** BrowserHive が項目を足す版上げで、capture-ledger が止まらないため。 */
+  /** BrowserHive が項目を足すバージョンを出しても、capture-ledger が止まらないため。 */
   it("契約に無い項目は通す", () => {
     expect(readManifest({ ...v12Manifest, addedInV13: 1 }).taskId).toBe("01J8Z0");
   });

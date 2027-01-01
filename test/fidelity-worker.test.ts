@@ -169,7 +169,7 @@ describe("再生の確かめの周回", () => {
 
   it.each([
     ["塞がっている", refused(429, "busy"), "busy", 0],
-    ["版が変わった", refused(409, "version-mismatch"), "version-mismatch", 0],
+    ["バージョンが変わった", refused(409, "version-mismatch"), "version-mismatch", 0],
     ["token が違う", refused(401, "unauthorized"), "unauthorized", MISCONFIGURED_DELAY_MS],
     ["宛先が違う", refused(400, "url-not-allowed"), "url-not-allowed", MISCONFIGURED_DELAY_MS],
     ["外へ出られる形", refused(503, "not-isolated"), "not-isolated", MISCONFIGURED_DELAY_MS],
@@ -304,7 +304,7 @@ describe("再生の確かめの周回", () => {
     expect(named("claim")).toHaveLength(1);
   });
 
-  it("時計は、サービスの版と最後の周の様子を言う。届かなくなっても、版は残る", async () => {
+  it("時計は、サービスのバージョンと最後の周の様子を言う。届かなくなっても、バージョンは残る", async () => {
     vi.useFakeTimers();
     const { deps } = setup([answered()]);
     let up = true;

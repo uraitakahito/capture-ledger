@@ -230,7 +230,7 @@ describe("クロールのページを読む", () => {
           reason: null,
           taskId: TASK,
           archiveId: ARCHIVE,
-          // WACZ を撮った時刻と、その WACZ が最初に入った合本の版 (`027`)
+          // WACZ を撮った時刻と、その WACZ が最初に入った合本のバージョン (`027`)
           capturedAt: CAPTURED_AT,
           bundledRev: 2,
           logCounts: { debug: 0, info: 12, warn: 1, error: 0, dropped: 0 },

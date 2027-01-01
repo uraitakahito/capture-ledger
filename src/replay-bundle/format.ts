@@ -1,7 +1,7 @@
 /**
  * 合本の形 v1 を組む。**純粋な部分** —— 保管庫も DB も知らないので、どちらも立てずに確かめられる
  * (`search/document.ts` と同じ切り方)。I/O は `replay-bundle/inspect.ts` (WACZ を検める) と
- * `replay-bundle/write.ts` (版を払い出して書く)。
+ * `replay-bundle/write.ts` (バージョンを払い出して書く)。
  *
  * 合本は、クロールの WACZ を全部並べた `replay.json` (replay の `?source=` に渡す物) と、そのページの行を全部並べた
  * `pages.json` (replayweb-player が `pagesQueryUrl` に答えるために読む物) の組。形の約束は replayweb-player の
@@ -10,7 +10,7 @@
  * ## 並び
  *
  * - `resources`: **起点 (深さ 0) の WACZ を先頭に**、深さ・撮った時刻の順。決まった順にして、人が読む順と、
- *   版どうしで比べられる形にするため。replay (ReplayWeb.page 2.5.0) がページの中で見つからない物 (favicon など) を
+ *   バージョンどうしで比べられる形にするため。replay (ReplayWeb.page 2.5.0) がページの中で見つからない物 (favicon など) を
  *   探す 3 本は、この並びではなく WACZ の名前の順で選ばれる (replayweb-player の docs/replay-bundle.md。段 1 で確かめた)
  * - `initialPages`: `pages.json` の行を、**`/q/` の問いなしの並び (深さ → 時刻 → id)** で 25 行まで。文書の行も
  *   DOM の写しの行 (after-load・after-capture-scripts) も入れる。replay は一覧の 1 ページ目をここから作り (問い合わせの
@@ -38,7 +38,7 @@
  * 終わったクロールの合本は、`replay.json` の sha256 に wacz-signer の署名を貰い、同じ置き場に
  * `replay-digest.json` を書く (`replay-bundle/write.ts`)。だから**クロールについて証したい事は、どれも
  * replay.json の中に書く**: WACZ ごとの sha256 (`resources[].hash`)、`pages.json` の sha256 (`pagesHash`)、
- * 外した WACZ (`skippedResources`)、版を払い出した時のクロールの状態 (`crawlState`・`stopReason`・`finishedAt`)。
+ * 外した WACZ (`skippedResources`)、バージョンを払い出した時のクロールの状態 (`crawlState`・`stopReason`・`finishedAt`)。
  * バイト列はここで 1 度だけ作り、hash を計るのと保管庫に置くのに同じ Buffer を使う (作り直すと、署名した物と
  * 置いた物が別のバイト列になりうる)。
  *
@@ -52,7 +52,7 @@ import type { CrawlState, CrawlStopReason } from "../db/database.js";
 import type { PageLine } from "../search/document.js";
 import type { SignedData } from "./verify-signed-data.js";
 
-/** 合本の形の版。replayweb-player の docs/replay-bundle.md と対。 */
+/** 合本の形のバージョン。replayweb-player の docs/replay-bundle.md と対。 */
 export const REPLAY_BUNDLE_VERSION = 1;
 
 /** `initialPages` の行の数の上限。replay の一覧の 1 ページの大きさ。 */
@@ -172,7 +172,7 @@ export interface ReplayJson {
     depth: number | null;
     /** capture-ledger の時計で組んだ時刻。**主張にすぎない** —— 時刻として確かなのは署名の時刻印 (genTime) だけ。 */
     builtAt: string;
-    /** 版を払い出した時のクロールの状態。`running` の版には署名しない。 */
+    /** バージョンを払い出した時のクロールの状態。`running` のバージョンには署名しない。 */
     crawlState: CrawlState;
     stopReason: CrawlStopReason | null;
     finishedAt: string | null;
@@ -282,7 +282,7 @@ export interface ComposeInput {
   /** flow の段の深さ。記録だけ (作り直しの道具は null)。 */
   depth: number | null;
   builtAt: Date;
-  /** 版を払い出した時のクロールの状態と、終わった理由・時刻 (`crawls` の行。払い出しの行の鍵の下で読んだ物)。 */
+  /** バージョンを払い出した時のクロールの状態と、終わった理由・時刻 (`crawls` の行。払い出しの行の鍵の下で読んだ物)。 */
   crawlState: CrawlState;
   stopReason: CrawlStopReason | null;
   finishedAt: Date | null;

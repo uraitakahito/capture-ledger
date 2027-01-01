@@ -1,5 +1,5 @@
 /**
- * 合本のエンドポイント。クロールの WACZ を全部並べた `replay.json` と、そのページの行の `pages.json` を、新しい版として保管庫に書く
+ * 合本のエンドポイント。クロールの WACZ を全部並べた `replay.json` と、そのページの行の `pages.json` を、新しいバージョンとして保管庫に書く
  * (`replay-bundle/write.ts`)。replay はそれを 1 つのアーカイブとして開き、どの WACZ のページへもリンクで行ける。
  *
  * 呼ぶのはクロールの flow で、段の報告 (`POST /api/crawls/:id/pages`) の後・索引 (`POST /api/crawls/:id/index`) の
@@ -21,13 +21,13 @@
  *
  * ## 本文は `{depth}` だけ
  *
- * flow の段の深さで、`replay.json` に記録するだけ。**版ではない** —— 版は作るたびに capture-ledger が払い出す (作り直しで同じ
+ * flow の段の深さで、`replay.json` に記録するだけ。**バージョンではない** —— バージョンは作るたびに capture-ledger が払い出す (作り直しで同じ
  * 深さを 2 度書くため)。どの WACZ を入れるかも呼ぶ側に言わせない —— capture-ledger の `archives.crawl_id` が知っている
  * (索引のエンドポイントと同じ線引き)。
  *
  * ## 1 つの WACZ に包んで落とす (CAPTURE-33)
  *
- * `GET /api/crawls/:id/replay-bundle/wacz` は、合本 1 版を 1 つの WACZ (`multi-wacz-package`) に包んで流す
+ * `GET /api/crawls/:id/replay-bundle/wacz` は、合本の 1 つのバージョンを 1 つの WACZ (`multi-wacz-package`) に包んで流す
  * (`replay-bundle/package.ts`)。人に渡す file で、今の再生は置き換えない。
  *
  * - **使える人:** `can_submit` に加えて、入る WACZ の**全部**に `can_view` を訊く (`mayViewAllArchives`)。1 本でも
@@ -132,7 +132,7 @@ export const registerReplayBundleRoutes = (
   );
 
   /**
-   * 合本 1 版を 1 つの WACZ に包んで流す (CAPTURE-33)。`rev` を省けば capture-ledger が今指す版。
+   * 合本の 1 つのバージョンを 1 つの WACZ に包んで流す (CAPTURE-33)。`rev` を省けば capture-ledger が今指すバージョン。
    */
   app.get<{ Params: { id: string }; Querystring: { rev?: number } }>(
     "/api/crawls/:id/replay-bundle/wacz",

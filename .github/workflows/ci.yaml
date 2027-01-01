@@ -56,14 +56,14 @@ jobs:
     # non-empty string" で落ちる —— 変更の中身とは無関係に、必ず。
     #
     # 飛ばして失うものは無い。この job が見るのは「vendor した契約が submodule と
-    # 一致するか」と「compose の SeaweedFS の版が submodule の原本と同じか」で、
+    # 一致するか」と「compose の SeaweedFS のバージョンが submodule の原本と同じか」で、
     # Dependabot の PR が書き換えるのは package.json と lockfile (docker の entry なら
     # Dockerfile、github-actions の entry なら workflow) で、src/rpc/generated/ にも
     # docker-compose.yml にも触らないので、どれも動かない。
     # しかも main に入った直後の push で同じ job が (secrets 付きで) 走るため、
     # 検査そのものは消えない —— 前倒しでなくなるだけ。
     #
-    # **site.yaml の同じ if は事情が違う** —— あちらが見る docs のビルドは、依存の版上げで
+    # **site.yaml の同じ if は事情が違う** —— あちらが見る docs のビルドは、依存のバージョンを上げると
     # 壊れうる。飛ばして失うものが在るので、向こうのコメントを読むこと。
     #
     # 前倒しのまま保ちたいなら、repo の **Dependabot secrets** に
@@ -126,7 +126,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # setup-node より前に置くこと。cache: 'pnpm' は pnpm が PATH に居ないと
-      # ストアの場所を解決できない。版は package.json の packageManager から読む。
+      # ストアの場所を解決できない。バージョンは package.json の packageManager から読む。
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -170,7 +170,7 @@ jobs:
       # Capture scripts の CLI (pnpm run capture-scripts) を、本物の Postgres に当てる。
       #
       # Capture scripts を読むエンドポイントと同じ関数 (readScript・listScripts の id・受け皿の型) が Postgres で本当に
-      # 通るか、版を本当に絞るか、`020` の表が版を足すかを見るのは、ここだけ。自分の id
+      # 通るか、バージョンを本当に絞るか、`020` の表がバージョンを足すかを見るのは、ここだけ。自分の id
       # (smoke-<pid>) の行と、自分で足した型だけを足して、最後に消す。
       - name: Scripts CLI against Postgres
         run: pnpm run build:tools && node dist/tools/scripts-smoke.js
@@ -252,7 +252,7 @@ jobs:
 
       # pnpm-workspace.yaml の overrides が、まだ要るか。
       #
-      # override は、入れた理由が消えた後も黙って効き続け、将来の版上げを曲げる。
+      # override は、入れた理由が消えた後も黙って効き続け、将来バージョンを上げる時に、入る物を曲げる。
       # 「○○ が上がったら外す」という条件は、人の記憶に置いた時点で忘れられる ——
       # 2026-09 に調べたら、axios の override はすでに何もしていなかった。
       # 要・不要の線引きは src/tools/check-overrides.ts の冒頭に書いてある。
@@ -365,7 +365,7 @@ jobs:
   # 段取りは authzdesk の repo の ci/smoke-image.sh と同じ形。
   #
   # **arm64 の runner で走らせる。** authzdesk の image は arm64 だけ (Apple silicon で動かすため)。fga も arm64 の物を入れる
-  # (check job の Install OpenFGA CLI は amd64 の v0.7.19 なので、ここでは使えない)。版と checksum は authzdesk の ci.yml と同じ。
+  # (check job の Install OpenFGA CLI は amd64 の v0.7.19 なので、ここでは使えない)。バージョンと checksum は authzdesk の ci.yml と同じ。
   # authzdesk は Host が 127.0.0.1・localhost の要求だけを受けるので、runner から 127.0.0.1 に出したポートで訊く。
   authzdesk:
     # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
@@ -375,8 +375,8 @@ jobs:
     env:
       FGA_VERSION: 0.8.2
       FGA_SHA256: 53466aa8fa3bcdf00aa118aabb90c81aedc178501169f53df167aac4e4638e3a
-      # authzdesk の image と model は版 (tag) でなく中身で留める (CAPTURE-522)。tag を打ち直されても、smoke の相手が
-      # 黙って替わらない。OPENFGA_IMAGE と同じ決まり。版を上げる時は、tag・digest・model の commit の 3 つを一緒に替える
+      # authzdesk の image と model はバージョン (tag) でなく中身で留める (CAPTURE-522)。tag を打ち直されても、smoke の相手が
+      # 黙って替わらない。OPENFGA_IMAGE と同じ決まり。バージョンを上げる時は、tag・digest・model の commit の 3 つを一緒に替える
       # (digest は authzdesk の release の job の log の `v0.1.0: digest:`、commit は `git rev-parse 'v0.1.0^{commit}'`)
       AUTHZDESK_IMAGE: ghcr.io/uraitakahito/authzdesk:v0.1.0@sha256:ac06a7aecfbbde8a03f91e3fd0168d7105060b488c2fdc9fb0e2bc6d4da4652b
       OPENFGA_IMAGE: openfga/openfga:v1.10.2@sha256:5f53b133cb310f9014c4f85b702ce488b8fbd625933b86de0c54365e9f5e9139
@@ -390,7 +390,7 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: fga を入れる (版と checksum を固定)
+      - name: fga を入れる (バージョンと checksum を固定)
         run: |
           curl -fsSL --retry 5 --retry-connrefused --retry-delay 5 --connect-timeout 20 -o "$RUNNER_TEMP/fga.tar.gz" \
             "https://github.com/openfga/cli/releases/download/v${FGA_VERSION}/fga_${FGA_VERSION}_linux_arm64.tar.gz"

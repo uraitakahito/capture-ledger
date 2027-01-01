@@ -76,7 +76,7 @@ describe("pages.jsonl の解析", () => {
   });
 
   it("url を持たない行はページとして扱わない", () => {
-    // 見分けているのは `format` の有無ではなく `url` の有無。形式の版が上がっても
+    // 見分けているのは `format` の有無ではなく `url` の有無。形式のバージョンが上がっても
     // 判定が壊れないようにしてある。
     expect(parsePagesJsonl('{"id": "x", "title": "t"}\n')).toHaveLength(0);
     expect(parsePagesJsonl('{"url": "", "title": "t"}\n')).toHaveLength(0);

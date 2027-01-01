@@ -46,7 +46,7 @@ const DECK = resolve(ROOT, "../capture-deck");
 
 /**
  * capture-deck の server の binary (capture-deck の根から)。**`dev:up` は建てない** —— Rust の release の build は
- * CPU を長く使うので、版を替える時に、人が枠を取って建てる。無ければ、`dev:up` は deck の段を飛ばす。
+ * CPU を長く使うので、バージョンを替える時に、人が枠を取って建てる。無ければ、`dev:up` は deck の段を飛ばす。
  */
 export const DECK_BINARY = "target/release/capture-deck-server";
 
@@ -88,7 +88,7 @@ export const HOST_PROCESSES: HostProcess[] = [
     // 渡した瞬間に「鍵を持つ相手を増やさない」という、この経路を選んだ理由が消える。
     // build を挟むのは、clone した直後でも 1 本で立つようにするため。
     // **全部のパッケージを建てる（`pnpm -r build`）。** daemon とその依存（`daemon...`）だけを建てると、
-    // 同じ checkout の validate-cli・tui の dist が古いまま残り、本体で CLI を打つと前の版の報告になる
+    // 同じ checkout の validate-cli・tui の dist が古いまま残り、本体で CLI を打つと前のバージョンの報告になる
     // （2026-11-14 に v0.49.0 の checkout で CLI が 0.44.0 と名乗った。CAPTURE-387）。その前は daemon だけを
     // 建てていて、古い core/dist の上で新しい daemon が黙って立っていた。
     run: "pnpm -r build && node packages/daemon/dist/cli.js --port 7180",
@@ -176,7 +176,7 @@ export const inspect = (spec: HostProcess) => {
 };
 
 /**
- * 動いている build が名乗る版と commit。`identity` を持つものだけ訊ける。
+ * 動いている build が名乗るバージョンと commit。`identity` を持つものだけ訊ける。
  * 答えない・形が違うときは undefined —— **訊けないことを、名乗らないことと混ぜない**
  * (呼ぶ側は「訊けない」と書く)。
  */

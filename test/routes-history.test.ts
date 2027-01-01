@@ -202,7 +202,7 @@ describe("同じ URL の取り込みの一覧", () => {
     );
   });
 
-  it("行は出どころ（予定・手・不明）と撮り方と版を持つ", async () => {
+  it("行は出どころ（予定・手・不明）と撮り方とバージョンを持つ", async () => {
     const manual = { ...CRAWL, id: "c0000000-0000-4000-8000-000000000002", scheduleId: null };
     const { res, keyOf } = await call(
       {

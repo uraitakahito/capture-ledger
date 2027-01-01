@@ -36,7 +36,7 @@ describe("撮り方の digest (recipeDigestOf)", () => {
     );
   });
 
-  it("Capture scripts の版・sha256・並び・User-Agent・シークレットの名前が違えば違う", () => {
+  it("Capture scripts のバージョン・sha256・並び・User-Agent・シークレットの名前が違えば違う", () => {
     const d = recipeDigestOf(BASE);
     expect(
       recipeDigestOf({ ...BASE, scripts: [{ ...BASE.scripts[0]!, version: 3 }, BASE.scripts[1]!] }),

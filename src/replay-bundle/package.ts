@@ -1,5 +1,5 @@
 /**
- * 合本 1 版を、1 つの WACZ に包んで流す (CAPTURE-33)。人に渡す file を作る物で、今の再生 (`replay.json` を
+ * 合本の 1 つのバージョンを、1 つの WACZ に包んで流す (CAPTURE-33)。人に渡す file を作る物で、今の再生 (`replay.json` を
  * capture-player が開く) は置き換えない。落とすエンドポイント (`GET /api/crawls/:id/replay-bundle/wacz`) と命令
  * (`replay-bundle:pack`) が同じ物を使う。
  *
@@ -7,7 +7,7 @@
  *
  * 無圧縮 (STORE) の zip (`replay-bundle/stored-zip.ts`)。中身の順:
  *
- * 1. その版の `replay.json` の `resources` の WACZ を、`resources` の順・`name` の名で、**バイトのまま**。
+ * 1. そのバージョンの `replay.json` の `resources` の WACZ を、`resources` の順・`name` の名で、**バイトのまま**。
  * 2. 合本の `replay.json`・`pages.json`・(在れば) `replay-digest.json`。展開すると `replay-bundle:verify --dir` が
  *    そのまま読める並び (`verify.ts` の `dirSource`)。
  * 3. 外の `datapackage.json`。`profile` は `multi-wacz-package` (wabac.js・Browsertrix の Collection の download と同じ)。
@@ -26,8 +26,8 @@
  * ## 断る形
  *
  * 入る WACZ の全部に閲覧権限があるか (`authorize`) を、`replay.json` とアーカイブの行を読んだ直後に訊く。それより前の失敗
- * (合本が無い・壊れている・0 本の版・このクロールのアーカイブの行に当たらない WACZ) と、閲覧権限がない時は、無い物と
- * 同じに断る —— 認可の前に、在るか・何本か・保管庫と食い違うかを言わない。本数が上限を超える版 (`maxMembers`。
+ * (合本が無い・壊れている・0 本のバージョン・このクロールのアーカイブの行に当たらない WACZ) と、閲覧権限がない時は、無い物と
+ * 同じに断る —— 認可の前に、在るか・何本か・保管庫と食い違うかを言わない。本数が上限を超えるバージョン (`maxMembers`。
  * 開くのが重い) と、保管庫と capture-ledger の記録の食い違いは、認可の後に言う。
  */
 import { createHash } from "node:crypto";
@@ -91,7 +91,7 @@ export interface BundlePackage {
 export type PlanResult =
   | { kind: "ok"; bundle: BundlePackage }
   /**
-   * クロール・版・合本が無い、0 本の版、閲覧権限のない WACZ を含む版、または認可の前に分かった食い違い
+   * クロール・バージョン・合本が無い、0 本のバージョン、閲覧権限のない WACZ を含むバージョン、または認可の前に分かった食い違い
    * (認可の前は、在るか・何本かを言わない)。`detail` は log に書くだけ。
    */
   | { kind: "not-found"; detail?: string }
@@ -132,13 +132,13 @@ export interface PlanOptions {
   maxMembers?: number;
   /**
    * 入る WACZ のアーカイブの全部に閲覧権限があるか (渡すのは id)。`replay.json` とアーカイブの行を読んだ直後・本数の上限と保管庫への
-   * HEAD の前に呼ぶ —— 閲覧権限のない人には、上限を超える版も・食い違う版も、無い物と同じに見せる。命令 (認可を通らない)
+   * HEAD の前に呼ぶ —— 閲覧権限のない人には、上限を超えるバージョンも・食い違うバージョンも、無い物と同じに見せる。命令 (認可を通らない)
    * は渡さない。
    */
   authorize?: (archiveIds: readonly string[]) => Promise<boolean>;
 }
 
-/** 合本 1 版を包む計画を立てる。`rev` を省けば capture-ledger が今指す版。 */
+/** 合本の 1 つのバージョンを包む計画を立てる。`rev` を省けば capture-ledger が今指すバージョン。 */
 export const planBundlePackage = async (
   deps: PackageDeps,
   crawlId: string,

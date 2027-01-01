@@ -80,7 +80,7 @@ operation GetFidelityStatus {
         @nullable
         since: String
 
-        @documentation("今の確かめの版。まだ 1 度も聞けていなければ null。")
+        @documentation("今の確かめのバージョン。まだ 1 度も聞けていなければ null。")
         @required
         @nullable
         version: FidelityVersion
@@ -99,11 +99,11 @@ operation GetFidelityStatus {
         @nullable
         lastRound: FidelityRound
 
-        @documentation("今の版で、まだ判定の無いアーカイブの数。")
+        @documentation("今のバージョンで、まだ判定の無いアーカイブの数。")
         @required
         waiting: Double
 
-        @documentation("今の版で、判定を出せなかったアーカイブの数。")
+        @documentation("今のバージョンで、判定を出せなかったアーカイブの数。")
         @required
         failed: Double
     }
@@ -154,7 +154,7 @@ structure FidelityVersion {
     @required
     viewer: String
 
-    @documentation("判定の決まりの版。")
+    @documentation("判定の決まりのバージョン。")
     @required
     judge: Double
 }
@@ -179,7 +179,7 @@ structure FidelityDetail {
     @required
     state: FidelityState
 
-    @documentation("今の確かめの版の結果か。false なら前の版の結果で、確かめ直しを待っている。")
+    @documentation("今の確かめのバージョンの結果か。false なら前のバージョンの結果で、確かめ直しを待っている。")
     @required
     current: Boolean
 
@@ -229,7 +229,7 @@ structure FidelityDetail {
     @nullable
     failedRequests: Double
 
-    @documentation("capture-fidelity の答えの残り (判定の線・再生の様子・要求の一覧など)。中身は確かめの版で変わる。")
+    @documentation("capture-fidelity の答えの残り (判定の線・再生の様子・要求の一覧など)。中身は確かめのバージョンで変わる。")
     @required
     @nullable
     details: Document

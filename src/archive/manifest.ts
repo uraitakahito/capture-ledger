@@ -15,7 +15,7 @@
  * (`GET /api/crawls/:id/pages/:page/log`) と経緯のエンドポイント (`GET /api/crawls/:id/pages/:page/trace`) は、
  * 投げたら `manifest-invalid` と答える。失敗の時点の絵のエンドポイント (`…/trace/failure-screenshot`) は 404 と答える。
  *
- * 契約に無い項目は通す。BrowserHive が項目を足す版上げで capture-ledger が止まらないため。
+ * 契約に無い項目は通す。BrowserHive が項目を足すバージョンを出しても、capture-ledger が止まらないため。
  *
  * **契約に `format` が入ると、この file の import で落ちる。** Ajv は `date-time` や `double` を知らず
  * (ajv-formats は依存に無い)、strict のまま compile すると投げる —— API は起動しない。compile するのは

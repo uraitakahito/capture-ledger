@@ -1,4 +1,4 @@
-<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:40d6139eafa3b11a03da81d4fb6fa5e9f05df01db5707adfeb80abac4c08d6e8 -->
+<!-- docs-site/figures/architecture.json から Archify 3.3.5 で描いた物。手で直さない (scripts/docs-figures.mjs)。sha256:6a76e29d3ee6cc34c529d77a3c04c24fecf4a157bf951513fc9576e19bced238 -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="34 34 736 508" width="736" height="508" style="min-width:596px" class="arch-overview" role="group" aria-label="capture-ledger and the parts around it">
 <defs>
 <marker id="arch-overview-en-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">

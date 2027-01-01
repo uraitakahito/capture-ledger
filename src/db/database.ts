@@ -47,11 +47,11 @@ export interface ArchivesTable {
   indexEmpty: ColumnType<boolean | null, never, boolean>;
   /** 検めた時刻。NULL は「まだ」。検めた行は上の 3 つを必ず持つ (CHECK)。 */
   inspectedAt: ColumnType<Date | null, never, string>;
-  /** その WACZ が最初に入った合本の版 (`027`)。 */
+  /** その WACZ が最初に入った合本のバージョン (`027`)。 */
   replayBundleRev: ColumnType<number | null, never, number>;
-  /** 撮った BrowserHive の版 (`035`。BrowserHive WACZ の `datapackage.json` の `browserhive:capture.build.version`)。検めたときに入る。 */
+  /** 撮った BrowserHive のバージョン (`035`。BrowserHive WACZ の `datapackage.json` の `browserhive:capture.build.version`)。検めたときに入る。 */
   browserhiveVersion: ColumnType<string | null, never, string | null>;
-  /** 撮った Chrome の版 (`035`。同じく `browser.product`)。 */
+  /** 撮った Chrome のバージョン (`035`。同じく `browser.product`)。 */
   browserVersion: ColumnType<string | null, never, string | null>;
   /**
    * 節目のスクリーンショットについて検めた時刻 (`041`)。NULL は「まだ」。検めたが `datapackage.json` に欄が
@@ -109,7 +109,7 @@ export type FidelityVerdict = "same" | "differs" | "undetermined";
  */
 export interface ArchiveFidelityChecksTable {
   archiveId: string;
-  /** 確かめの版: ビューアの tag と、判定の決まりの版。 */
+  /** 確かめのバージョン: ビューアの tag と、判定の決まりのバージョン。 */
   viewer: string;
   judge: number;
   state: FidelityCheckState;
@@ -262,7 +262,7 @@ export interface CrawlsTable {
   runRequestedByName: ColumnType<string | null, string | null | undefined, never>;
   /**
    * このクロールがページの中で走らせるもの。**解決済み・並びが実行順**で、
-   * 登録済みの capture scripts (`capture_scripts`) を引き直すことはしない —— 途中で版が足されても、同じクロールの
+   * 登録済みの capture scripts (`capture_scripts`) を引き直すことはしない —— 途中でバージョンが足されても、同じクロールの
    * 前半と後半で違うコードが走ることは無い (`018` を見ること)。
    *
    * 書くときは JSON の文字列 (`fgaOutbox.payload` と同じ扱い)。
@@ -338,12 +338,12 @@ export interface CrawlsTable {
   lastJobId: ColumnType<string | null, string | null | undefined, string | null>;
   lastJobDepth: ColumnType<number | null, number | null | undefined, number | null>;
   /**
-   * 合本の版の払い出し (`027`)。次に払い出す版で、合本を作るたびに行の更新で 1 つ進める。
+   * 合本のバージョンの払い出し (`027`)。次に払い出すバージョンで、合本を作るたびに行の更新で 1 つ進める。
    */
   replayBundleNextRev: ColumnType<number, never, number>;
   /**
-   * capture-ledger が指す合本 (書き終えた版のうち最も大きい物) の版・`replay.json` の鍵・ページの数・書いた時刻 (`027`)。
-   * **前へだけ進める** —— 書き終えた版がいまより大きいときだけ差し替える (`replay-bundle/write.ts`)。
+   * capture-ledger が指す合本 (書き終えたバージョンのうち最も大きい物) のバージョン・`replay.json` の鍵・ページの数・書いた時刻 (`027`)。
+   * **前へだけ進める** —— 書き終えたバージョンがいまより大きいときだけ差し替える (`replay-bundle/write.ts`)。
    */
   replayBundleRev: ColumnType<number | null, never, number>;
   replayBundleKey: ColumnType<string | null, never, string>;
@@ -352,13 +352,13 @@ export interface CrawlsTable {
   /** 合本を書けなかった理由。次に書けたら消す。クロールは止めない (`027`)。 */
   replayBundleError: ColumnType<string | null, never, string | null>;
   /**
-   * 署名した合本の版のうち最も大きい物と、その `replay-digest.json` の鍵 (`028`)。**capture-ledger が指す版とは別に持ち、
+   * 署名した合本のバージョンのうち最も大きい物と、その `replay-digest.json` の鍵 (`028`)。**capture-ledger が指すバージョンとは別に持ち、
    * 前へだけ進める**。2 つは一緒に書く (両方 NULL か両方に値。CHECK)。
    */
   replayBundleSignedRev: ColumnType<number | null, never, number>;
   replayBundleDigestKey: ColumnType<string | null, never, string>;
   /**
-   * capture-ledger が指す版に署名しなかった (できなかった) 理由 (`028`)。指す版と同じ UPDATE で書く。走っているクロールの版と、
+   * capture-ledger が指すバージョンに署名しなかった (できなかった) 理由 (`028`)。指すバージョンと同じ UPDATE で書く。走っているクロールのバージョンと、
    * 署名の設定が無い配備では NULL。
    */
   replayBundleSignError: ColumnType<string | null, never, string | null>;
@@ -455,7 +455,7 @@ export interface CrawlScript {
    * `behaviors/custom.jsonl` (phase が preload の物は `preload/scripts.jsonl`) に残る JS はこの hash の物。flow へは渡さない。
    */
   jsSha256?: string;
-  /** 何で (typescript の版)・何に向けて (受け皿の型の tag) 変換したか。`jsSha256` と一緒に写す。 */
+  /** 何で (typescript のバージョン)・何に向けて (受け皿の型の tag) 変換したか。`jsSha256` と一緒に写す。 */
   compiledWith?: { typescript: string; hostTypes: string };
   /**
    * クロールごとの値の宣言 (`024`)。変数は始めるときに ts-compile-service が source の `defineParams` から読んだ物、
@@ -564,20 +564,20 @@ export interface CaptureScriptsTable {
   /** 対象サイト（どのサイト用か。`021`）。空ならどこでも走る。小文字のホスト名で、CHECK が形を見る */
   sites: ColumnType<string[], string[] | undefined, string[]>;
   /**
-   * クロールごとの値の宣言 (`024`)。版の一部で、変えたら版を足す (`options`・`sites` と同じ)。
+   * クロールごとの値の宣言 (`024`)。バージョンの一部で、変えたらバージョンを足す (`options`・`sites` と同じ)。
    * 書くときは JSON の文字列 (`options` と同じ扱い)。
    */
   params: ColumnType<ScriptParam[], string | undefined, string>;
-  /** アーカイブに何を残すか (`051`)。版の一部で、変えたら版を足す。digest の版は `options` を持てない (CHECK) */
+  /** アーカイブに何を残すか (`051`)。バージョンの一部で、変えたらバージョンを足す。digest のバージョンは `options` を持てない (CHECK) */
   archive: ColumnType<ScriptArchive, ScriptArchive | undefined, never>;
   enabled: ColumnType<boolean, boolean | undefined, boolean>;
   /**
-   * 既定の実行順 (`029`)。小さいほど先。版ではなく id の性質で、全部の版に同じ値を持つ (`enabled` と同じく
+   * 既定の実行順 (`029`)。小さいほど先。バージョンではなく id の性質で、全てのバージョンに同じ値を持つ (`enabled` と同じく
    * カタログが正)。カタログに無い物は既定の 1000。
    */
   position: ColumnType<number, number | undefined, number>;
   /**
-   * 分類 (`054`。t-pj3r)。`position` と同じく版ではなく id の性質で、全部の版に同じ値を持つ (カタログが正)。
+   * 分類 (`054`。t-pj3r)。`position` と同じくバージョンではなく id の性質で、全てのバージョンに同じ値を持つ (カタログが正)。
    * 無ければ null (分類なし)。CHECK は形だけを見る
    */
   category: ColumnType<string | null, string | null | undefined, string | null>;
@@ -671,7 +671,7 @@ export interface CrawlPagesTable {
   robotsExemptionId: ColumnType<string | null, string | null | undefined, string | null>;
   /**
    * robots.txt で見送ったページ・例外の行で外したページの、当たった行の番号 (`055`)。-1 は「断られたが当たった行が無い」
-   * (robots.txt と scheme の違う URL)。行の字と組は `crawl_robots_lines` に段とホストごとに在る。空はこの版より前の記録か、
+   * (robots.txt と scheme の違う URL)。行の字と組は `crawl_robots_lines` に段とホストごとに在る。空はこのバージョンより前の記録か、
    * robots.txt と関わらないページ。
    */
   robotsLine: ColumnType<number | null, number | null | undefined, number | null>;

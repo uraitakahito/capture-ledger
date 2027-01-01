@@ -265,7 +265,7 @@ const initial = (archiveId: string, id: string, url: string, ts: string, isSeed:
 });
 
 describe("合本を組む", () => {
-  it("置き場は org/<orgId>/crawls/<crawlId>/r<版>/ で、replay.json と pages.json を置く", () => {
+  it("置き場は org/<orgId>/crawls/<crawlId>/r<バージョン>/ で、replay.json と pages.json を置く", () => {
     const bundle = composeReplayBundle(input());
     expect(bundle.dir).toBe(`org/acme/crawls/${CRAWL}/r3`);
     expect(bundle.replayKey).toBe(`org/acme/crawls/${CRAWL}/r3/replay.json`);
@@ -273,7 +273,7 @@ describe("合本を組む", () => {
     expect(bundle.replayJson.pagesQueryUrl).toBe(`/q/org/acme/crawls/${CRAWL}/r3/pages`);
   });
 
-  it("版は置き場・題・pagesQueryUrl・記録に出る（深さは記録だけ）", () => {
+  it("バージョンは置き場・題・pagesQueryUrl・記録に出る（深さは記録だけ）", () => {
     const bundle = composeReplayBundle(input({ rev: 7, depth: 2 }));
     expect(bundle.replayJson.title).toBe("クロール 3f2a1b2c の合本 r7");
     expect(bundle.replayJson.pagesQueryUrl).toBe(`/q/org/acme/crawls/${CRAWL}/r7/pages`);
@@ -633,7 +633,7 @@ describe("署名が覆う物", () => {
     );
   });
 
-  it("版を払い出した時のクロールの状態を書く（走っている版は stopReason も finishedAt も null）", () => {
+  it("バージョンを払い出した時のクロールの状態を書く（クロールが走っている間に作ったバージョンは stopReason も finishedAt も null）", () => {
     const running = composeReplayBundle(
       input({ crawlState: "running", stopReason: null, finishedAt: null }),
     );

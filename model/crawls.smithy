@@ -537,7 +537,7 @@ operation GetCrawlDecisions {
         @required
         robotsOverridden: GetCrawlDecisionsRobotsOverridden
 
-        @documentation("段とホストごとに robots.txt を読んだ結果。この版より前のクロールは空。")
+        @documentation("段とホストごとに robots.txt を読んだ結果。このバージョンより前のクロールは空。")
         @required
         robotsFetches: GetCrawlDecisionsRobotsFetches
     }

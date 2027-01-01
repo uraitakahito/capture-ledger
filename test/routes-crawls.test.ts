@@ -337,7 +337,7 @@ interface FakeScript {
   sites: string[];
   /** 宣言（`024`）。本物の行は必ず持つ (NOT NULL DEFAULT '[]') */
   params: ScriptParam[];
-  /** アーカイブに残す物（`051`）。省けば、残す版と同じに読む */
+  /** アーカイブに残す物（`051`）。省けば、残すバージョンと同じに読む */
   archive?: "source" | "digest";
   enabled: boolean;
 }
@@ -590,7 +590,7 @@ const fakeDb = (
           return requestQuery([]);
         }
         if (table === "hostTypes") {
-          // `readHostTypes` の読み方 (いちばん新しい版の 1 行) だけを写す
+          // `readHostTypes` の読み方 (いちばん新しいバージョンの 1 行) だけを写す
           const query = {
             orderBy: () => query,
             limit: () => query,
@@ -625,7 +625,7 @@ const fakeDb = (
                     : (s as unknown as Record<string, unknown>)[column] === value,
                 ),
               );
-              // `distinctOn("id")` + `ORDER BY id, version DESC` = id ごとに最新版 1 本。
+              // `distinctOn("id")` + `ORDER BY id, version DESC` = id ごとに最新バージョン 1 本。
               const byId = new Map<string, FakeScript>();
               for (const row of [...matched].sort((a, b) => b.version - a.version)) {
                 if (!byId.has(row.id)) byId.set(row.id, row);
@@ -1563,7 +1563,7 @@ describe("クロール route の認可と単一実行", () => {
     await app.close();
   });
 
-  it("GET は capture-ledger が指す合本の鍵・版・ページの数・時刻と、その後に書けなかった理由を返す", async () => {
+  it("GET は capture-ledger が指す合本の鍵・バージョン・ページの数・時刻と、その後に書けなかった理由を返す", async () => {
     const crawl = {
       id: UUID,
       seeds: [SEED],
@@ -1869,7 +1869,7 @@ describe("走らせるものの解決", () => {
     return { res, sent, crawls };
   };
 
-  it("何も指定しなければ、有効な各 id の最新版が走る", async () => {
+  it("何も指定しなければ、有効な各 id の最新バージョンが走る", async () => {
     // 無効な `hide-webdriver` は入らず、`autoscroll` は v1 ではなく v2。
     const { res, sent } = await start({ seeds: [SEED] });
     expect(res.statusCode).toBe(202);
@@ -1891,7 +1891,7 @@ describe("走らせるものの解決", () => {
     ]);
   });
 
-  it("無効にした版でも、名指しすれば走る", async () => {
+  it("無効にしたバージョンでも、名指しすれば走る", async () => {
     // `enabled` が決めるのは「既定に入るか」だけ。名指しは明示なので通す。
     const { sent } = await start({ seeds: [SEED], scripts: [{ catalog: "hide-webdriver" }] });
     expect(sent[0]).toEqual([{ id: "hide-webdriver", version: 1 }]);
@@ -1991,7 +1991,7 @@ describe("走らせるものの解決", () => {
   });
 
   it("GET は登録済みの capture scripts に身元だけを返す —— source は返さない", async () => {
-    // 何が走っているかを知るのに要るのは「どれの何版か」。中身は capture-ledger と archive に在る。
+    // 何が走っているかを知るのに要るのは「どれのどのバージョンか」。中身は capture-ledger と archive に在る。
     const { crawls } = await start({ seeds: [SEED], scripts: [{ catalog: "autoscroll" }] });
     const app = await buildApp(depsWith({ crawls, allowed: true, scripts: CATALOG }));
     const res = await app.inject({ method: "GET", url: `/api/crawls/${crawls[0]!.id}` });
@@ -2022,7 +2022,7 @@ describe("走らせるものの解決", () => {
   } as const;
   const sha256 = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
-  it("このクロール専用の script は inline- の id・版 1・options 空で写り、sha256 は capture-ledger が source から打つ", async () => {
+  it("このクロール専用の script は inline- の id・バージョン 1・options 空で写り、sha256 は capture-ledger が source から打つ", async () => {
     const { res, crawls } = await start({ seeds: [SEED], scripts: [{ inline: INLINE }] });
     expect(res.statusCode).toBe(202);
     expect(crawls[0]?.captureScripts).toEqual([
@@ -2057,7 +2057,7 @@ describe("走らせるものの解決", () => {
   });
 
   it("同じ id を 2 度頼むと 400 で名指しし、クロールを立てない", async () => {
-    // 報告 (id@版) でも変換 (/src/<id>.ts) でも、2 本目が 1 本目に黙って畳まれる
+    // 報告 (id@バージョン) でも変換 (/src/<id>.ts) でも、2 本目が 1 本目に黙って畳まれる
     const cases: [unknown[], string[]][] = [
       [
         [{ catalog: "autoscroll" }, { catalog: "autofetch" }, { catalog: "autoscroll" }],
@@ -2358,7 +2358,7 @@ describe("型の誤りを取り直すエンドポイント", () => {
     });
   });
 
-  it("通る組み合わせなら、誤りは空で、受け皿の型の版も返す", async () => {
+  it("通る組み合わせなら、誤りは空で、受け皿の型のバージョンも返す", async () => {
     const { crawls } = await startCapturing();
     const { tsCompile } = fakeCompile({
       ok: true,
@@ -2921,7 +2921,7 @@ describe("クロールの一覧", () => {
       replayBundlePages: 12,
       replayBundleBuiltAt: new Date("2026-11-05T03:30:00.000Z"),
       replayBundleError: null,
-      // r2 は署名した。指す r3 には署名が付かなかった (署名した版は指す版とは別に動く)
+      // r2 は署名した。指す r3 には署名が付かなかった (署名したバージョンは指すバージョンとは別に動く)
       replayBundleSignedRev: 2,
       replayBundleDigestKey:
         "org/acme/crawls/55555555-5555-4555-8555-555555555555/r2/replay-digest.json",

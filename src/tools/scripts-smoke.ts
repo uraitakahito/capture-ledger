@@ -3,7 +3,7 @@
  * Capture scripts の CLI (`pnpm run capture-scripts`) を、本物の Postgres に当てる。
  *
  * 試験は DB を立てない。`test/recording-db.ts` は Kysely が組んだ SQL を記録するが、その SQL が
- * Postgres で本当に通るか、版を本当に絞るか、`020` の表が本当に版を足すかは見られない。Capture scripts を読むエンドポイント
+ * Postgres で本当に通るか、バージョンを本当に絞るか、`020` の表が本当にバージョンを足すかは見られない。Capture scripts を読むエンドポイント
  * (`GET /api/capture-scripts/:id/versions/:version` など) は CLI と同じ関数 (`readScript`・`listScripts` の id・
  * `addHostTypes`・`readHostTypes`) を呼ぶので、**それを Postgres で見るのは、ここだけ。**
  *
@@ -50,15 +50,15 @@ const withDecl = `${id}-params`;
 // catalog の並びが既定の実行順になることを見る 2 本。id と逆の順に書く (`029`)
 const orderZ = `${id}-order-z`;
 const orderA = `${id}-order-a`;
-// 分類 (`054`。t-pj3r) を /7 の catalog で取り込み、版を足し、/6 で取り込み直す 1 本
+// 分類 (`054`。t-pj3r) を /7 の catalog で取り込み、バージョンを足し、/6 で取り込み直す 1 本
 const categorized = `${id}-cat`;
-// 中身を隠す版 (`051`) を足す 1 本と、それを走らせたことにするクロール (`052`・`053`)
+// 中身を隠すバージョン (`051`) を足す 1 本と、それを走らせたことにするクロール (`052`・`053`)
 const hiding = `${id}-hide`;
 const hiddenCrawl = randomUUID();
 // 隠した物の原本。pid を書くので、ほかの行とは重ならない
 const HIDDEN_JS = `/* ${id} の隠した物 */\n`;
 const NONCE = "ab".repeat(32);
-// 中身の違う 2 本。古い版を読めたかを、中身で区別する
+// 中身の違う 2 本。古いバージョンを読めたかを、中身で区別する
 const A = `// ${id} の v1\nglobalThis.__bh.report({ v: 1 });\n`;
 const B = `// ${id} の v2\nglobalThis.__bh.report({ v: 2 });\n`;
 // pid を書くので、手元の DB に向けても、既に在る型と同じ中身にはならない
@@ -105,13 +105,13 @@ try {
     `${why(first)} / ${why(run)}`,
   );
 
-  // 021: 対象サイトを書かずに足した版の対象サイトは空。CHECK は形を見る
+  // 021: 対象サイトを書かずに足したバージョンの対象サイトは空。CHECK は形を見る
   const sitesOf = await pool.query<{ sites: string[] }>(
     "SELECT sites FROM capture_scripts WHERE id = $1 AND version = 1",
     [id],
   );
   check(
-    "021: 対象サイトを書かずに足した版の対象サイトは空",
+    "021: 対象サイトを書かずに足したバージョンの対象サイトは空",
     Array.isArray(sitesOf.rows[0]?.sites) && sitesOf.rows[0].sites.length === 0,
     JSON.stringify(sitesOf.rows),
   );
@@ -136,15 +136,23 @@ try {
   check("021: 対象サイトの CHECK は punycode と開発のホスト名を通す", said === "ok", said);
 
   run = cli(["show", id, "--version", "1"]);
-  check("show --version 1 は古い版の中身を出す", run.status === 0 && run.stdout === A, why(run));
+  check(
+    "show --version 1 は古いバージョンの中身を出す",
+    run.status === 0 && run.stdout === A,
+    why(run),
+  );
 
   run = cli(["show", id]);
-  check("show は版を省くと最新版の中身を出す", run.status === 0 && run.stdout === B, why(run));
+  check(
+    "show はバージョンを省くと最新バージョンの中身を出す",
+    run.status === 0 && run.stdout === B,
+    why(run),
+  );
 
   run = cli(["disable", id, "--version", "1"]);
   run = cli(["show", id, "--version", "1"]);
   check(
-    "無効にした版も show --version で読める (有効かどうかは見ない)",
+    "無効にしたバージョンも show --version で読める (有効かどうかは見ない)",
     run.status === 0 && run.stdout === A,
     why(run),
   );
@@ -158,7 +166,7 @@ try {
     // 読めなければ空のまま
   }
   check(
-    "list <id> --all --json は、その id の版だけを新しい順に、取り込んだ時刻つき・source なしで返す",
+    "list <id> --all --json は、その id のバージョンだけを新しい順に、取り込んだ時刻つき・source なしで返す",
     run.status === 0 &&
       versions.map((v) => `${v.id}@${String(v.version)}`).join(",") === `${id}@2,${id}@1` &&
       versions.every((v) => typeof v.createdAt === "string" && !("source" in v)),
@@ -167,14 +175,14 @@ try {
 
   run = cli(["list", id]);
   check(
-    "list <id> は --all が無ければ最新版だけ",
+    "list <id> は --all が無ければ最新バージョンだけ",
     run.status === 0 && run.stdout.includes(`${id} v2`) && !run.stdout.includes(`${id} v1`),
     why(run),
   );
 
   run = cli(["show", id, "--version", "9"]);
   check(
-    "無い版は終了コード 1 で、その版が無いと言う",
+    "無いバージョンは終了コード 1 で、そのバージョンが無いと言う",
     run.status === 1 && run.stderr.includes(`${id} に v9 は無い`),
     why(run),
   );
@@ -218,7 +226,7 @@ try {
 
   run = cli(["import", dir]);
   check(
-    "もう 1 度 import しても、中身が同じなら型の版は増えない (= host.d.ts)",
+    "もう 1 度 import しても、中身が同じなら型のバージョンは増えない (= host.d.ts)",
     run.status === 0 && /= host\.d\.ts v\d+/.test(run.stdout),
     why(run),
   );
@@ -234,7 +242,7 @@ try {
     [imported],
   );
   check(
-    "import は catalog の対象サイトを版に入れる",
+    "import は catalog の対象サイトをバージョンに入れる",
     JSON.stringify(importedSites.rows.map((row) => row.sites)) === JSON.stringify([["site.test"]]),
     JSON.stringify(importedSites.rows),
   );
@@ -282,7 +290,7 @@ try {
   writeOrder([orderZ, orderA]);
   run = cli(["import", orderDir]);
   check(
-    "並びだけを変えて流し直すと、版を増やさずに順が変わる (id と逆の順でも、その順)",
+    "並びだけを変えて流し直すと、バージョンを増やさずに順が変わる (id と逆の順でも、その順)",
     run.status === 0 &&
       run.stdout.includes(`= ${orderZ} v1`) &&
       orderNow().join(" ") === `${orderZ} ${orderA}`,
@@ -291,12 +299,12 @@ try {
 
   run = cli(["add", orderZ, "--file", write("order-z2.ts", `${A}// v2\n`)]);
   check(
-    "手で足した新しい版は順を受け継ぐ (後ろへ飛ばない)",
+    "手で足した新しいバージョンは順を受け継ぐ (後ろへ飛ばない)",
     run.status === 0 && orderNow().join(" ") === `${orderZ} ${orderA}`,
     `${why(run)} ${orderNow().join(" ")}`,
   );
 
-  // default: false の id は、取り込むと全版が無効になる (古い版を既定に昇格させない)
+  // default: false の id は、取り込むと全てのバージョンが無効になる (古いバージョンを既定に昇格させない)
   const offDir = join(work, "off-scripts");
   mkdirSync(join(offDir, "scripts"), { recursive: true });
   writeFileSync(
@@ -327,21 +335,25 @@ try {
     "SELECT bool_or(enabled) AS any FROM capture_scripts WHERE id = $1",
     [imported],
   );
-  check("default: false の id は全版が無効", off.rows[0]?.any === false, JSON.stringify(off.rows));
+  check(
+    "default: false の id は全てのバージョンが無効",
+    off.rows[0]?.any === false,
+    JSON.stringify(off.rows),
+  );
   run = cli(["list", "--seed", "https://site.test/", "--json"]);
   check(
     "default: false の id は、起点に合っても既定に入らない",
     run.status === 0 && !run.stdout.includes(imported),
     why(run),
   );
-  // default を省いた catalog を取り込み直すと、取り込んだ版が有効に戻る (カタログが正)
+  // default を省いた catalog を取り込み直すと、取り込んだバージョンが有効に戻る (カタログが正)
   run = cli(["import", dir]);
   const on = await pool.query<{ any: boolean | null }>(
     "SELECT bool_or(enabled) AS any FROM capture_scripts WHERE id = $1",
     [imported],
   );
   check(
-    "default を省いた import で、取り込んだ版が有効に戻る",
+    "default を省いた import で、取り込んだバージョンが有効に戻る",
     run.status === 0 && on.rows[0]?.any === true,
     JSON.stringify(on.rows),
   );
@@ -372,7 +384,7 @@ try {
     why(run),
   );
 
-  // 024: 宣言 (params) は catalog から版に入り、名前の `_` は Kysely で読み返しても化けない。
+  // 024: 宣言 (params) は catalog からバージョンに入り、名前の `_` は Kysely で読み返しても化けない。
   // シークレットの archive (`/6`) も jsonb を往復して残る (落ちると、残すつもりの値が黙って隠れる)
   const withParams = join(work, "params-scripts");
   mkdirSync(join(withParams, "scripts"), { recursive: true });
@@ -404,7 +416,7 @@ try {
   writeFileSync(join(withParams, "scripts", "x.ts"), A);
   run = cli(["import", withParams]);
   check(
-    "024: import は宣言を版に入れ、読む値を言う（BrowserHive WARC に残すシークレットは keep と添える）",
+    "024: import は宣言をバージョンに入れ、読む値を言う（BrowserHive WARC に残すシークレットは keep と添える）",
     run.status === 0 && run.stdout.includes("値:query,api_token(秘・keep)!"),
     why(run),
   );
@@ -429,10 +441,10 @@ try {
     run.status === 0 && canonical(listed[0]?.params) === canonical(declared),
     `${why(run)} ${JSON.stringify(listed).slice(0, 300)}`,
   );
-  // 同じ宣言を取り込み直しても版は増えず、宣言を変えると版が増える
+  // 同じ宣言を取り込み直してもバージョンは増えず、宣言を変えるとバージョンが増える
   run = cli(["import", withParams]);
   check(
-    "024: 同じ宣言の import は版を増やさない（archive も jsonb の往復で同じと読める）",
+    "024: 同じ宣言の import はバージョンを増やさない（archive も jsonb の往復で同じと読める）",
     run.status === 0 && run.stdout.includes(`= ${withDecl} v1`),
     why(run),
   );
@@ -447,11 +459,11 @@ try {
         ],
       }),
     );
-  // archive だけを外す (残す → 隠す)。版を足さないと、既定に残った古い版が値を BrowserHive WARC に残し続ける
+  // archive だけを外す (残す → 隠す)。バージョンを足さないと、既定に残った古いバージョンが値を BrowserHive WARC に残し続ける
   declare([declared[0], { name: "api_token", kind: "secret", required: true, summary: "鍵" }]);
   run = cli(["import", withParams]);
   check(
-    "024: シークレットの archive だけを変えた import も版を足す",
+    "024: シークレットの archive だけを変えた import もバージョンを足す",
     run.status === 0 &&
       run.stdout.includes(`✓ ${withDecl} v2`) &&
       run.stdout.includes("api_token(秘)!"),
@@ -460,7 +472,7 @@ try {
   declare([declared[0]]);
   run = cli(["import", withParams]);
   check(
-    "024: 宣言を変えた import は版を足す",
+    "024: 宣言を変えた import はバージョンを足す",
     run.status === 0 && run.stdout.includes(`✓ ${withDecl} v3`),
     why(run),
   );
@@ -507,7 +519,7 @@ try {
     why(run),
   );
 
-  // 054: 分類は /7 の catalog から。id の全部の版に書き、新しい版は受け継ぎ、/6 で取り込み直すと null に戻る
+  // 054: 分類は /7 の catalog から。id の全てのバージョンに書き、新しいバージョンは受け継ぎ、/6 で取り込み直すと null に戻る
   const categoryDir = join(work, "category");
   mkdirSync(join(categoryDir, "scripts"), { recursive: true });
   writeFileSync(join(categoryDir, "scripts", "x.ts"), A);
@@ -545,7 +557,7 @@ try {
   );
   run = cli(["add", categorized, "--file", write("cat-b.ts", B)]);
   check(
-    "054: 手で足した新しい版は、最新版の分類を受け継ぐ",
+    "054: 手で足した新しいバージョンは、最新バージョンの分類を受け継ぐ",
     run.status === 0 &&
       JSON.stringify(await categories()) ===
         JSON.stringify([
@@ -557,7 +569,7 @@ try {
   writeCategoryCatalog("capture-scripts/6");
   run = cli(["import", categoryDir]);
   check(
-    "054: /6 の catalog で取り込み直すと、全部の版の分類が null に戻る (/6 も読む)",
+    "054: /6 の catalog で取り込み直すと、全てのバージョンの分類が null に戻る (/6 も読む)",
     run.status === 0 && (await categories()).every((row) => row.category === null),
     `${why(run)} ${JSON.stringify(await categories())}`,
   );
@@ -639,7 +651,7 @@ try {
     "www.site.test",
   ]);
   check(
-    "add --site は対象サイトつきの版を足す (何度でも書ける)",
+    "add --site は対象サイトつきのバージョンを足す (何度でも書ける)",
     run.status === 0 && run.stdout.includes("対象サイト:site.test,www.site.test"),
     why(run),
   );
@@ -675,10 +687,10 @@ try {
     `${why(run)} ${JSON.stringify(chosen).slice(0, 200)}`,
   );
 
-  // 051: 中身を隠す版。省いた add は最新版の物を受け継ぎ、source と言えば残す版に戻る
+  // 051: 中身を隠すバージョン。省いた add は最新バージョンの物を受け継ぎ、source と言えば残すバージョンに戻る
   run = cli(["add", hiding, "--file", write("h1.ts", A), "--archive", "digest"]);
   check(
-    "051: add --archive digest は、中身を残さない版を足す",
+    "051: add --archive digest は、中身を残さないバージョンを足す",
     run.status === 0 && run.stdout.includes("中身はアーカイブに残さない"),
     why(run),
   );
@@ -690,7 +702,7 @@ try {
   );
   run = cli(["add", hiding, "--file", write("h2.ts", B), "--archive", "source"]);
   check(
-    "051: --archive source で、残す版に戻る (中身が同じでも版を足す)",
+    "051: --archive source で、残すバージョンに戻る (中身が同じでもバージョンを足す)",
     run.status === 0 && run.stdout.includes(`${hiding} v3`) && !run.stdout.includes("残さない"),
     why(run),
   );
@@ -705,7 +717,7 @@ try {
     '{"n":1}',
   ]);
   check(
-    "051: 渡す値を持つ隠す版は、CLI が読める文で断る",
+    "051: 渡す値を持つ隠すバージョンは、CLI が読める文で断る",
     run.status === 1 && run.stderr.includes("渡す値 (options) を持てない"),
     why(run),
   );
@@ -720,7 +732,7 @@ try {
         (err: { code?: unknown }) => String(err.code),
       );
   said = await insertScript(hiding, "digest", '{"n":1}');
-  check("051: CHECK は、渡す値を持つ隠す版を断る", said === "23514", said);
+  check("051: CHECK は、渡す値を持つ隠すバージョンを断る", said === "23514", said);
   said = await insertScript(hiding, "none", "{}");
   check("051: CHECK は、source と digest のほかを断る", said === "23514", said);
   said = await insertScript(`hidden-${id}`, "source", "{}");

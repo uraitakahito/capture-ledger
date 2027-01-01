@@ -5,9 +5,9 @@
  *
  * ## 拾う取り込み
  *
- * 決めた時刻 (`CAPTURE_LEDGER_FIDELITY_SINCE`) から後に撮り終え、今の確かめの版の行がまだ無い物を、撮り終えた順に。
+ * 決めた時刻 (`CAPTURE_LEDGER_FIDELITY_SINCE`) から後に撮り終え、今の確かめのバージョンの行がまだ無い物を、撮り終えた順に。
  * 時刻は撮り終えた時 (`captured_at`) で見る —— 前に撮って後から記録に入った物 (reconcile) は拾わない。やり直しの時刻が
- * 来た行を先に拾う。期限の切れた行は、落ちた回に数えてやり直しに戻す。前の版の行は、拾う相手にしない。
+ * 来た行を先に拾う。期限の切れた行は、落ちた回に数えてやり直しに戻す。前のバージョンの行は、拾う相手にしない。
  *
  * ## 書き換えるのは「今の試行」の行だけ
  *
@@ -231,7 +231,7 @@ export const failedByError = async (
   return rows.map((row) => ({ ...row, count: Number(row.count) }));
 };
 
-/** 最も新しく作られた行の版。行が無ければ undefined。 */
+/** 最も新しく作られた行のバージョン。行が無ければ undefined。 */
 export const newestVersion = (db: Kysely<Database>): Promise<FidelityVersion | undefined> =>
   db
     .selectFrom("archiveFidelityChecks")
@@ -241,8 +241,8 @@ export const newestVersion = (db: Kysely<Database>): Promise<FidelityVersion | u
     .executeTakeFirst();
 
 /**
- * その版の、名指した訳で失敗した行を、落ちた回数を 0 にして待ちへ戻す。戻した数を返す。周回は今の版の行しか拾わないので、
- * 前の版の行は戻さない。
+ * そのバージョンの、名指した訳で失敗した行を、落ちた回数を 0 にして待ちへ戻す。戻した数を返す。周回は今のバージョンの行しか拾わないので、
+ * 前のバージョンの行は戻さない。
  */
 export const reopenFailed = async (
   db: Kysely<Database>,

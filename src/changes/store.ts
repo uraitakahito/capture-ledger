@@ -94,7 +94,7 @@ export interface ChangeStore {
   /** 要約を待つ回 (差分あり・上限で待つ・期限の切れた要約中) を 1 本拾い、要約中にする。 */
   claimRunToSummarize(now: Date, leaseMs: number): Promise<RunToSummarize | undefined>;
   pageChangesOf(crawlId: string): Promise<StoredPageChange[]>;
-  /** 同じ入力・同じ決まりの文の版の要約が在れば、その行。 */
+  /** 同じ入力・同じ決まりの文のバージョンの要約が在れば、その行。 */
   findSummary(
     inputSha256: string,
     promptVersion: string,
@@ -286,7 +286,7 @@ export const changeStoreOf = (db: Kysely<Database>): ChangeStore => ({
             usd: d.usd.toFixed(6),
             createdBy: "capture-ledger",
           })
-          // 同じ入力を同じ版で 2 度残さない (`034` の部分の一意)。ぶつかったら前の行を指す
+          // 同じ入力を同じバージョンで 2 度残さない (`034` の部分の一意)。ぶつかったら前の行を指す
           .onConflict((oc) =>
             oc.columns(["inputSha256", "promptVersion"]).where("kind", "=", "change").doNothing(),
           )

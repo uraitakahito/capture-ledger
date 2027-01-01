@@ -223,7 +223,7 @@ const isNotFound = (cause: unknown): boolean => {
  * 連番を振ると再送のたびに object が増える。鍵は呼ぶ側が決める。
  *
  * ledger が S3 に**書く**のはこの関数だけで、呼ぶのは 3 か所: 受け取り先 (`api/sink.ts`。BrowserHive の成果物を
- * 受け取る構成のとき) と合本 (`replay-bundle/write.ts`。版ごとの置き場に 1 度だけ書き、書き換えない。署名した版は
+ * 受け取る構成のとき) と合本 (`replay-bundle/write.ts`。バージョンごとの置き場に 1 度だけ書き、書き換えない。署名したバージョンは
  * `replay-digest.json` も) と再生の確かめの絵 (`fidelity/worker.ts`。試行ごとの置き場に 1 度だけ書く)。
  * 他はすべて読み取り。
  */

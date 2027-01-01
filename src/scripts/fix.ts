@@ -33,7 +33,7 @@ import {
 import { hint, refusal, type Hint, type Refused } from "../types/hint.js";
 import { attributeDiagnostics, TsCompileUnreachable, type TsCompile } from "./ts-compile.js";
 
-/** 決まりの文の版。派生の層に残し、文を変えたら上げる。 */
+/** 決まりの文のバージョン。派生の層に残し、文を変えたら上げる。 */
 export const FIX_PROMPT_VERSION = "fix/5";
 /** 1 回の頼みの往復の上限。 */
 export const FIX_ROUNDS = 2;
@@ -257,7 +257,7 @@ export const refusalOf = (hunks: readonly FixHunk[], lineCount: number): Hint | 
 const describe = (d: Attributed): string =>
   `- ${d.script ?? d.file ?? "?"}:${String(d.line ?? "?")}:${String(d.col ?? "?")} ${d.code} ${d.message}`;
 
-/** 決まりの文。受け皿の型は capture-ledger の写し (`host_types` のいちばん新しい版)。 */
+/** 決まりの文。受け皿の型は capture-ledger の写し (`host_types` のいちばん新しいバージョン)。 */
 export const systemPrompt = ({
   typescript,
   hostTypes,

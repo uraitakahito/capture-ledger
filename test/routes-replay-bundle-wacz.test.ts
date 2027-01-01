@@ -308,7 +308,7 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     expect(b.slots.inUse()).toBe(0);
   });
 
-  it("署名した版は replay-digest.json も入れる", async () => {
+  it("署名したバージョンは replay-digest.json も入れる", async () => {
     const fx = { ...fixture(1), digest: Buffer.from('{"path":"replay.json"}') };
     const res = await receive(url(await build(fx)));
     const zip = await fromBuffer(res.body);
@@ -324,7 +324,7 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     ]);
   });
 
-  it("同じ版を 2 度落とすと、同じバイト列になる", async () => {
+  it("同じバージョンを 2 度落とすと、同じバイト列になる", async () => {
     const fx = fixture(2);
     const one = await receive(url(await build(fx)));
     const two = await receive(url(await build(fx)));
@@ -339,7 +339,7 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     expect(res.headers["content-disposition"]).toBeUndefined();
   });
 
-  it("このクロールのアーカイブの行に当たらない WACZ を含む版は 404", async () => {
+  it("このクロールのアーカイブの行に当たらない WACZ を含むバージョンは 404", async () => {
     const fx = fixture(2);
     const b = await build(fx, { noRow: [fx.members[0]?.id ?? ""] });
     const res = await receive(url(b));
@@ -347,13 +347,13 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     expect(b.batchChecks).toEqual([]);
   });
 
-  it("WACZ が 0 本の版は 404 (訊く物が無いのに中身を渡さない)", async () => {
+  it("WACZ が 0 本のバージョンは 404 (訊く物が無いのに中身を渡さない)", async () => {
     const b = await build(fixture(0));
     expect((await receive(url(b))).status).toBe(404);
     expect(b.batchChecks).toEqual([]);
   });
 
-  it("can_submit の無い人・合本の版の無いクロールは 404", async () => {
+  it("can_submit の無い人・合本のバージョンの無いクロールは 404", async () => {
     expect((await receive(url(await build(fixture(1), { submit: false })))).status).toBe(404);
     expect(
       (
@@ -365,14 +365,14 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     expect((await receive(url(await build(fixture(1)), "?rev=9"))).status).toBe(404);
   });
 
-  it("既定の上限は 300 本 (300 本は落とせ、301 本の版は 413)", async () => {
+  it("既定の上限は 300 本 (300 本は落とせ、301 本のバージョンは 413)", async () => {
     expect((await receive(url(await build(fixture(300))))).status).toBe(200);
     const res = await receive(url(await build(fixture(301))));
     expect(res.status).toBe(413);
     expect(JSON.parse(res.body.toString("utf8"))).toMatchObject({ error: "too many WACZ" });
   });
 
-  it("本数が上限を超える版は 413", async () => {
+  it("本数が上限を超えるバージョンは 413", async () => {
     const res = await receive(url(await build(fixture(3), { maxMembers: 2 })));
     expect(res.status).toBe(413);
     expect(JSON.parse(res.body.toString("utf8"))).toMatchObject({ error: "too many WACZ" });
@@ -417,7 +417,7 @@ describe("GET /api/crawls/:id/replay-bundle/wacz", () => {
     expect(seen).toEqual({ acquired: 1, inUse: 0 });
   });
 
-  it("閲覧権限のない人には、上限を超える版も・保管庫と食い違う版も 404 で、本数も言わない", async () => {
+  it("閲覧権限のない人には、上限を超えるバージョンも・保管庫と食い違うバージョンも 404 で、本数も言わない", async () => {
     const fx = fixture(3);
     const hidden = [fx.members[0]?.id ?? ""];
     const tooMany = await receive(url(await build(fx, { hidden, maxMembers: 2 })));

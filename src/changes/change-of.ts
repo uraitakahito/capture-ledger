@@ -7,7 +7,7 @@
  * 消して足した行として出る。
  */
 
-/** 比べ方の版。`page_changes.diff_version` に残し、変えたら上げる。 */
+/** 比べ方のバージョン。`page_changes.diff_version` に残し、変えたら上げる。 */
 export const DIFF_VERSION = 1;
 
 /** 差分の行。`-` は前の回だけ、`+` は今回だけ、` ` は前後の文脈 (変わっていない)。 */

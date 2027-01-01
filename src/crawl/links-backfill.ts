@@ -74,7 +74,7 @@ export const backfillCrawl = async (
       return { kind: "skipped", why: `保管庫に ${page.manifestKey} が無い` };
     }
     const location = (manifest as { artifacts?: { links?: unknown } }).artifacts?.links;
-    // links を頼んでいない取り込み (古い版の最後の段など)。読んでいないので、行も「読んだページ」も作らない
+    // links を頼んでいない取り込み (古いバージョンの最後の段など)。読んでいないので、行も「読んだページ」も作らない
     if (typeof location !== "string" || location === "") continue;
     const got = await readPageLinks(
       { s3: deps.s3, bucket: deps.bucket },

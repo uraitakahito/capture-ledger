@@ -11,7 +11,7 @@
  *   - 主キー・一意 (条件つきの索引は、列だけでは一意と言えないので数えない)・外部キーの指す先
  *   - 点線の結び (`links`) の両端の列が在り、外部キーの在る組でないこと
  *
- * OpenFGA の DB の表は見ない。CI のこの DB には無く、版を固定した OpenFGA が自分で作る。
+ * OpenFGA の DB の表は見ない。CI のこの DB には無く、バージョンを固定した OpenFGA が自分で作る。
  *
  * CI の check job が、migration を当てた後に走らせる (`.github/workflows/ci.yaml`)。手元でも走る:
  *

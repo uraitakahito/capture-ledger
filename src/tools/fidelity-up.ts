@@ -3,12 +3,12 @@
  * 再生の確かめ (CAPTURE-512) のサービスと、再生に使う専用の Chromium を起こし、設定を `.env.local` に書く
  * (dev:up の段 fidelity)。
  *
- * 1. submodule `.upstream/capture-fidelity` (タグに固定) を建てる。image は版ごとに 1 度だけ
+ * 1. submodule `.upstream/capture-fidelity` (タグに固定) を建てる。image はバージョンごとに 1 度だけ
  * 2. あちらの `scripts/stack.sh up` を呼ぶ。外へ出られない network・Chromium の旗と policy は、あちらが決める
  * 3. `CAPTURE_LEDGER_FIDELITY_*` の 4 つを `.env.local` に書く (API は起動の時に読む)
  *
- * **pin の版で動いていて、この `.env.local` の token を受け、Chromium が撮る側と同じ版で、設定も揃っているなら、起こし
- * 直さない。** `stack.sh up` は初めに落とすので、確かめの途中の 1 件を切ってしまう。撮る側が答えない時は、版を比べない。
+ * **pin のバージョンで動いていて、この `.env.local` の token を受け、Chromium が撮る側と同じバージョンで、設定も揃っているなら、起こし
+ * 直さない。** `stack.sh up` は初めに落とすので、確かめの途中の 1 件を切ってしまう。撮る側が答えない時は、バージョンを比べない。
  *
  * token は初めの 1 度だけ作り、値は印字しない。`_SINCE` も、初めに書いた時刻から変えない —— 変えると、確かめる取り込みの
  * 範囲が変わる。
@@ -26,7 +26,7 @@ import {
 } from "./fidelity-stack.js";
 import { optional, upsertEnvLocal } from "./env.js";
 
-/** BrowserHive が撮るのに使うのと同じ image (compose の chromium-1)。違うと、版が合わず、判じられない。 */
+/** BrowserHive が撮るのに使うのと同じ image (compose の chromium-1)。違うと、バージョンが合わず、判じられない。 */
 const CHROMIUM_IMAGE = "chromium-1:latest";
 /** 共有の保管庫 (`seaweedfs.crawler-storage`) の居る network と、そこから見た宛先。 */
 const STORE_NETWORK = "default";

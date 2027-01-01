@@ -106,8 +106,8 @@ export type FireResult =
 export type CreateResult = { kind: "created"; row: ScheduleRow } | { kind: "duplicate-name" };
 
 /**
- * 「固定し直す」で上がる先の版。**頼みの形で違う** (`resolveScripts`): 名指しは有効かを見ずに最新を選び、省いた頼みは
- * 有効な版の最新を選ぶ。片方だけで比べると、版を無効にしたときに「新しい版があります」が消えなくなる。
+ * 「固定し直す」で上がる先のバージョン。**頼みの形で違う** (`resolveScripts`): 名指しは有効かを見ずに最新を選び、省いた頼みは
+ * 有効なバージョンの最新を選ぶ。片方だけで比べると、バージョンを無効にしたときに「新しいバージョンがあります」が消えなくなる。
  */
 export interface LatestVersions {
   named: ReadonlyMap<string, number>;
@@ -126,7 +126,7 @@ export interface ScheduleStore {
   runningCrawl(): Promise<{ crawlId: string; startedAt: Date } | undefined>;
   /** 直近に始まったクロールの時刻。手で始めた物も数える。 */
   lastCrawlStartedAt(): Promise<Date | undefined>;
-  /** Capture scripts の id ごとの最新の版。 */
+  /** Capture scripts の id ごとの最新バージョン。 */
   latestVersions(): Promise<LatestVersions>;
   /** 次に始める候補を 1 つ。「いま撮る」の頼みが先で、次に期限の古い順。 */
   candidate(now: Date): Promise<ScheduleRow | undefined>;

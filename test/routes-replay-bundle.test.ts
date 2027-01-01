@@ -158,7 +158,7 @@ const page = (archiveId: string, url: string, ts: string) => ({
   keys: [url],
 });
 
-/** 払い出しの returning (版と、行の鍵の下で読んだクロールの状態)。 */
+/** 払い出しの returning (バージョンと、行の鍵の下で読んだクロールの状態)。 */
 const issuedRow = (rev: number, state: CrawlState) =>
   state === "running"
     ? { rev, state, stopReason: null, finishedAt: null }
@@ -170,8 +170,8 @@ const issuedRow = (rev: number, state: CrawlState) =>
       };
 
 /**
- * 問い合わせの順に返す行: クロール → まだ検めていない物 → (begin) 版の払い出し → クロールのアーカイブ (検めて
- * いない物も) → ページの行 (commit) → (書けたら) アーカイブの版 → 指す版 → (署名したら) 署名した版。
+ * 問い合わせの順に返す行: クロール → まだ検めていない物 → (begin) バージョンの払い出し → クロールのアーカイブ (検めて
+ * いない物も) → ページの行 (commit) → (書けたら) アーカイブのバージョン → 指すバージョン → (署名したら) 署名したバージョン。
  */
 const results = (
   opts: {
@@ -245,7 +245,7 @@ describe("合本のエンドポイントの入口", () => {
 });
 
 describe("合本を書く", () => {
-  it("200 で版・ページの数・WACZ の数・外した数・検められなかった数を返し、2 つの物を版の置き場に JSON で書く", async () => {
+  it("200 でバージョン・ページの数・WACZ の数・外した数・検められなかった数を返し、2 つの物をバージョンの置き場に JSON で書く", async () => {
     const { res, puts } = await post({ results: results() });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
@@ -255,7 +255,7 @@ describe("合本を書く", () => {
       skipped: 1,
       failed: 0,
       error: null,
-      // 走っているクロールの版には署名しない (署名する時でないので、理由も無い)
+      // 走っているクロールのバージョンには署名しない (署名する時でないので、理由も無い)
       signed: false,
       signError: null,
       digestKey: null,
@@ -320,7 +320,7 @@ describe("合本を書く", () => {
     expect(queries[1]?.parameters).toEqual([CRAWL]);
   });
 
-  it("版の払い出し（クロールの状態も）と、アーカイブとページの行の読みは 1 つのトランザクション（払い出しの行の鍵が読みを順に並べる）", async () => {
+  it("バージョンの払い出し（クロールの状態も）と、アーカイブとページの行の読みは 1 つのトランザクション（払い出しの行の鍵が読みを順に並べる）", async () => {
     const { queries } = await post({ results: results() });
     expect(sqls(queries).slice(2, 7)).toEqual([
       "begin",
@@ -339,7 +339,7 @@ describe("合本を書く", () => {
     expect(queries[3]?.parameters).toEqual([1, CRAWL, 1]);
   });
 
-  it("capture-ledger が指す版は前へだけ —— 書き終えた版がいまより大きいときだけ差し替え、理由を消す", async () => {
+  it("capture-ledger が指すバージョンは前へだけ —— 書き終えたバージョンがいまより大きいときだけ差し替え、理由を消す", async () => {
     const { queries } = await post({ results: results({ rev: 7 }) });
     const pointer = queries.find((query) =>
       query.sql.startsWith('update "crawls" set "replay_bundle_rev"'),
@@ -361,7 +361,7 @@ describe("合本を書く", () => {
     ]);
   });
 
-  it("入れた WACZ に、最初に入った版を書く（小さい版を残す。外した WACZ には書かない）", async () => {
+  it("入れた WACZ に、最初に入ったバージョンを書く（小さいバージョンを残す。外した WACZ には書かない）", async () => {
     const { queries } = await post({ results: results({ rev: 7 }) });
     const tail = sqls(queries).slice(-4);
     expect(tail).toEqual([
@@ -374,7 +374,7 @@ describe("合本を書く", () => {
     expect(queries[queries.length - 3]?.parameters).toEqual([7, "a", "b", 7]);
   });
 
-  it("保管庫に書けなければ 200 で error を返し、理由を前へだけ残し、指す版もアーカイブの版も動かさない", async () => {
+  it("保管庫に書けなければ 200 で error を返し、理由を前へだけ残し、指すバージョンもアーカイブのバージョンも動かさない", async () => {
     const { res, queries } = await post({
       results: results(),
       putError: new Error("connect ECONNREFUSED 127.0.0.1:8333"),
@@ -405,7 +405,7 @@ describe("合本を書く", () => {
     expect(sqls(queries).some((sql) => sql.includes('"replay_bundle_key"'))).toBe(false);
   });
 
-  it("入れる WACZ が無ければ書かず、rev は null（指す版を動かさない）", async () => {
+  it("入れる WACZ が無ければ書かず、rev は null（指すバージョンを動かさない）", async () => {
     const { res, queries, puts } = await post({
       results: results({
         members: [member("e", 0, "2026-11-05T01:00:00.000Z", true)],
@@ -474,20 +474,20 @@ const SIGNED_UPDATE =
   'where "id" = $3 and ("replay_bundle_signed_rev" is null or "replay_bundle_signed_rev" < $4)';
 
 describe("合本に署名する（CAPTURE-61）", () => {
-  it("走っているクロールの版には署名を頼まない（理由も残さない）", async () => {
+  it("走っているクロールのバージョンには署名を頼まない（理由も残さない）", async () => {
     const { res, calls, puts } = await postSigned({ results: results({ state: "running" }) });
     expect(calls).toEqual([]);
     expect(res.json()).toMatchObject({ signed: false, signError: null, digestKey: null });
     expect(puts.map((put) => put.key.split("/").at(-1))).toEqual(["pages.json", "replay.json"]);
   });
 
-  it("署名の設定が無ければ、終わったクロールの版でも署名しない（理由も残さない）", async () => {
+  it("署名の設定が無ければ、終わったクロールのバージョンでも署名しない（理由も残さない）", async () => {
     const { res, puts } = await post({ results: results({ state: "succeeded" }) });
     expect(res.json()).toMatchObject({ signed: false, signError: null, digestKey: null });
     expect(puts).toHaveLength(2);
   });
 
-  it("未検めのアーカイブが残れば、終わっていても署名を頼まず、理由を指す版と一緒に残す", async () => {
+  it("未検めのアーカイブが残れば、終わっていても署名を頼まず、理由を指すバージョンと一緒に残す", async () => {
     const { res, calls, puts, queries } = await postSigned({
       results: results({
         state: "succeeded",
@@ -515,7 +515,7 @@ describe("合本に署名する（CAPTURE-61）", () => {
     expect(sqls(queries)).not.toContain(SIGNED_UPDATE);
   });
 
-  it("終わったクロールの版は、保管庫に置いた replay.json のバイト列の sha256 に署名を頼む", async () => {
+  it("終わったクロールのバージョンは、保管庫に置いた replay.json のバイト列の sha256 に署名を頼む", async () => {
     const { calls, puts } = await postSigned({ results: results({ state: "succeeded" }) });
     const replay = puts.find((put) => put.key.endsWith("/replay.json"));
     expect(calls.map((call) => call.hash)).toEqual([sha256(replay?.bytes ?? Buffer.alloc(0))]);
@@ -525,7 +525,7 @@ describe("合本に署名する（CAPTURE-61）", () => {
     });
   });
 
-  it("failed で締めたクロールの版にも署名する", async () => {
+  it("failed で締めたクロールのバージョンにも署名する", async () => {
     const { calls, res } = await postSigned({ results: results({ state: "failed" }) });
     expect(calls).toHaveLength(1);
     expect(res.json()).toMatchObject({ signed: true });
@@ -551,7 +551,7 @@ describe("合本に署名する（CAPTURE-61）", () => {
     expect(puts[1]?.bytes.equals(replayDigestBytes(hash, signedData as SignedData))).toBe(true);
   });
 
-  it("署名した版を、指す版とは別に前へだけ進め、答えに digest の鍵を返す", async () => {
+  it("署名したバージョンを、指すバージョンとは別に前へだけ進め、答えに digest の鍵を返す", async () => {
     const { res, queries } = await postSigned({ results: results({ rev: 7, state: "succeeded" }) });
     expect(res.json()).toMatchObject({
       rev: 7,
@@ -559,7 +559,7 @@ describe("合本に署名する（CAPTURE-61）", () => {
       signError: null,
       digestKey: `org/acme/crawls/${CRAWL}/r7/replay-digest.json`,
     });
-    // 指す版・署名した版の 2 つの前へだけの UPDATE が、1 つのトランザクションの中
+    // 指すバージョン・署名したバージョンの 2 つの前へだけの UPDATE が、1 つのトランザクションの中
     expect(sqls(queries).slice(-5)).toEqual([
       "begin",
       expect.stringMatching(/^update "archives" set "replay_bundle_rev"/) as unknown as string,
@@ -573,14 +573,14 @@ describe("合本に署名する（CAPTURE-61）", () => {
       CRAWL,
       7,
     ]);
-    // 指す版の署名の理由は消す
+    // 指すバージョンの署名の理由は消す
     const pointer = queries.find((query) =>
       query.sql.startsWith('update "crawls" set "replay_bundle_rev"'),
     );
     expect(pointer?.parameters[5]).toBeNull();
   });
 
-  it("署名が付かなければ、署名した版を動かさず、理由を指す版と一緒に残す", async () => {
+  it("署名が付かなければ、署名したバージョンを動かさず、理由を指すバージョンと一緒に残す", async () => {
     const { res, queries, puts } = await postSigned(
       { results: results({ state: "succeeded" }) },
       () => ({ signed: false, reason: "http://wacz-signer.test:8080/sign — returned 502" }),
@@ -651,7 +651,7 @@ describe("署名が付かなければ、署名なしで書いて理由を残す�
     return { res, queries: built.queries, puts: built.puts };
   };
 
-  /** 署名なしで書き、理由を指す版と一緒に残したか。 */
+  /** 署名なしで書き、理由を指すバージョンと一緒に残したか。 */
   const expectUnsigned = (
     got: Awaited<ReturnType<typeof write>>,
     reason: string | RegExp,

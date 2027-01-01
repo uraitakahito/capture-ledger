@@ -160,7 +160,7 @@ describe("前回からの変化を読むエンドポイント", () => {
     expect((await app.inject({ url: "/api/changes?before=yesterday" })).statusCode).toBe(400);
   });
 
-  it("1 本は要約に「証拠ではない」と model・prompt の版・費用を付け、引用ごとに照合を返す", async () => {
+  it("1 本は要約に「証拠ではない」と model・prompt のバージョン・費用を付け、引用ごとに照合を返す", async () => {
     const body = (await app.inject({ url: `/api/crawls/${CRAWL}/changes` })).json<{
       summary: unknown;
       pages: { url: string; quotes: unknown }[];

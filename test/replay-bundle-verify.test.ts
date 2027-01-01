@@ -69,7 +69,7 @@ const pageOf = (id: string, url: string, second: number): BundlePage => ({
   keys: [url],
 });
 
-/** 版の合本。r3 は a・b、r5 は後から入った c も持つ (作り直しで書いた版)。どちらも終わったクロールの物。 */
+/** バージョンごとの合本。r3 は a・b、r5 は後から入った c も持つ (作り直しで書いたバージョン)。どちらも終わったクロールの物。 */
 const bundleOf = (rev: number) => {
   const ids = rev >= 5 ? ["a", "b", "c"] : ["a", "b"];
   const all = [archive("a", 0, 1), archive("b", 1, 2), archive("c", 1, 3)];
@@ -92,7 +92,7 @@ const bundleOf = (rev: number) => {
   });
 };
 
-/** 合本 1 版を署名して、フォルダに置く。 */
+/** 合本の 1 つのバージョンを署名して、フォルダに置く。 */
 const place = async (dir: string, rev: number, ca: TestCa): Promise<void> => {
   const bundle = bundleOf(rev);
   const hash = sha256Of(bundle.replayBytes);
@@ -325,7 +325,7 @@ describe("合本を確かめる（手元の写し）", () => {
     expect(detailOf(lines, "place")).toContain("3 resource(s) name another crawl");
   });
 
-  it("digest が無ければ（署名していない版）、digest と署名が落ちる", async () => {
+  it("digest が無ければ（署名していないバージョン）、digest と署名が落ちる", async () => {
     const dir = await copyOf(r5);
     await rm(join(dir, "replay-digest.json"));
 

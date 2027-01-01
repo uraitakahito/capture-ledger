@@ -36,7 +36,7 @@ cd "$(dirname "$0")/.."
 SUBCOMMAND="${1:-up}"
 shift || true
 
-# 旧版の案内にある --profile capture-fixtures capture-fixtures も同じサービスへ渡す。
+# 古いバージョンの案内にある --profile capture-fixtures capture-fixtures も同じサービスへ渡す。
 for arg in "$@"; do
   shift
   case "$arg" in
@@ -166,7 +166,7 @@ echo
 
 case "${SUBCOMMAND}" in
   up)
-    # submodule の版を build 引数として渡す。渡さないと image は "unknown" を名乗り、
+    # submodule のバージョンを build 引数として渡す。渡さないと image は "unknown" を名乗り、
     # **その値が archive に焼き込まれる**。詳しくは scripts/submodule-versions.sh。
     # shellcheck source=scripts/submodule-versions.sh
     . "$(dirname "$0")/submodule-versions.sh"

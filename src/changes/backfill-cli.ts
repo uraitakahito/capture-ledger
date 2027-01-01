@@ -58,7 +58,7 @@ const backfill = async (opts: { databaseUrl: string; schedule?: string }): Promi
         .execute();
     }
 
-    // ---- 文字の digest と版 ----
+    // ---- 文字の digest とバージョン ----
     let archivesQuery = db
       .selectFrom("archives")
       .select(["archives.id", "archives.bucket", "archives.objectKey"])

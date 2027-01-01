@@ -1,41 +1,41 @@
 /**
- * クロール 1 本の合本を、新しい版として保管庫に書く。エンドポイント (`POST /api/crawls/:id/replay-bundle`)・`/failed` で締めた後
+ * クロール 1 本の合本を、新しいバージョンとして保管庫に書く。エンドポイント (`POST /api/crawls/:id/replay-bundle`)・`/failed` で締めた後
  * (`api/crawls.ts`)・作り直しの道具 (`pnpm run replay-bundle:rebuild`) が同じこれを呼ぶ。形を決めるのは
  * `replay-bundle/format.ts` で、ここは配管。
  *
  * 1. まだ検めていない WACZ を検める (`replay-bundle/inspect.ts`)。1 本の失敗で止めない (`failed` に数える)
- * 2. **1 つのトランザクションで**、版を払い出し (`crawls.replay_bundle_next_rev` を行の更新で 1 つ進める。
+ * 2. **1 つのトランザクションで**、バージョンを払い出し (`crawls.replay_bundle_next_rev` を行の更新で 1 つ進める。
  *    同じ UPDATE の returning でクロールの状態も取る)、クロールのアーカイブとそのページの行を読む
  * 3. 組む。終わったクロールで、未検めのアーカイブが 0 本なら、`replay.json` のバイト列の sha256 に署名を貰い、
  *    自分で検める (`replay-bundle/sign.ts`)。**トランザクションの外で** —— TSA を待つ間、クロールの行の鍵を持たない
  * 4. `pages.json`・(署名したなら) `replay-digest.json`・`replay.json` の順に保管庫へ書く (`application/json`)
- * 5. **1 つのトランザクションで**、capture-ledger が指す版と署名した版を、それぞれ **前へだけ** 進め、その版で初めて入った
- *    アーカイブに版を書く
+ * 5. **1 つのトランザクションで**、capture-ledger が指すバージョンと署名したバージョンを、それぞれ **前へだけ** 進め、そのバージョンで初めて入った
+ *    アーカイブにバージョンを書く
  *
- * ## 版の払い出しと読みを 1 つのトランザクションに置く理由
+ * ## バージョンの払い出しと読みを 1 つのトランザクションに置く理由
  *
- * 払い出しの UPDATE はクロールの行に鍵を掛け、commit まで持つ。2 本が同時に来ても、後の版の読みは前の版の読みより
- * 後になる —— **大きい版ほど、入っているアーカイブが多いか同じ**。これが崩れると、capture-ledger が指す (いちばん大きい) 版に、
- * 小さい版にはあった WACZ が無い、が起こりうる。capture-workbench は「ページの WACZ が入った最初の版 (`archives.replay_bundle_rev`)
- * ≤ capture-ledger の指す版」でページを合本の中で開くので、それが嘘になる。保管庫に書くのは鍵を放した後。
+ * 払い出しの UPDATE はクロールの行に鍵を掛け、commit まで持つ。2 本が同時に来ても、後のバージョンの読みは前のバージョンの読みより
+ * 後になる —— **大きいバージョンほど、入っているアーカイブが多いか同じ**。これが崩れると、capture-ledger が指す (いちばん大きい) バージョンに、
+ * 小さいバージョンにはあった WACZ が無い、が起こりうる。capture-workbench は「ページの WACZ が入った最初のバージョン (`archives.replay_bundle_rev`)
+ * ≤ capture-ledger の指すバージョン」でページを合本の中で開くので、それが嘘になる。保管庫に書くのは鍵を放した後。
  *
- * **クロールの状態も、同じ行の鍵の下で取る** (払い出しの returning)。合本に書く `crawlState` は、その版の中身を
- * 読んだ時のクロールの状態 —— 先に読んで後で払い出すと、間に締められた版が「走行中」と書かれるか、その逆になる。
+ * **クロールの状態も、同じ行の鍵の下で取る** (払い出しの returning)。合本に書く `crawlState` は、そのバージョンの中身を
+ * 読んだ時のクロールの状態 —— 先に読んで後で払い出すと、間に締められたバージョンが「走行中」と書かれるか、その逆になる。
  *
  * ## いつ署名するか
  *
  * 次の 3 つが揃ったときだけ:
  *
  * - 署名の設定が在る (`config/signer.ts`。無ければ署名しない配備)
- * - クロールが終わっている (`succeeded`・`failed`)。走っている版は、まだ顔ぶれが増える
+ * - クロールが終わっている (`succeeded`・`failed`)。クロールが走っている間に作ったバージョンは、まだ顔ぶれが増える
  * - **未検めのアーカイブが 0 本**。検められなかった WACZ は合本に入らないので、署名が「このクロールの WACZ は
  *   これで全部」と言ってしまう。数えるのはアーカイブを読んだのと**同じ問い合わせ** —— 別の問い合わせで数えると、
  *   間に別の合本が検め終えた WACZ を、読みにも数えにも入れない形がありうる (Postgres の READ COMMITTED は文ごとに
  *   新しい snapshot を取る)
  *
  * 揃ったのに署名が付かなければ (wacz-signer が答えない・返ってきた署名が検めを通らない・未検めが残る)、合本は
- * 署名なしで書き、理由を `crawls.replay_bundle_sign_error` に残す。replay は開ける。新しい版を書けば署名し直せる
- * (作り直しの道具)。前の置き場に digest を足すことはしない —— 版ごとの置き場は書いたら変えない。
+ * 署名なしで書き、理由を `crawls.replay_bundle_sign_error` に残す。replay は開ける。新しいバージョンを書けば署名し直せる
+ * (作り直しの道具)。前の置き場に digest を足すことはしない —— バージョンごとの置き場は書いたら変えない。
  *
  * ## 書く順
  *
@@ -44,15 +44,15 @@
  *
  * ## 前へだけ
  *
- * 段 N+1 の報告は段 N の合本より先に来うる (次の段は段の報告の中で出る)。遅れて書き終えた古い版が、新しい版を
- * 指していた行を戻さないように、指す版は「書き終えた版がいまより大きいときだけ」差し替える。署名した版も同じ。
- * 版ごとの置き場は書いたら変えない (払い出した版は 1 度しか書かれない)。
+ * 段 N+1 の報告は段 N の合本より先に来うる (次の段は段の報告の中で出る)。遅れて書き終えた古いバージョンが、新しいバージョンを
+ * 指していた行を戻さないように、指すバージョンは「書き終えたバージョンがいまより大きいときだけ」差し替える。署名したバージョンも同じ。
+ * バージョンごとの置き場は書いたら変えない (払い出したバージョンは 1 度しか書かれない)。
  *
  * ## 失敗してもクロールを止めない
  *
  * 保管庫に書けなければ、理由を `crawls.replay_bundle_error` に残して返す (投げない)。合本は撮った物から作る派生物で、
- * 失敗でクロールを failed にすると、次の段が既に出ているときに状態が食い違う。理由も前へだけ —— capture-ledger がいま指す版より
- * 古い版の失敗は書かない。次に書けたら消える。
+ * 失敗でクロールを failed にすると、次の段が既に出ているときに状態が食い違う。理由も前へだけ —— capture-ledger がいま指すバージョンより
+ * 古いバージョンの失敗は書かない。次に書けたら消える。
  */
 import type { Kysely } from "kysely";
 import type { S3Client } from "@aws-sdk/client-s3";
@@ -68,7 +68,7 @@ const log = createChildLogger({ module: "replay-bundle-write" });
 
 /** 合本を書いた (書こうとした) 結末。エンドポイントの答えの形そのもの。 */
 export interface ReplayBundleResult {
-  /** 書いた (書こうとした) 版。アーカイブが 1 本も入らず書かなかったときは null。 */
+  /** 書いた (書こうとした) バージョン。アーカイブが 1 本も入らず書かなかったときは null。 */
   rev: number | null;
   /** `pages.json` の行の数 (`totalPages`)。 */
   pages: number;
@@ -184,7 +184,7 @@ export const writeReplayBundle = async (
     }
   }
 
-  // ── 2. 版を払い出し (クロールの状態も)、アーカイブとページの行を読む (1 つのトランザクション) ──────
+  // ── 2. バージョンを払い出し (クロールの状態も)、アーカイブとページの行を読む (1 つのトランザクション) ──
   const { issued, rows, pages } = await db.transaction().execute(async (trx) => {
     const issued = await trx
       .updateTable("crawls")
@@ -263,7 +263,7 @@ export const writeReplayBundle = async (
   const counts = { members: bundle.members.length, skipped: bundle.skipped, failed };
   const unsigned = { signed: false, signError: null, digestKey: null };
 
-  // 入れる WACZ が無ければ書かない (空の合本を指すと、開いても何も無い)。払い出した版は欠番になる
+  // 入れる WACZ が無ければ書かない (空の合本を指すと、開いても何も無い)。払い出したバージョンは欠番になる
   if (bundle.members.length === 0) {
     log.info({ crawlId, rev, ...counts }, "nothing to bundle yet");
     return { rev: null, pages: 0, ...counts, error: null, ...unsigned };
@@ -310,9 +310,9 @@ export const writeReplayBundle = async (
     return { rev, pages: totalPages, ...counts, error, ...unsigned };
   }
 
-  // ── 5. 指す版と署名した版を前へだけ進め、初めて入ったアーカイブに版を書く ─────────────────
+  // ── 5. 指すバージョンと署名したバージョンを前へだけ進め、初めて入ったアーカイブにバージョンを書く ──
   await db.transaction().execute(async (trx) => {
-    // 最初に入った版を残す: 遅れて書き終えた小さい版が、先に書いた大きい版を下げる (逆には上げない)
+    // 最初に入ったバージョンを残す: 遅れて書き終えた小さいバージョンが、先に書いた大きいバージョンを下げる (逆には上げない)
     await trx
       .updateTable("archives")
       .set({ replayBundleRev: rev })
@@ -327,11 +327,11 @@ export const writeReplayBundle = async (
         replayBundlePages: totalPages,
         replayBundleBuiltAt: builtAt.toISOString(),
         replayBundleError: null,
-        // 指す版の署名の理由。指す版と一緒にだけ動くので、いつも指す版のことを言う
+        // 指すバージョンの署名の理由。指すバージョンと一緒にだけ動くので、いつも指すバージョンのことを言う
         replayBundleSignError: signError,
       })
       .where("id", "=", crawlId)
-      // 前へだけ: capture-ledger の指す版が無いか、この版より小さいときだけ差し替える
+      // 前へだけ: capture-ledger の指すバージョンが無いか、このバージョンより小さいときだけ差し替える
       .where((eb) => eb.or([eb("replayBundleRev", "is", null), eb("replayBundleRev", "<", rev)]))
       .execute();
     if (signature !== undefined) {
@@ -339,7 +339,7 @@ export const writeReplayBundle = async (
         .updateTable("crawls")
         .set({ replayBundleSignedRev: rev, replayBundleDigestKey: bundle.digestKey })
         .where("id", "=", crawlId)
-        // 前へだけ: 署名した版が無いか、この版より小さいときだけ。指す版とは別に動く
+        // 前へだけ: 署名したバージョンが無いか、このバージョンより小さいときだけ。指すバージョンとは別に動く
         .where((eb) =>
           eb.or([eb("replayBundleSignedRev", "is", null), eb("replayBundleSignedRev", "<", rev)]),
         )

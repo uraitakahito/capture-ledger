@@ -2,15 +2,15 @@
 # docs の API リファレンス (docs-site/public/api-reference/。英語は /api-reference/、日本語は /ja/api-reference/) が
 # OpenAPI (generated/openapi.json) を描くのに使う Redoc (https://github.com/Redocly/redoc。MIT) を、npm の tarball から取り、
 # docs-site/public/api-reference/redoc/ に置く。置いた物は repo に入れ、手で直さない。
-#   scripts/docs-redoc.sh          下の版の tarball を取り、npm の integrity (sha512) を見て、redoc.standalone.js と許諾の文を置き直す
+#   scripts/docs-redoc.sh          下のバージョンの tarball を取り、npm の integrity (sha512) を見て、redoc.standalone.js と許諾の文を置き直す
 #   scripts/docs-redoc.sh --check  置いてある物が、下の sha256 と同じかを見る (site:check が走らせる。取りに行かない)
 # npm の依存にしないのは、redoc の package が React などを丸ごと引き、docs の build に要るのは standalone の 1 本だけだから。
-# 版は 2.x を使う。3.x は、読む人の browser から Redocly へ使われ方を送り (telemetry。既定で入)、図の印を cdn.redocly.com から取るため。
+# バージョンは 2.x を使う。3.x は、読む人の browser から Redocly へ使われ方を送り (telemetry。既定で入)、図の印を cdn.redocly.com から取るため。
 # 2.x の standalone は外へ取りに行かないが、左の欄の下の「API docs by Redocly」の印 (img) だけは cdn.redoc.ly を指す。
 # これは、ページの Content-Security-Policy (docs-site/public/api-reference/index.html) が止める (読む人の browser から外へ出ない)。
-# 上げる時は、版・integrity (npm の registry の dist.integrity)・下の 3 つの sha256 を一緒に替え、scripts/docs-redoc.sh を流して commit する。
-# 公開から 72 時間たっていない版は使わない (pnpm-workspace.yaml の minimumReleaseAge と同じ)。
-# pagetray (uraitakahito/pagetray の scripts/docs-redoc.sh) と同じ版・同じ形。
+# 上げる時は、バージョン・integrity (npm の registry の dist.integrity)・下の 3 つの sha256 を一緒に替え、scripts/docs-redoc.sh を流して commit する。
+# 公開から 72 時間たっていないバージョンは使わない (pnpm-workspace.yaml の minimumReleaseAge と同じ)。
+# pagetray (uraitakahito/pagetray の scripts/docs-redoc.sh) と同じバージョン・同じ形。
 # 要る物: curl・tar・openssl・base64・shasum か sha256sum。
 set -euo pipefail
 finished=false

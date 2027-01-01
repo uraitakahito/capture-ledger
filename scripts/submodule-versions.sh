@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# submodule の版を、compose の build 引数として渡せる形で export する。
+# submodule のバージョンを、compose の build 引数として渡せる形で export する。
 # **単独では走らせない —— source して使う。**
 #
 # ## なぜ要るのか
 #
 # `docker-compose.yml` は submodule から image を建てるが、build context には `.git`
 # が無い。だから中の `generate-version.mjs` は git に訊けず、環境変数から読む。
-# 渡さないと `GIT_TAG` が空になり、版は `"unknown"` に落ちる。
+# 渡さないと `GIT_TAG` が空になり、バージョンは `"unknown"` に落ちる。
 #
 # それは `GetServerStatus` に出るだけでは済まない。**archive に焼き込まれる** ——
 # `datapackage.json` の `software` と `browserhive:capture.build`、WARC の `warcinfo`。
@@ -19,7 +19,7 @@
 #
 # `--exact-match` を付けているのは、外れたときに `describe` が**到達可能なタグ**しか
 # 見ないから。タグの上に無い commit に `describe` を当てると、その commit から辿れる
-# 最も近いタグが返り、それは最新の版とは限らない。
+# 最も近いタグが返り、それは最新バージョンとは限らない。
 # 2026-10 まで browserhive は develop で開発し、タグは main の merge commit に在ったので、
 # develop の commit を指した submodule では何メジャーも古い値が返った (上流でそれを踏み、
 # `generate-version.mjs` を書き直した)。
@@ -34,12 +34,12 @@
 # REV も一緒に渡す。TAG だけを渡すと REV は計算されず、compose の既定の `dev` になり、BrowserHive は
 # どの commit かを名乗れない build として起動を拒む。
 #
-# 渡す字は、頭の `v` を落とすと SemVer 2.0.0 の版の字になる物にする。BrowserHive は v35.8.0 から、字でない版の build の
+# 渡す字は、頭の `v` を落とすと SemVer 2.0.0 のバージョンの字になる物にする。BrowserHive は v35.8.0 から、その字でないバージョンの build の
 # 起動を拒む (WACZ Profile の `#build` が `build.version` をその字に決めている)。リリースの後の build は
 # `-` でなく `+` で書く —— `-` は SemVer では「そのリリースより前」と読まれる。
 
-# 版を渡せるのはこの 4 つだけ。wacz-signer / tsa / chromium-server-docker の Dockerfile は
-# 版の ARG を持たない (上流の compose も渡していない)。
+# バージョンを渡せるのはこの 4 つだけ。wacz-signer / tsa / chromium-server-docker の Dockerfile は
+# バージョンの ARG を持たない (上流の compose も渡していない)。
 _versions_for() {
   local prefix="$1" path="$2"
   local tag_var="${prefix}_TAG" rev_var="${prefix}_REV"
@@ -65,7 +65,7 @@ _versions_for() {
     echo "エラー: ${path} がタグの上に在りません (${drifted})。" >&2
     echo "  タグに固定するか、${tag_var} を明示してください。" >&2
     echo "  タグから外れた状態の describe は、到達不能なタグを見落として" >&2
-    echo "  何メジャーも古い版を返すことがあります —— その値は archive に残ります。" >&2
+    echo "  何メジャーも古いバージョンを返すことがあります —— その値は archive に残ります。" >&2
     return 1
   fi
 
@@ -76,7 +76,7 @@ _versions_for() {
 }
 
 export_submodule_versions() {
-  echo "submodule の版:"
+  echo "submodule のバージョン:"
   _versions_for BROWSERHIVE .upstream/browserhive || return 1
   _versions_for WEB_FIXTURES .upstream/web-fixtures || return 1
   _versions_for REPLAYWEB_PLAYER .upstream/replayweb-player || return 1

@@ -386,7 +386,7 @@ describe("定期実行のエンドポイント", () => {
       expect(JSON.stringify(schedules[0])).not.toContain("f/waggle_secrets/token");
     });
 
-    it("新しい版が出ていれば outdated", async () => {
+    it("新しいバージョンが出ていれば outdated", async () => {
       fake.rows.set(
         ID,
         rowOf({
@@ -403,7 +403,7 @@ describe("定期実行のエンドポイント", () => {
       });
     });
 
-    it("省いた頼みは有効な版と比べる（新しい版を無効にしたら outdated にしない）", async () => {
+    it("省いた頼みは有効なバージョンと比べる（新しいバージョンを無効にしたら outdated にしない）", async () => {
       fake.latestNamed.set("autoscroll", 3);
       fake.rows.set(ID, rowOf());
       const res = await app.inject({ url: `/api/schedules/${ID}` });

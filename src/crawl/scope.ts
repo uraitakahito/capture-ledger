@@ -71,7 +71,7 @@ export const parseHttpUrl = (raw: string): ParsedUrl | undefined => {
  *
  * Public Suffix List の**私的な区画も見る** (`allowPrivateDomains`)。tldts の既定は見ないので、
  * `foo.github.io` と `bar.github.io` が同じ `github.io` に数えられ、他人のサイトが同じサイトになる。
- * どの名前を区切りと見るかは tldts の版の一覧で決まる。
+ * どの名前を区切りと見るかは tldts のバージョンが持つ一覧で決まる。
  *
  * IP アドレスと `localhost` のように登録ドメインを持たない名前は、ホスト名そのものをサイトとする。
  */

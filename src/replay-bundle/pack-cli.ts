@@ -1,5 +1,5 @@
 /**
- * 合本 1 版を 1 つの WACZ に包んで、手元の file に書く (CAPTURE-33)。
+ * 合本の 1 つのバージョンを 1 つの WACZ に包んで、手元の file に書く (CAPTURE-33)。
  *
  *   pnpm run replay-bundle:pack --crawl <id> [--rev <n>] --out <file>
  *
@@ -32,7 +32,8 @@ const crawlId = (raw: string): string => {
 
 const revision = (raw: string): number => {
   const n = Number(raw);
-  if (!Number.isSafeInteger(n) || n < 1) throw new InvalidArgumentError("版は 1 以上の整数");
+  if (!Number.isSafeInteger(n) || n < 1)
+    throw new InvalidArgumentError("バージョンは 1 以上の整数");
   return n;
 };
 
@@ -50,7 +51,7 @@ const pack = async (opts: {
     const planned = await planBundlePackage(deps, opts.crawl, opts.rev);
     if (planned.kind === "not-found") {
       process.stderr.write(
-        `クロール ${opts.crawl} の合本${opts.rev === undefined ? "" : ` r${String(opts.rev)}`} は無い (WACZ の無い版も無い物とする)\n`,
+        `クロール ${opts.crawl} の合本${opts.rev === undefined ? "" : ` r${String(opts.rev)}`} は無い (WACZ の無いバージョンも無い物とする)\n`,
       );
       process.exitCode = 1;
       return;
@@ -100,13 +101,15 @@ const pack = async (opts: {
 const program = new Command()
   .name("replay-bundle:pack")
   .description(
-    "クロールの合本 1 版を、1 つの WACZ (multi-wacz-package・元の WACZ をバイトのまま) に包んで file に書く (capture-ledger の DB と保管庫を直に読む)",
+    "クロールの合本の 1 つのバージョンを、1 つの WACZ (multi-wacz-package・元の WACZ をバイトのまま) に包んで file に書く (capture-ledger の DB と保管庫を直に読む)",
   )
   .addOption(
     new Option("--crawl <id>", "このクロールの合本").argParser(crawlId).makeOptionMandatory(true),
   )
   .addOption(
-    new Option("--rev <n>", "この版 (省けば capture-ledger が今指す版)").argParser(revision),
+    new Option("--rev <n>", "このバージョン (省けば capture-ledger が今指すバージョン)").argParser(
+      revision,
+    ),
   )
   .addOption(
     new Option("--out <file>", "書く file (.multi.wacz を勧める)").makeOptionMandatory(true),

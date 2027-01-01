@@ -1,5 +1,5 @@
 /**
- * 合本 1 版が、その署名と合っているかを確かめる (CAPTURE-61)。道具 (`replay-bundle/verify-cli.ts`) の本体で、
+ * 合本の 1 つのバージョンが、その署名と合っているかを確かめる (CAPTURE-61)。道具 (`replay-bundle/verify-cli.ts`) の本体で、
  * 保管庫からでも手元の写しからでも同じ物を照らす (読む部品だけを `BundleSource` で差し替える)。
  *
  * ## 照らす物
@@ -7,7 +7,7 @@
  * | 名前        | 何を                                                                                      |
  * | ----------- | ----------------------------------------------------------------------------------------- |
  * | `place`     | `replay.json` の `replayBundle.crawlId`・`rev`・`pagesQueryUrl`・`resources[].crawlId` が、 |
- * |             | 名指した置き場 (クロールと版) と同じ。r3 の中身を r5 の置き場に置けば、ここだけが落ちる       |
+ * |             | 名指した置き場 (クロールとバージョン) と同じ。r3 の中身を r5 の置き場に置けば、ここだけが落ちる |
  * | `digest`    | `replay-digest.json` の `path` が `replay.json` で、sha256(replay.json) = `hash` =          |
  * |             | `signedData.hash`。別の合本の正しい digest を置けば、ここが落ちる                           |
  * | `signature` | 署名の 4 段 (`replay-bundle/verify-signed-data.ts`。置く前の検めと同じ物)。hash は自分で計った物 |
@@ -197,7 +197,7 @@ const placeCheck = (replay: ReadReplay, claim: BundleClaim): CheckLine => {
     problems.push(`replayBundle.crawlId is ${replay.crawlId}`);
   }
   if (replay.rev !== claim.rev) problems.push(`replayBundle.rev is ${String(replay.rev)}`);
-  // 組織が分かれば丸ごと、分からなければ (手元の写し) クロールと版の所だけ
+  // 組織が分かれば丸ごと、分からなければ (手元の写し) クロールとバージョンの所だけ
   const query =
     claim.orgId === undefined
       ? replay.pagesQueryUrl.endsWith(

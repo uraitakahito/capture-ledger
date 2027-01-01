@@ -38,7 +38,7 @@ export const storedZip = (
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4); // 伸長に要る版
+    local.writeUInt16LE(20, 4); // 伸長に要るバージョン
     local.writeUInt16LE(0x0800, 6); // 名前は UTF-8
     local.writeUInt16LE(method, 8); // 0 は stored、8 は deflate
     local.writeUInt16LE(DOS_TIME, 10);
@@ -52,7 +52,7 @@ export const storedZip = (
 
     const central = Buffer.alloc(46);
     central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(20, 4); // 作った版
+    central.writeUInt16LE(20, 4); // 作ったバージョン
     central.writeUInt16LE(20, 6);
     central.writeUInt16LE(0x0800, 8);
     central.writeUInt16LE(method, 10);

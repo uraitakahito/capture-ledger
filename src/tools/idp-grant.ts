@@ -27,7 +27,7 @@ if (issuer === undefined || defaults.some((subject) => subject === undefined || 
   process.stderr.write("引き渡しファイルが無い。先に pnpm run idp:bootstrap (dev:up が打つ)\n");
   process.exit(1);
 }
-// AI の担当の client (CAPTURE-450)。前の版の bootstrap が書いた引き渡しには無いので、在る時だけ
+// AI の担当の client (CAPTURE-450)。前のバージョンの bootstrap が書いた引き渡しには無いので、在る時だけ
 const aiClient = handoff["IDP_AI_CLIENT_ID"];
 if (aiClient !== undefined && aiClient !== "") defaults.push(aiClient);
 const pool = issuer.slice(issuer.lastIndexOf("/") + 1);

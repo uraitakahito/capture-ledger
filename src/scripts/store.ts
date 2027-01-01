@@ -5,16 +5,16 @@
  * **ここは認可を見ない。** DB に直に読み書きする。API の経路 (`api/scripts.ts`・`api/crawls.ts`・`api/schedules.ts`) は、
  * 呼ぶ前に自分で許可を見る。CLI (`scripts/cli.ts`) は開発用の道具で、見ない。
  *
- * ## 版は足すもので、書き換えるものではない
+ * ## バージョンは足すもので、書き換えるものではない
  *
- * `addScript` は必ず**次の版**を作る。同じ `id` の同じ中身を 2 度足そうとしたときだけ、
- * 既に在る版をそのまま返す —— 中身が同じなら新しい版を作る意味が無く、版の番号だけが
- * 増えると、どの版が何だったのかが読みにくくなる。
+ * `addScript` は必ず**次のバージョン**を作る。同じ `id` の同じ中身を 2 度足そうとしたときだけ、
+ * 既に在るバージョンをそのまま返す —— 中身が同じなら新しいバージョンを作る意味が無く、バージョンの番号だけが
+ * 増えると、どのバージョンが何だったのかが読みにくくなる。
  *
  * ## `enabled` が決めるのは「既定に入るか」だけ
  *
- * 無効な版でも、`POST /api/crawls` の `scripts` で名指しすれば走る。名指しは明示なので、
- * 既定から外したという意思とは別の話になる。消さずに無効にできる形にしてあるのは、版の履歴を
+ * 無効なバージョンでも、`POST /api/crawls` の `scripts` で名指しすれば走る。名指しは明示なので、
+ * 既定から外したという意思とは別の話になる。消さずに無効にできる形にしてあるのは、バージョンの履歴を
  * 残したまま既定から外せるようにするため。
  *
  * ## このクロール専用の script は登録しない
@@ -27,19 +27,19 @@
  * ## 対象サイト（`sites`）は起点で効く
  *
  * 対象サイトのある capture script は、クロールの起点のどれかがそのサイトにあるときだけ走る（`021`）。`scripts` を省いた
- * 頼みでは、有効な各 id の最新版を選んでから、対象サイトの無い物と起点に合う物を残す（`resolveScripts`）。
- * 名指しで起点に合わない物を入れるのは、頼む側が断る（`offsiteScripts`）。**最新版を選ぶのが先** ——
- * 対象サイトで絞ってから版を選ぶと、対象サイトの無い古い版が既定に出てくる（開発の Postgres で確かめた）。
+ * 頼みでは、有効な各 id の最新バージョンを選んでから、対象サイトの無い物と起点に合う物を残す（`resolveScripts`）。
+ * 名指しで起点に合わない物を入れるのは、頼む側が断る（`offsiteScripts`）。**最新バージョンを選ぶのが先** ——
+ * 対象サイトで絞ってからバージョンを選ぶと、対象サイトの無い古いバージョンが既定に出てくる（開発の Postgres で確かめた）。
  *
- * ## 中身を隠す版 (`archive`)
+ * ## 中身を隠すバージョン (`archive`)
  *
- * `digest` の版は、アーカイブに別名と指紋だけを残す (`051`・`scripts/hidden.ts`)。既定は `source` (今までどおり残す)。
- * **意見を渡さない `add` と `import` は、最新版の物を受け継ぐ** —— 隠していた物を、中身を直しただけで黙って残し始めない。
+ * `digest` のバージョンは、アーカイブに別名と指紋だけを残す (`051`・`scripts/hidden.ts`)。既定は `source` (今までどおり残す)。
+ * **意見を渡さない `add` と `import` は、最新バージョンの物を受け継ぐ** —— 隠していた物を、中身を直しただけで黙って残し始めない。
  *
  * ## 受け皿の型も置く
  *
  * `host_types` (`020`) は、capture scripts の source を読む人に見せる受け皿 `__bh` の型の写し。足し方は capture scripts と
- * 同じで、中身が同じなら版を増やさない。走る JS の型を決めるのは ts-compile-service の pin で、ここではない。
+ * 同じで、中身が同じならバージョンを増やさない。走る JS の型を決めるのは ts-compile-service の pin で、ここではない。
  */
 import { createHash } from "node:crypto";
 import type { Kysely } from "kysely";
@@ -71,17 +71,17 @@ export interface ScriptRow {
   archive: ScriptArchive;
   enabled: boolean;
   bytes: number;
-  /** 取り込んだ時刻。版を並べたときに、どれがいつの物かを言う */
+  /** 取り込んだ時刻。バージョンを並べたときに、どれがいつの物かを言う */
   createdAt: Date;
 }
 
-/** Capture script の 1 版を丸ごと (`readScript`)。一覧の行に、source と渡す値を足した物。 */
+/** Capture script の 1 つのバージョンを丸ごと (`readScript`)。一覧の行に、source と渡す値を足した物。 */
 export interface ScriptVersion extends ScriptRow {
   source: string;
   options: Record<string, unknown>;
 }
 
-/** 受け皿 `__bh` の型の 1 版 (`readHostTypes`)。読む人に見せる写し (`020`)。 */
+/** 受け皿 `__bh` の型の 1 つのバージョン (`readHostTypes`)。読む人に見せる写し (`020`)。 */
 export interface HostTypesRow {
   version: number;
   sha256: string;
@@ -99,7 +99,7 @@ export interface AddResult {
   archive: ScriptArchive;
 }
 
-/** 隠す版が渡す値を持つことになるので、足さなかった。文はそのまま人に見せる。 */
+/** 隠すバージョンが渡す値を持つことになるので、足さなかった。文はそのまま人に見せる。 */
 export class HiddenWithOptions extends Error {}
 
 export type ChangeResult =
@@ -353,7 +353,7 @@ export type ResolveResult =
 /**
  * 鍵の順に依らない JSON の文字列。jsonb に書いた物を比べるために要る —— **Postgres の jsonb は object の
  * 鍵を並べ替えて持つ** (短い鍵が先、同じ長さなら辞書順) ので、書いた順のまま `JSON.stringify` で比べると、
- * 同じ宣言・同じ options を取り込み直すたびに「違う」と読んで版が増える (CI の smoke で実測: 同じ catalog の
+ * 同じ宣言・同じ options を取り込み直すたびに「違う」と読んでバージョンが増える (CI の smoke で実測: 同じ catalog の
  * 2 度目の import が v2 を足した)。
  */
 const stableStringify = (value: unknown): string =>
@@ -368,25 +368,25 @@ const stableStringify = (value: unknown): string =>
   );
 
 /**
- * 1 本足す。**版は自動で採番する** —— 呼ぶ側に決めさせると、飛んだ番号や
+ * 1 本足す。**バージョンは自動で採番する** —— 呼ぶ側に決めさせると、飛んだ番号や
  * 同じ番号の取り合いを扱うことになる。
  *
- * 同じ `id` の最新版と `source` が同一なら、新しい版を作らずにその版を返す
+ * 同じ `id` の最新バージョンと `source` が同一なら、新しいバージョンを作らずにそのバージョンを返す
  * (`reused: true`)。
  *
  * **`options` を渡したときだけ、その違いを見る。** 走る中身が同じでも渡す値が違えば
- * ページで起きることは違うので、`options` を明示した呼び出しは版を分ける。一方
+ * ページで起きることは違うので、`options` を明示した呼び出しはバージョンを分ける。一方
  * `options` を省いた呼び出しは「渡す値について意見が無い」であって「`{}` にしろ」では
- * ない —— 区別しないと、`import` が運用側で付けた設定を**黙って捨てた新しい版**を作り、
- * それが既定になる (capture-ledger は id ごとに最新版を選ぶため)。
+ * ない —— 区別しないと、`import` が運用側で付けた設定を**黙って捨てた新しいバージョン**を作り、
+ * それが既定になる (capture-ledger は id ごとに最新バージョンを選ぶため)。
  *
- * **対象サイト (`sites`) も同じ扱い。** 渡したときだけ最新版と比べ、違えば版を足す。`import` は catalog の対象サイトを
+ * **対象サイト (`sites`) も同じ扱い。** 渡したときだけ最新バージョンと比べ、違えばバージョンを足す。`import` は catalog の対象サイトを
  * 必ず渡す (書いていなければ空) —— catalog が対象サイトの正なので、意見として渡す。
  *
- * **宣言 (`params`) も同じ扱い。** 渡したときだけ比べ、違えば版を足す。`import` は catalog の宣言を必ず渡す。
+ * **宣言 (`params`) も同じ扱い。** 渡したときだけ比べ、違えばバージョンを足す。`import` は catalog の宣言を必ず渡す。
  *
- * **アーカイブに残す物 (`archive`) は、省けば最新版の物を受け継ぐ。** 渡したときだけ比べるのは同じ。隠す版は渡す値
- * (`options`) を持てない (`051`)。渡した物も、最新版が持つ物も、黙って落とさずに断る。
+ * **アーカイブに残す物 (`archive`) は、省けば最新バージョンの物を受け継ぐ。** 渡したときだけ比べるのは同じ。隠すバージョンは渡す値
+ * (`options`) を持てない (`051`)。渡した物も、最新バージョンが持つ物も、黙って落とさずに断る。
  */
 export const addScript = async (
   db: Kysely<Database>,
@@ -443,7 +443,7 @@ export const addScript = async (
 
     if (archive === "digest" && Object.keys(input.options ?? latest?.options ?? {}).length > 0) {
       throw new HiddenWithOptions(
-        `${input.id}: 中身を隠す版は、渡す値 (options) を持てない (別名で走るので、capture script が値を引けない)。` +
+        `${input.id}: 中身を隠すバージョンは、渡す値 (options) を持てない (別名で走るので、capture script が値を引けない)。` +
           "クロールごとの変数かシークレットで渡すか、--options '{}' で外す",
       );
     }
@@ -459,9 +459,9 @@ export const addScript = async (
         sites: [...(input.sites ?? [])],
         params: JSON.stringify(input.params ?? []),
         archive,
-        // 順は id の性質。手で足した新しい版が後ろへ飛ばないように、最新版の値を受け継ぐ
+        // 順は id の性質。手で足した新しいバージョンが後ろへ飛ばないように、最新バージョンの値を受け継ぐ
         position: latest?.position,
-        // 分類も id の性質 (`054`)。同じく最新版の値を受け継ぐ
+        // 分類も id の性質 (`054`)。同じく最新バージョンの値を受け継ぐ
         category: latest?.category ?? null,
       })
       .returning(["version", "sha256"])
@@ -479,8 +479,8 @@ export const addScript = async (
 };
 
 /**
- * Capture scripts を読む。既定では**各 id の最新版だけ**を返す —— 一覧で知りたいのは
- * 「いま何が走るか」で、版の history はそれを聞いてから読むもの。
+ * Capture scripts を読む。既定では**各 id の最新バージョンだけ**を返す —— 一覧で知りたいのは
+ * 「いま何が走るか」で、バージョンの history はそれを聞いてから読むもの。
  */
 export const listScripts = async (
   db: Kysely<Database>,
@@ -504,13 +504,13 @@ export const listScripts = async (
   if (input.allVersions !== true) {
     query = query.distinctOn("id");
   }
-  // 1 つの id の版だけ (`GET /api/capture-scripts/:id/versions` と `list <id>`)
+  // 1 つの id のバージョンだけ (`GET /api/capture-scripts/:id/versions` と `list <id>`)
   if (input.id !== undefined) query = query.where("id", "=", input.id);
   return query.orderBy("id").orderBy("version", "desc").execute();
 };
 
 /**
- * Capture script の 1 版を丸ごと (source を含む)。**有効かどうかは見ない** —— 無効な版も、過去のクロールが
+ * Capture script の 1 つのバージョンを丸ごと (source を含む)。**有効かどうかは見ない** —— 無効なバージョンも、過去のクロールが
  * 走らせた物。`GET /api/capture-scripts/:id/versions/:version` と `show --version` の芯。
  */
 export const readScript = async (
@@ -539,7 +539,7 @@ export const readScript = async (
     .executeTakeFirst();
 
 /**
- * 受け皿の型を 1 つ足す。**いちばん新しい版と中身が同じなら、版を増やさない** (`addScript` と同じ)
+ * 受け皿の型を 1 つ足す。**いちばん新しいバージョンと中身が同じなら、バージョンを増やさない** (`addScript` と同じ)
  * —— `import` を何度流しても、型が変わらなければ何も起きない。
  */
 export const addHostTypes = async (
@@ -582,13 +582,13 @@ export const readHostTypes = async (db: Kysely<Database>): Promise<HostTypesRow 
 /**
  * 既定の顔ぶれに入れる / 外す。
  *
- * **版を指定しなければ、その id の全版に効く。** 既定の顔ぶれの単位は id であって
- * 版ではない —— 最新版だけを無効にすると、解決は「有効な中での最新版」を選ぶので、
- * **古い版が黙って昇格する**。運用する人が `disable autoscroll` と打ったとき、
+ * **バージョンを指定しなければ、その id の全てのバージョンに効く。** 既定の顔ぶれの単位は id であって
+ * バージョンではない —— 最新バージョンだけを無効にすると、解決は「有効な中での最新バージョン」を選ぶので、
+ * **古いバージョンが黙って昇格する**。運用する人が `disable autoscroll` と打ったとき、
  * 起きてほしいのは「autoscroll が走らなくなる」であって「1 つ前の autoscroll が走る」
  * ではない (2026-09-20 に実機で踏んだ: v2 を無効にしたら v1 が既定になった)。
  *
- * 版を指定したときだけ、その 1 つに効く —— 「v3 が悪かったので v2 に戻す」はこちら。
+ * バージョンを指定したときだけ、その 1 つに効く —— 「v3 が悪かったので v2 に戻す」はこちら。
  *
  * **消さずに外せること**が要点。消すと、過去のクロールが何を走らせたのかを
  * capture-ledger の側から辿れなくなる。
@@ -606,7 +606,7 @@ export const setScriptEnabled = async (
         .updateTable("captureScripts")
         .set({ enabled: input.enabled })
         .where("id", "=", target.id);
-      // 版を名指ししたときだけ絞る。省いたら id の全版。
+      // バージョンを名指ししたときだけ絞る。省いたら id の全てのバージョン。
       if (input.version !== undefined) query = query.where("version", "=", input.version);
       await query.execute();
     }
@@ -615,8 +615,8 @@ export const setScriptEnabled = async (
 };
 
 /**
- * 既定の実行順を書く。`ids` の並び (catalog.json の並び) の添字を、各 id の**全部の版**に。順は版ではなく
- * id の性質なので、`distinct on` がどの版の行を選んでも同じ値になるようにする。
+ * 既定の実行順を書く。`ids` の並び (catalog.json の並び) の添字を、各 id の**全てのバージョン**に。順はバージョンではなく
+ * id の性質なので、`distinct on` がどのバージョンの行を選んでも同じ値になるようにする。
  */
 export const setScriptPositions = async (
   db: Kysely<Database>,
@@ -630,8 +630,8 @@ export const setScriptPositions = async (
 };
 
 /**
- * 分類を書く (`054`。t-pj3r)。`entries` の各 id の**全部の版**に、その値を (null なら分類なし)。分類は版ではなく id の性質なので、
- * `distinct on` がどの版の行を選んでも同じ値になるようにする (`setScriptPositions` と同じ)。`import` が catalog の項目ごとに
+ * 分類を書く (`054`。t-pj3r)。`entries` の各 id の**全てのバージョン**に、その値を (null なら分類なし)。分類はバージョンではなく id の性質なので、
+ * `distinct on` がどのバージョンの行を選んでも同じ値になるようにする (`setScriptPositions` と同じ)。`import` が catalog の項目ごとに
  * 毎回書くので、分類を書いていない項目 (`/6` の catalog も) は null に戻る。
  */
 export const setScriptCategories = async (
@@ -654,7 +654,7 @@ const inRunOrder = <Row extends { id: string; position: number }>(rows: readonly
   [...rows].sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
 
 /**
- * 行を消す。版を指定しなければ**その id の全版**が消える。
+ * 行を消す。バージョンを指定しなければ**その id の全てのバージョン**が消える。
  *
  * `crawls.capture_scripts` は解決済みの写しを持つので、消しても過去のクロールの記録は
  * 壊れない (`018` を見ること)。それでも既定から外すだけで済むなら
@@ -678,7 +678,7 @@ export const removeScripts = async (
 };
 
 /**
- * 有効な各 id の最新版を、対象サイトつきで。**サイト用の capture scripts も入れる**。既定で走るのは、この中の対象サイトの無い物と
+ * 有効な各 id の最新バージョンを、対象サイトつきで。**サイト用の capture scripts も入れる**。既定で走るのは、この中の対象サイトの無い物と
  * 起点に合う物。`POST /api/crawls` が、既定が空のときに「capture scripts はあるが起点に合わない」を言うのに使う。
  */
 export const enabledLatest = async (
@@ -696,10 +696,10 @@ export const enabledLatest = async (
     .execute();
 
 /**
- * 選べる capture scripts (`GET /api/capture-scripts`)。各 id に 1 行で、**既定で走る版があればそれ** (有効な版の中の最新)、
- * 無ければ最新版を `enabled: false` で返す。既定に入らない capture scripts (カタログの `default: false`) も、
+ * 選べる capture scripts (`GET /api/capture-scripts`)。各 id に 1 行で、**既定で走るバージョンがあればそれ** (有効なバージョンの中の最新)、
+ * 無ければ最新バージョンを `enabled: false` で返す。既定に入らない capture scripts (カタログの `default: false`) も、
  * 名指しすれば走るので見せる —— capture-workbench はこれで新しいクロールの画面のチェックを並べ、`enabled` で
- * 初めのチェックを決める。並べ替えの `enabled desc` が「有効な版を先に」で、`distinct on` がその先頭を取る。
+ * 初めのチェックを決める。並べ替えの `enabled desc` が「有効なバージョンを先に」で、`distinct on` がその先頭を取る。
  * 答えは既定の実行順 (`inRunOrder`) —— workbench の初めの順がこれになる。
  */
 export const pickable = async (
@@ -743,17 +743,17 @@ export const pickable = async (
 /**
  * クロールが走らせるものを決める。
  *
- * - `requested` を渡したら**その並びのまま**写しを返す。登録済みの capture script の名指しは各 id の最新版
- *   (無効な版でも名指しは通る)、このクロール専用の script は登録済みの capture scripts を引かずに写す (`inlineScript`)。
- * - 渡さなければ **有効な各 id の最新版**のうち、対象サイトの無い物と、対象サイトのどれかが起点のホストにある物を
- *   既定の実行順 (`inRunOrder`) で返す。**最新版を選んでから対象サイトで絞る** —— SQL で対象サイトを絞ってから `distinct on` すると、
- *   対象サイトの合わない最新版の代わりに、対象サイトの無い古い版が出てくる。絞るのは引いた後で、JS で。
+ * - `requested` を渡したら**その並びのまま**写しを返す。登録済みの capture script の名指しは各 id の最新バージョン
+ *   (無効なバージョンでも名指しは通る)、このクロール専用の script は登録済みの capture scripts を引かずに写す (`inlineScript`)。
+ * - 渡さなければ **有効な各 id の最新バージョン**のうち、対象サイトの無い物と、対象サイトのどれかが起点のホストにある物を
+ *   既定の実行順 (`inRunOrder`) で返す。**最新バージョンを選んでから対象サイトで絞る** —— SQL で対象サイトを絞ってから `distinct on` すると、
+ *   対象サイトの合わない最新バージョンの代わりに、対象サイトの無い古いバージョンが出てくる。絞るのは引いた後で、JS で。
  *
  * 名指しの対象サイトが起点に合うかは、ここでは見ない (`offsiteScripts`)。
  *
  * 登録されていない id が 1 つでも在れば、名指しで返して何も返さない —— 黙って落とすと、頼んだ側は
  * 全部走ったつもりで結果を読むことになる (読めない起点の URL を 400 で断るのと同じ判断)。
- * 同じ id を 2 度頼んだときも名指しで返す —— 報告 (`id@版`) でも変換 (`/src/<id>.ts`) でも、
+ * 同じ id を 2 度頼んだときも名指しで返す —— 報告 (`id@バージョン`) でも変換 (`/src/<id>.ts`) でも、
  * 2 本目が 1 本目に黙って畳まれる。
  */
 export const resolveScripts = async (
@@ -827,7 +827,7 @@ const idOf = (r: RequestedScript): string =>
 
 /**
  * このクロール専用の script の写し。**形は登録済みの capture scripts の写しと同じ** —— 段の先 (flow・変換・BrowserHive) は、
- * 登録済みの capture scripts と区別しない。版は 1、options は空。sha256 は capture-ledger が source から打つ (`capture_scripts` の生成列
+ * 登録済みの capture scripts と区別しない。バージョンは 1、options は空。sha256 は capture-ledger が source から打つ (`capture_scripts` の生成列
  * `encode(digest(source, 'sha256'), 'hex')` と同じ値)。宣言 (`params`) は添えられたときだけ写す ——
  * 添えなかった物と空の宣言は別 (`crawl/values.ts`)。
  */
@@ -861,11 +861,11 @@ const toScript = (row: {
   options: row.options,
   sites: row.sites,
   params: row.params,
-  // 残す版には付けない (今までのクロールの行と同じ形)
+  // 残すバージョンには付けない (今までのクロールの行と同じ形)
   ...(row.archive === "digest" && { archive: "digest" as const }),
 });
 
-/** 指定された版 (無ければ最新版) を id ごとに 1 つ引く。見つからない id は名指しで返す。 */
+/** 指定されたバージョン (無ければ最新バージョン) を id ごとに 1 つ引く。見つからない id は名指しで返す。 */
 const resolveVersions = async (
   trx: Kysely<Database>,
   ids: readonly string[],

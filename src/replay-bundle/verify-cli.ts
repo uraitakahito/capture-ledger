@@ -1,14 +1,14 @@
 /**
- * 合本を確かめる: 1 版の `replay.json`・`pages.json`・`replay-digest.json` と WACZ が、署名と合っているか (CAPTURE-61)。
+ * 合本を確かめる: 1 つのバージョンの `replay.json`・`pages.json`・`replay-digest.json` と WACZ が、署名と合っているか (CAPTURE-61)。
  *
- *   pnpm run replay-bundle:verify --crawl <id> [--rev <n>]                 # 保管庫の版 (既定は capture-ledger が指す版)
+ *   pnpm run replay-bundle:verify --crawl <id> [--rev <n>]                 # 保管庫のバージョン (既定は capture-ledger が指すバージョン)
  *   pnpm run replay-bundle:verify --crawl <id> --rev <n> --dir <path>      # 手元の写し
  *
  * 照らす物は `replay-bundle/verify.ts` (置き場・digest・署名の 4 段・pages.json・各 WACZ)。**全部 ok のときだけ
  * 終了コード 0。**
  *
- * - 保管庫から読むときは、capture-ledger (Postgres) でクロールの組織と版を引き、設定の bucket から読む。`--rev` を省けば
- *   capture-ledger が指す版 (`crawls.replay_bundle_rev`) —— capture-workbench と replay が開く版。署名した版が別なら、それも言う
+ * - 保管庫から読むときは、capture-ledger (Postgres) でクロールの組織とバージョンを引き、設定の bucket から読む。`--rev` を省けば
+ *   capture-ledger が指すバージョン (`crawls.replay_bundle_rev`) —— capture-workbench と replay が開くバージョン。署名したバージョンが別なら、それも言う
  * - 手元の写し (`--dir`) は、置き場の 3 つと、`resources[].name` の名前の WACZ が並ぶフォルダ。capture-ledger にも保管庫にも
  *   繋がない。どの置き場の写しかは `--crawl` と `--rev` で言う (r3 の中身を r5 と言えば、`place` が落ちる)
  *
@@ -42,7 +42,7 @@ const crawlId = (raw: string): string => {
 const revision = (raw: string): number => {
   const rev = Number(raw);
   if (!/^[0-9]+$/.test(raw) || !Number.isSafeInteger(rev) || rev < 1) {
-    throw new InvalidArgumentError("版は 1 以上の整数");
+    throw new InvalidArgumentError("バージョンは 1 以上の整数");
   }
   return rev;
 };
@@ -87,7 +87,7 @@ const verify = async (opts: VerifyOptions): Promise<void> => {
 
   if (opts.dir !== undefined) {
     if (opts.rev === undefined) {
-      process.stderr.write("--dir には --rev も要る (どの版の写しかを言う)\n");
+      process.stderr.write("--dir には --rev も要る (どのバージョンの写しかを言う)\n");
       process.exitCode = 1;
       return;
     }
@@ -126,8 +126,8 @@ const verify = async (opts: VerifyOptions): Promise<void> => {
     if (opts.rev === undefined && crawl.replayBundleSignedRev !== rev) {
       process.stdout.write(
         crawl.replayBundleSignedRev === null
-          ? `capture-ledger が指す r${String(rev)} を確かめる (署名した版は無い)\n`
-          : `capture-ledger が指す r${String(rev)} を確かめる (署名した版は r${String(crawl.replayBundleSignedRev)}。` +
+          ? `capture-ledger が指す r${String(rev)} を確かめる (署名したバージョンは無い)\n`
+          : `capture-ledger が指す r${String(rev)} を確かめる (署名したバージョンは r${String(crawl.replayBundleSignedRev)}。` +
               `そちらは --rev ${String(crawl.replayBundleSignedRev)})\n`,
       );
     }
@@ -148,7 +148,7 @@ const verify = async (opts: VerifyOptions): Promise<void> => {
 const program = new Command()
   .name("replay-bundle:verify")
   .description(
-    "合本の 1 版 (replay.json・pages.json・replay-digest.json と WACZ) が、署名と合っているかを確かめる",
+    "合本の 1 つのバージョン (replay.json・pages.json・replay-digest.json と WACZ) が、署名と合っているかを確かめる",
   )
   .addOption(
     new Option("--crawl <id>", "このクロールの合本").argParser(crawlId).makeOptionMandatory(true),
@@ -156,7 +156,7 @@ const program = new Command()
   .addOption(
     new Option(
       "--rev <n>",
-      "確かめる版 (省けば capture-ledger が指す版。--dir では要る)",
+      "確かめるバージョン (省けば capture-ledger が指すバージョン。--dir では要る)",
     ).argParser(revision),
   )
   .addOption(
@@ -181,9 +181,10 @@ const program = new Command()
       .default(DEFAULT_OPENSSL_BIN),
   )
   .addOption(
-    new Option("--database-url <url>", "Postgres (保管庫から読むときだけ。組織と版を引く)").env(
-      "DATABASE_URL",
-    ),
+    new Option(
+      "--database-url <url>",
+      "Postgres (保管庫から読むときだけ。組織とバージョンを引く)",
+    ).env("DATABASE_URL"),
   )
   .action(verify)
   .showHelpAfterError(true);

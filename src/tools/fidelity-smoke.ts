@@ -38,7 +38,7 @@ const BASE = new Date("2999-01-01T00:00:00.000Z").getTime();
 const at = (seconds: number) => new Date(BASE + seconds * 1000);
 const SINCE = at(0);
 const LEASE = 180_000;
-/** 版ごとに場面を分ける (前の場面の行が、次の場面に混ざらない)。 */
+/** バージョンごとに場面を分ける (前の場面の行が、次の場面に混ざらない)。 */
 const versionOf = (scene: string) => ({ viewer: `${org}-${scene}`, judge: 1 });
 
 const insertArchive = async (capturedAt: Date): Promise<string> => {
@@ -149,7 +149,7 @@ try {
     );
     const next = versionOf("order-next");
     check(
-      "版が上がると、済んでいない前の版の行ではなく、今の版で初めから拾う",
+      "バージョンが上がると、済んでいない前のバージョンの行ではなく、今のバージョンで初めから拾う",
       (await store.claim(next, SINCE, at(500), LEASE))?.version.viewer === next.viewer,
     );
   }
@@ -334,7 +334,7 @@ try {
     const reopened = await reopenFailed(db, version, ["wacz-forbidden"], at(9_000));
     const row = await rowOf(first, version.viewer);
     check(
-      "名指した版と訳の失敗だけを、落ちた回数 0 で待ちへ戻す",
+      "名指したバージョンと訳の失敗だけを、落ちた回数 0 で待ちへ戻す",
       none === 0 &&
         otherVersion === 0 &&
         reopened === 1 &&
@@ -343,7 +343,7 @@ try {
       { none, otherVersion, reopened, row },
     );
     check(
-      "最も新しい版は、最も新しく作られた行の版",
+      "最も新しいバージョンは、最も新しく作られた行のバージョン",
       (await newestVersion(db))?.viewer === versionOf("outage").viewer,
       await newestVersion(db),
     );
@@ -366,7 +366,7 @@ try {
         replayKey: "r",
         diffKey: "d",
       },
-      // ほかの場面の結果より後 (前の版の内で、最も新しい物が出る)
+      // ほかの場面の結果より後 (前のバージョンの内で、最も新しい物が出る)
       at(1_000_000),
     );
     const readsOf = (version: typeof before) =>
@@ -387,7 +387,7 @@ try {
     const current = await readsOf(before).detail(first);
     const stale = await readsOf(after).detail(first);
     check(
-      "版が上がると、確かめ直すまで前の版の結果を current: false で言う",
+      "バージョンが上がると、確かめ直すまで前のバージョンの結果を current: false で言う",
       current?.current === true &&
         stale?.current === false &&
         stale.state === "done" &&
@@ -396,11 +396,11 @@ try {
       { current, stale },
     );
     const again = await store.claim(after, SINCE, at(20), LEASE);
-    if (again?.archiveId !== first) throw new Error("今の版で拾い直せなかった");
+    if (again?.archiveId !== first) throw new Error("今のバージョンで拾い直せなかった");
     await store.fail(again, { error: "wacz-unreadable", terminal: true }, at(21));
     const failedNow = await readsOf(after).detail(first);
     check(
-      "今の版で失敗すれば、前の版の結果より先に、その失敗を言う",
+      "今のバージョンで失敗すれば、前のバージョンの結果より先に、その失敗を言う",
       failedNow?.state === "failed" &&
         failedNow.current &&
         failedNow.error === "wacz-unreadable" &&
@@ -436,12 +436,16 @@ try {
       place,
     );
     const counts = await readsOf(after).counts();
-    check("待ちと失敗を、今の版で数える", counts.waiting === 2 && counts.failed === 1, counts);
+    check(
+      "待ちと失敗を、今のバージョンで数える",
+      counts.waiting === 2 && counts.failed === 1,
+      counts,
+    );
     const unknown = await fidelityReadsOf(db, { since: SINCE, version: () => undefined }).detail(
       first,
     );
     check(
-      "サービスに聞けていない間は、最も新しく作られた行の版で答える",
+      "サービスに聞けていない間は、最も新しく作られた行のバージョンで答える",
       unknown?.state === "failed" && unknown.version?.viewer === after.viewer,
       unknown,
     );
