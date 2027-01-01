@@ -188,24 +188,29 @@ if (searchUrl === undefined) {
   }
 }
 
-// ── IdP（手元の Cognito の代役 Floci）──────────────────────────────────
-// Floci はプールをメモリに持つ。`stack:up` だけで作り直されるとプールが消え、.env.local の
-// iss と合わなくなる (API は全員を 401 にする)。だから「答えるか」と「iss のプールが在るか」を分けて言う。
+// ── IdP（共有の IdP。idp.box の Floci。CAPTURE-618）──────────────────────
+// プールは共有の IdP が保存の形で持ち、dev の作り直しでは消えない。それでも「答えるか」と「iss のプールが在るか」を
+// 分けて言う（共有の IdP が止まっている時と、.env.local の iss が古い時で、打つ手が違う）。
 {
   const issuer = settingOf("CAPTURE_LEDGER_OIDC_ISSUER");
   const ready = await answerOf(IDP_READY_URL);
   if (ready === undefined) {
-    console.log(row("IdP", `Floci が答えない (${IDP_READY_URL}。起こすのは pnpm run stack:up)`));
+    console.log(
+      row(
+        "IdP",
+        `共有の IdP が答えない (${IDP_READY_URL}。起こすのは共通の DevOps。roster ask devops)`,
+      ),
+    );
   } else if (issuer === undefined) {
-    console.log(row("IdP", "Floci は答える。iss が無い (pnpm run dev:up --from idp)"));
+    console.log(row("IdP", "共有の IdP は答える。iss が無い (pnpm run dev:up --from idp)"));
   } else {
     const keys = await answerOf(`${issuer}/.well-known/jwks.json`);
     console.log(
       row(
         "IdP",
         keys === undefined
-          ? `${issuer} のプールが無い (Floci が作り直された。pnpm run dev:up --from idp)`
-          : `${issuer}  プール在り。手元の利用者とパスワードは ${IDP_HANDOFF}`,
+          ? `${issuer} のプールが無い (.env.local の iss が古い。pnpm run dev:up --from idp)`
+          : `${issuer}  プール在り。利用者は ${IDP_HANDOFF} の IDP_USER`,
       ),
     );
   }

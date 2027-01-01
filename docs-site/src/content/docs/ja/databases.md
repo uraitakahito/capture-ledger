@@ -153,8 +153,9 @@ OpenFGA が自分で作る表です。表どうしに外部キーは無く、ど
 | `requested_client`       | どの app client から来たか。`CAPTURE_LEDGER_OIDC_CLIENT_IDS` に `名前=ID` と書いた名前（手元では `workbench`・`cli`・`windmill`）。名前を書いていない client と定期の回は NULL                                                     |
 | `requested_session_name` | 呼び手が見出し `X-Capture-ledger-Session-Name` で**申告**したセッションの名前（AI のメンバーのセッションの名前など。`050` で今の名に改めた）。**確かめていません** —— 誰でも好きな名前を書けるので、画面は「申告」と書いて出します |
 
-3 つとも、始めた時に行へ写します（後から ID で引き直しません）。手元の IdP は作り直すと app client の ID が
-替わるので、ID から引くと古い行の名前が出なくなるためです。`044` より前の行は NULL のままです。
+3 つとも、始めた時に行へ写します（後から ID で引き直しません）。app client の ID は、client を作り直すと
+替わる（手元の IdP は、CAPTURE-618 で共有の IdP に移るまで、スタックを作り直すたびに作り直していた）ので、
+ID から引くと古い行の名前が出なくなるためです。`044` より前の行は NULL のままです。
 
 ## crawls のリプレイバンドルの列
 

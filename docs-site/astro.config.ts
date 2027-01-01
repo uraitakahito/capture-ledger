@@ -61,6 +61,11 @@ export default defineConfig({
               slug: "development-environment",
             },
             {
+              label: "The shared IdP",
+              translations: { ja: "共有の IdP" },
+              slug: "shared-idp",
+            },
+            {
               label: "Schedules",
               translations: { ja: "定期実行" },
               slug: "schedules",

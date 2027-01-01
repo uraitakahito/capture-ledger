@@ -153,8 +153,9 @@ the other three (`044`) are copies that let the capture-workbench list show a re
 | `requested_client`       | Which app client it came from: the name written as `name=ID` in `CAPTURE_LEDGER_OIDC_CLIENT_IDS` (locally `workbench`, `cli`, `windmill`). NULL for a client with no name and for scheduled runs                                                    |
 | `requested_session_name` | A session name the caller **declared** in the `X-Capture-ledger-Session-Name` header (an AI member's session name, for example; renamed to this in `050`). **It is not verified** — anyone can write any name — so the screen labels it as declared |
 
-All three are copied onto the row when the crawl starts and are never looked up again by ID. The local
-IdP assigns new app client IDs whenever it is recreated, so a lookup would lose the names of older rows.
+All three are copied onto the row when the crawl starts and are never looked up again by ID. App client IDs
+change when a client is made again (the local IdP made new ones every time the stack was recreated, until
+CAPTURE-618 moved it to the shared IdP), so a lookup would lose the names of older rows.
 Rows older than `044` keep NULL.
 
 ## The replay bundle columns of crawls

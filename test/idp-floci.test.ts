@@ -10,7 +10,9 @@ import { createRemoteJWKSet } from "jose";
  * 確かめる。Floci（と、その先の Cognito）が形を変えたら、ここが赤くなる。
  *
  * Floci が居るときだけ走る。CI は `services:` に立てて `CAPTURE_LEDGER_TEST_IDP_ENDPOINT` を渡す
- * (`.github/workflows/ci.yaml` の idp)。手元では、Floci の `FLOCI_BASE_URL` と同じ値を渡す。
+ * (`.github/workflows/ci.yaml` の idp)。手元では、使い捨ての Floci を起こし、その `FLOCI_BASE_URL` と同じ値を渡す。
+ * **共有の IdP（idp.box）には当てない** —— この試験はプールを 3 つ作って消さないので、共有の IdP にプールが溜まる
+ * (共有の IdP には、試験がプールを作らない取り決め。CAPTURE-618)。
  */
 const ENDPOINT = process.env["CAPTURE_LEDGER_TEST_IDP_ENDPOINT"];
 if (ENDPOINT !== undefined) process.env["CAPTURE_LEDGER_IDP_ENDPOINT"] = ENDPOINT;

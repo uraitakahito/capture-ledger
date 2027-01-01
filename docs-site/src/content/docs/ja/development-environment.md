@@ -400,11 +400,13 @@ CLIENT_IDS の項目は `名前=ID` か `ID` です（カンマ区切り）。�
 
 本番の IdP は Amazon Cognito です。
 手元では Cognito を真似る [Floci](https://github.com/floci-io/floci) が代わりを務めます。
-compose のサービス `idp` で、`127.0.0.1:4566` に出ています（コンテナからは `http://idp.capture-ledger:4566`）。
-`pnpm run dev:up` は段 `idp` と `grant` でこれを用意します。手で打つなら次のとおりです。
+**共有の IdP** `idp.box` で、`127.0.0.1:8814` に出ています（コンテナからは `http://idp.box:4566`）。
+このスタックには入っていません。人を名乗らせる製品（capture-ledger・authzdesk・glossary-server）のために共有の環境が
+プールをディスクに持ち、共通の DevOps が動かします（[共有の IdP](/capture-ledger/ja/shared-idp/)）。
+`pnpm run dev:up` は段 `idp` と `grant` で、この repo の app client をそこに足します。手で打つなら次のとおりです。
 
 ```bash
-pnpm run idp:bootstrap                 # プール・app client・自分の利用者を作り、.env.local に書く
+pnpm run idp:bootstrap                 # この repo の resource server と app client を足し、.env.local に書く
 pnpm run idp:grant                     # windmill の client と自分の利用者に acme の submitter
 pnpm run api                           # 起こし直す。.env.local は起動のときに 1 度だけ読む
 TOKEN=$(pnpm run --silent idp:token)   # 人が打つとき。AI の担当は pnpm run crawl（下の注意）
@@ -417,9 +419,10 @@ curl -H "authorization: Bearer $TOKEN" http://127.0.0.1:7070/api/crawls
 訳と手順は[クイックスタートの「始める」](/capture-ledger/ja/quickstart/#始める)に在ります。
 :::
 
-`idp:bootstrap` が作るのは、プール `capture-ledger-dev`、resource server `capture-ledger` と
-scope `crawl`・`crawl.start`、群 `acme` と、その群に入れた `$(whoami)` の名前の利用者（群の名前が組織の名前です）、
-それに次の app client です。
+`idp:bootstrap` が共有のプール `shared-dev` に足すのは、**この repo の物だけ**です。resource server `capture-ledger` と
+scope `crawl`・`crawl.start`、それに次の app client です（プールの中の名は `capture-ledger-workbench` のように
+`capture-ledger-` で始めます。ほかの製品の client と取り違えないためです）。プール・群 `acme`（群の名前が組織の名前です）・
+`$(whoami)` の名前の利用者は作りません。作るのは共通の DevOps で、無ければ `idp:bootstrap` は頼む 1 行を出して止まります。
 
 | app client  | 種類   | 使うもの                                                                                                                                                                                                                                          |
 | ----------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -429,9 +432,9 @@ scope `crawl`・`crawl.start`、群 `acme` と、その群に入れた `$(whoami
 | `windmill`  | secret | capture-scheduler のクロールの flow（client credentials）。scope `crawl`（どの route も通る）                                                                                                                                                     |
 | `ai`        | secret | AI の担当がクロールを始める道具（client credentials）。scope `crawl.start` だけ（始める・読む）・token の期限 10 分                                                                                                                               |
 
-書くのは、`.env.local` の `CAPTURE_LEDGER_OIDC_ISSUER`（`http://127.0.0.1:4566/<プールの ID>`）と
+書くのは、`.env.local` の `CAPTURE_LEDGER_OIDC_ISSUER`（`http://127.0.0.1:8814/<プールの ID>`）と
 `CAPTURE_LEDGER_OIDC_CLIENT_IDS`（**手で書きません**。プールの ID が `iss` に入るためです）、
-それに引き渡しファイル `.dev/idp.env`（client の ID・windmill の secret・利用者のパスワードと `sub`）と、
+それに引き渡しファイル `.dev/idp.env`（client の ID・windmill の secret・利用者の名と `sub`。パスワードは書きません）と、
 AI の担当の引き渡しファイル `.dev/idp-ai.env`（`ai` の client の ID と secret だけ）です。
 引き渡しファイルは capture-scheduler の `windmill:capture-ledger-token` が読みます。
 打ち直すと、在るものを使い回します。
@@ -442,9 +445,12 @@ AI の担当の引き渡しファイル `.dev/idp-ai.env`（`ai` の client の 
 **主体は名前ではなく `sub` です。** 人の `sub` は Floci が付けた ID で（Cognito も同じです）、
 機械の `sub` はその app client の ID です。OpenFGA の許可も `owner` tuple もこの値で書くので、
 `idp:grant` は名前に許可を与えず、引き渡しファイル（と Floci）から `sub` を読みます。`idp:token` は利用者・`sub`・群を
-標準エラーに出します。別の利用者のトークンは `pnpm run --silent idp:token --user 名前 --org 群` で取ります
-（無ければ作ります。`--org` は繰り返せます）。その利用者がクロールを始めるには、
-`pnpm run idp:grant --user 名前` を打ちます（無ければ作り、`acme` に入れ、その `sub` に許可を与えます）。
+標準エラーに出します。パスワードは、共通の DevOps が置く file `~/.config/idp/<利用者>.password` から読みます
+（`CAPTURE_LEDGER_IDP_PASSWORD_FILE` で替えられます）。名前が `capture-` で始まる試験の利用者
+（`capture-scheduler-e2e` など）のトークンは `pnpm run --silent idp:token --user 名前 --org 群` で取ります（その度に
+パスワードを置き直します）。居ない・群に居ない利用者と、ほかの製品の利用者では止まります。利用者がクロールを始めるには、
+`pnpm run idp:grant --user 名前` を打ちます（その `sub` に許可を与えます。利用者は作りません）。段 `grant` は、
+プールに試験の利用者 `capture-scheduler-e2e` が居れば、それにも許可を与えます。
 
 組織は `cognito:groups` のクレームから来ます。**機械のトークンには群が載りません**。
 そこで `sub` が `client_id` と同じトークンには、OpenFGA でその主体に `can_submit` がある組織を
@@ -457,14 +463,11 @@ Floci の管理の API は、既定の鍵（`test`/`test`）を条件なしに�
 誰でも利用者を作り、そのトークンを取れます。手元のスタックの中の心配として受け入れています。
 ホストへは `127.0.0.1` にだけ出しています。
 
-Floci はプールを**メモリに**持ちます。コンテナが作り直されると（`stack:up` など）プールが消え、
-`iss` が替わり、前のトークンはどれも通らなくなります。`stack:up` だけを打ったときは
-`pnpm run dev:up --from idp` を打ちます。`pnpm run dev:status` の IdP の行が、Floci が答えるかと、
-`.env.local` のプールがまだ在るかを言います。
-利用者のパスワードは、`.dev/idp.env` に在れば、プールを作り直しても替えません（CAPTURE-604。ブラウザに
-覚えさせたパスワードが、そのまま使えます）。パスワードを替えたいときは、`.dev/idp.env` から
-`IDP_USER_PASSWORD` の行を消して（`sed -i '' '/^IDP_USER_PASSWORD=/d' .dev/idp.env`。開かずに消せます）、
-`pnpm run idp:bootstrap` を打ちます。
+共有の IdP はプールを**ディスクに**持ちます（CAPTURE-618）。このスタックを作り直しても、`iss`・client の ID・
+人の `sub` は替わりません。`stack:up` は共有の IdP に触れません。`pnpm run dev:status` の IdP の行が、共有の IdP が
+答えるかと、`.env.local` のプールがまだ在るかを言います。共有の IdP が答えない時は、共通の DevOps に頼みます
+（`roster ask devops`。`dev:up` は起こしません）。試験の道具でプールを作るのに当てないでください
+（`test/idp-floci.test.ts` は使い捨ての Floci で流します）。
 :::
 
 ### scope と、AI の担当の app client
@@ -536,7 +539,7 @@ API は起動したときに、**最後の 1 行**で待ち受けのアドレス
 受けられるかを言います（`src/api/startup-notes.ts`）。
 
 ```text
-Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
+Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:8814/us-east-1_example); crawl level reports: ready
 ```
 
 | `crawl level reports` | 意味                                                                                                                                                                                                         |
