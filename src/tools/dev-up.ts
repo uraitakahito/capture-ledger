@@ -40,7 +40,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { ROOT } from "./root.js";
 import type { HostProcess } from "./daemons.js";
-import { DECK_SESSIONS, IDP_READY_URL, WORKBENCH_SESSIONS, readHandoff } from "./idp.js";
+import {
+  DECK_SESSIONS,
+  IDP_READY_URL,
+  WORKBENCH_SESSIONS,
+  passwordFileOf,
+  readHandoff,
+} from "./idp.js";
 import { DECK_BINARY, HOST_PROCESSES, inspect, runningBuild, stop } from "./daemons.js";
 
 const argv = process.argv.slice(2);
@@ -177,14 +183,19 @@ const STEPS: Step[] = [
   },
   { id: "connect", run: `pnpm run connect ${relative(ROOT, SCHEDULER)}` },
   { id: "flow", run: "pnpm run windmill:push", cwd: SCHEDULER },
-  // 手元の Cognito の代役 (compose のサービス idp の Floci) にプール・client・利用者を用意し、
+  // 共有の IdP (idp.box の Floci。CAPTURE-618) の共有のプールに、この repo の resource server と client を足し、
   // iss と client の ID を .env.local に書く。**connect の後に置く** —— 向こうの引き渡しが
   // 古い CAPTURE_LEDGER_OIDC_ISSUER を持っていても、こちらが後に書くので勝つ。api より前
-  // (API は起動のときに .env.local を読む)。
+  // (API は起動のときに .env.local を読む)。共有の IdP は dev:up が起こす物でないので、長く待たない
+  // (答えなければ止まり、起こすのは共通の DevOps)。
   {
     id: "idp",
     run: "pnpm run idp:bootstrap",
-    waitFor: { label: "floci", url: IDP_READY_URL, timeoutMs: 120_000 },
+    waitFor: {
+      label: "共有の IdP (idp.box。起こすのは共通の DevOps。roster ask devops)",
+      url: IDP_READY_URL,
+      timeoutMs: 10_000,
+    },
   },
   // 再生の確かめ (CAPTURE-512) のサービスと、再生に使う専用の Chromium。**api より前** —— API は、この段が .env.local に
   // 書く設定 4 つを起動の時に読む。pin の版で動いていれば、起こし直さない (道具が自分で見る)。
@@ -447,6 +458,6 @@ process.stdout.write(
     "\n撮ってみるなら:\n" +
     "  cd ../capture-scheduler && pnpm run smoke\n" +
     "\nいま何が立っているか: pnpm run dev:status   ／   片付け: pnpm run dev:down\n" +
-    "\nworkbench のサインインの利用者とパスワードは .dev/idp.env (IDP_USER・IDP_USER_PASSWORD)。\n" +
+    `\nworkbench・capture-deck のサインインの利用者は .dev/idp.env の IDP_USER、パスワードは ${passwordFileOf("<利用者>")}。\n` +
     "ほかの利用者にクロールを始めさせるなら: pnpm run idp:grant --user <名前>\n",
 );

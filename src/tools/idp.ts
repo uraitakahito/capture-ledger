@@ -5,8 +5,17 @@
  *
  * 本番の IdP は Amazon Cognito。capture-ledger はトークンを Cognito の形で確かめる
  * (`src/api/identity.ts`: 署名・`iss`・`exp`・`token_use`・`client_id`)。手元でも同じ形の
- * トークンを出す物が要るので、Cognito を真似る Floci を compose のサービス `idp` に置く
- * (CAPTURE-185)。プールや利用者を作るのは Cognito の管理の API で、本番では AWS の側で作る。
+ * トークンを出す物が要るので、Cognito を真似る Floci を使う (CAPTURE-185)。プールや利用者を作るのは
+ * Cognito の管理の API で、本番では AWS の側で作る。
+ *
+ * ## 共有の IdP（CAPTURE-618）
+ *
+ * Floci は capture-ledger の compose に置かない。共有の環境の container `idp.box`（持ち主は engineering、
+ * 手は共通の DevOps）が、保存の形（persistent）で 1 つのプール `shared-dev` を持つ。authzdesk・glossary-server も
+ * 同じプールで人を名乗らせるので、人の `sub` は製品の間で同じ。**この repo の道具が作るのは、自分の物だけ**:
+ * resource server `capture-ledger` と、名が `capture-ledger-` で始まる app client。プール・人・群・試験の利用者は
+ * 共通の DevOps が作り、道具は読むだけ（無ければ止まり、頼む 1 行を出す）。取り決めと DevOps の手は docs の
+ * 「共有の IdP」のページ。
  *
  * ## SDK を使わない
  *
@@ -17,29 +26,110 @@
  * ## 届く範囲
  *
  * Floci の管理の API は、既定の鍵 `test`/`test` を条件なしに通す（2026-11-11 に Floci 2.4.0 の
- * ソースで確かめた）。compose のネットワークから届く物は、誰でも利用者やトークンを作れる。
- * 開発用の手元のスタックの中の心配として受け入れた（CAPTURE-185 の段 0）。ホストへは
- * `127.0.0.1` にだけ出す。
+ * ソースで確かめた）。container の default の network と host の loopback から届く物は、誰でも利用者や
+ * トークンを作れる。開発用の手元の心配として受け入れた（CAPTURE-185 の段 0）。ホストへは `127.0.0.1` にだけ出す。
+ * 上の取り決めは API が守る物でなく、道具と人が守る物。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 
 import { optional } from "./env.js";
 import { START_SCOPE } from "../api/scope.js";
 import { ROOT } from "./root.js";
 
-/** ホストから Floci に届く先。compose の `127.0.0.1:4566:4566`。 */
-export const IDP_ENDPOINT = optional("CAPTURE_LEDGER_IDP_ENDPOINT", "http://127.0.0.1:4566");
+/** ホストから共有の IdP に届く先。`idp.box` の `127.0.0.1:8814` → 中の 4566。 */
+export const IDP_ENDPOINT = optional("CAPTURE_LEDGER_IDP_ENDPOINT", "http://127.0.0.1:8814");
 
 /**
- * コンテナ（Windmill の flow）から Floci に届く先。compose のサービス `idp` と、project 名
- * `capture-ledger`（DNS の domain）。**トークンの `iss` はこちらにならない** —— Floci は `FLOCI_BASE_URL`
- * から `iss` を作るので、どこから取っても `http://127.0.0.1:4566/<プール>` のまま（実測）。
+ * コンテナ（Windmill の flow）から共有の IdP に届く先。container の名 `idp.box`（DNS の domain `box`）と、中の 4566。
+ * **トークンの `iss` はこちらにならない** —— Floci は `FLOCI_BASE_URL` から `iss` を作るので、どこから取っても
+ * `http://127.0.0.1:8814/<プール>` のまま（CAPTURE-618 の段 0 で、使い捨ての container から名で取って確かめた）。
  */
-export const IDP_CONTAINER_ENDPOINT = "http://idp.capture-ledger:4566";
+export const IDP_CONTAINER_ENDPOINT = optional(
+  "CAPTURE_LEDGER_IDP_CONTAINER_ENDPOINT",
+  "http://idp.box:4566",
+);
 
-/** Floci が答えるか。compose の healthcheck と同じ所を見る。 */
+/**
+ * Floci が答えるか。起きていれば、ready の前でも 200 を返す（Floci 2.4.0 の `EmulatorInfoController`）。共有の
+ * IdP は起きてから ready まで 1 秒ほど（CAPTURE-618 の段 0 で測った）で、道具は答えた後に管理の API を呼ぶだけなので、
+ * 答えるかだけを見る。
+ */
 export const IDP_READY_URL = `${IDP_ENDPOINT}/_floci/init`;
+
+/** 共有のプールの名。全ての製品で 1 つ。作るのは共通の DevOps（この道具は探すだけ）。 */
+export const IDP_POOL_NAME = optional("CAPTURE_LEDGER_IDP_POOL", "shared-dev");
+
+/**
+ * この repo の app client の名の頭。共有のプールでは、ほかの製品も client を作るので、名で探す時に取り違えない
+ * ように頭を付ける（`capture-ledger-workbench` など）。`.env.local` の `CAPTURE_LEDGER_OIDC_CLIENT_IDS` に書く
+ * 名（`workbench=…`。クロールの行に残る名）は、頭を付けない短い名のまま。
+ */
+export const CLIENT_NAME_PREFIX = "capture-ledger-";
+
+/** `idp:grant` が、プールに在れば既定で許可を付ける試験の利用者（capture-scheduler の e2e の主体）。 */
+export const E2E_USER = "capture-scheduler-e2e";
+
+/**
+ * `idp:token` がパスワードを置き直してよい試験の利用者（CAPTURE-618。作るのは共通の DevOps）。名の頭で広く決めず、
+ * 一覧で決める —— 共有のプールには、ほかの製品の試験の利用者も居るので、その人たちのパスワードを置き直さない。
+ * ほかの製品が capture-ledger の `idp:token` を使う時に足す。
+ */
+export const TEST_USERS: readonly string[] = [E2E_USER, "capture-scheduler-exemptions-check"];
+
+/**
+ * `idp:token` が、利用者のパスワードをどこから得るか。人の利用者は共有の秘密の file から読む（置き直さない）、
+ * 試験の利用者は置き直す、ほかは断る。
+ */
+export const passwordSource = (
+  user: string,
+  humanUser: string | undefined,
+): "file" | "reset" | "refuse" => {
+  if (user === humanUser) return "file";
+  if (TEST_USERS.includes(user)) return "reset";
+  return "refuse";
+};
+
+/** この repo の app client の、共有のプールの中の名（`CLIENT_NAME_PREFIX` を付ける）。 */
+export const clientNameOf = (role: string): string => `${CLIENT_NAME_PREFIX}${role}`;
+
+/**
+ * 一覧から、名が `name` の app client を 1 つ選ぶ。無ければ undefined、同じ名が 2 つ以上なら止まる（どちらを使うか
+ * 決められない）。ほかの製品の client（頭の違う名）は選ばない。
+ */
+export const pickClient = <C extends { ClientName: string }>(
+  clients: C[],
+  name: string,
+): C | undefined => {
+  const same = clients.filter((client) => client.ClientName === name);
+  if (same.length > 1) {
+    throw new Error(
+      `共有のプールに app client ${name} が ${String(same.length)} つある（1 つのはず）`,
+    );
+  }
+  return same[0];
+};
+
+/**
+ * 人の利用者のパスワードの file（共有の秘密の置き場。共通の DevOps が書く。folder は 700・file は 600）。
+ * `idp:token` が人のトークンを取る時にだけ読む。**終わりの改行は落として読む**（`readPasswordFile`）。
+ */
+export const passwordFileOf = (user: string): string =>
+  optional(
+    "CAPTURE_LEDGER_IDP_PASSWORD_FILE",
+    resolve(homedir(), ".config", "idp", `${user}.password`),
+  );
+
+/** パスワードの file を読む。終わりの改行（1 つか、CRLF）を落とす。無ければ undefined。 */
+export const readPasswordFile = (path: string): string | undefined => {
+  if (!existsSync(path)) return undefined;
+  return readFileSync(path, "utf8").replace(/\r?\n$/, "");
+};
+
+/** 共通の DevOps に頼む 1 行（道具が、共有の物が無くて止まる時に添える）。 */
+export const ASK_DEVOPS =
+  "共有の IdP（idp.box）の物は共通の DevOps が作る。roster ask devops で頼む（docs の「共有の IdP」のページ）";
 
 /** token endpoint の path。本物の Cognito は `https://<ドメイン>/oauth2/token`。 */
 export const TOKEN_PATH = "/cognito-idp/oauth2/token";
@@ -92,7 +182,7 @@ export const cognito = async <T>(action: string, body: object): Promise<T> => {
   } catch (err) {
     throw new Error(
       `${IDP_ENDPOINT} に届かない (${err instanceof Error ? err.message : String(err)})。` +
-        "compose のサービス idp (Floci) は起きているか? (pnpm run stack:up)",
+        `共有の IdP（idp.box）は起きているか? 起こすのは共通の DevOps（${ASK_DEVOPS}）`,
       { cause: err },
     );
   }
@@ -210,14 +300,77 @@ export const syncClient = async <C extends AppClient>(
 };
 
 /**
- * 利用者に置くパスワード。**前のパスワード（引き渡しファイルの物）があれば、それを使い続ける** —— 利用者を
- * いま作り直したとき（`idp` のコンテナを作り直してプールが消えた後）も同じ（CAPTURE-604）。人はブラウザに
- * パスワードを覚えさせてサインインするので、プールの作り直しのたびに替わると、毎回 `.dev/idp.env` を調べ直すことに
- * なっていた。無いときだけ `make` で決める（Floci には読み出す API が無いので、知らなければ決め直す）。
- * dev の Floci だけの話で、本番の Cognito の利用者は AWS の側で作る。
+ * 名の一覧を、`NextToken` を終わりまで追って集める（ListUserPools・ListUserPoolClients）。共有のプールでは
+ * client が増え、共有の IdP にはプールが増えうるので、1 ページ（60 件）で止めない。
  */
-export const passwordToSet = (known: string | undefined, make: () => string): string =>
-  known ?? make();
+export const listAll = async <T>(
+  action: string,
+  body: Record<string, unknown>,
+  key: string,
+  pageSize: "MaxResults" | "Limit" = "MaxResults",
+): Promise<T[]> => {
+  const all: T[] = [];
+  let next: string | undefined;
+  do {
+    const page = await cognito<Record<string, unknown>>(action, {
+      ...body,
+      [pageSize]: 60,
+      ...(next === undefined ? {} : { NextToken: next }),
+    });
+    all.push(...((page[key] as T[] | undefined) ?? []));
+    next =
+      typeof page["NextToken"] === "string" && page["NextToken"] !== ""
+        ? page["NextToken"]
+        : undefined;
+  } while (next !== undefined);
+  return all;
+};
+
+/** 共有のプールの ID を名で探す。無ければ止まる（作らない）。 */
+export const findPool = async (): Promise<string> => {
+  const pools = await listAll<{ Id: string; Name: string }>("ListUserPools", {}, "UserPools");
+  const found = pools.filter((pool) => pool.Name === IDP_POOL_NAME);
+  if (found.length === 1 && found[0] !== undefined) return found[0].Id;
+  throw new Error(
+    found.length === 0
+      ? `共有の IdP（${IDP_ENDPOINT}）にプール ${IDP_POOL_NAME} が無い。${ASK_DEVOPS}`
+      : `共有の IdP に、名が ${IDP_POOL_NAME} のプールが ${String(found.length)} つある（1 つのはず）。${ASK_DEVOPS}`,
+  );
+};
+
+/** 利用者の `sub` を引く。居なければ止まる（作らない）。 */
+export const subOf = async (pool: string, user: string): Promise<string> => {
+  let attributes: { Name: string; Value: string }[];
+  try {
+    ({ UserAttributes: attributes } = await cognito<{
+      UserAttributes: { Name: string; Value: string }[];
+    }>("AdminGetUser", { UserPoolId: pool, Username: user }));
+  } catch (err) {
+    if (err instanceof CognitoError && err.type === "UserNotFoundException") {
+      throw new Error(`共有のプールに利用者 ${user} が居ない。${ASK_DEVOPS}`, { cause: err });
+    }
+    throw err;
+  }
+  const sub = attributes.find((attr) => attr.Name === "sub")?.Value;
+  if (sub === undefined) throw new Error(`利用者 ${user} の sub が読めない`);
+  return sub;
+};
+
+/**
+ * 利用者が群に居るかを見る。居なければ止まる（群に入れるのは共通の DevOps）。群は `AdminGetUser` に載らないので、
+ * `AdminListGroupsForUser` で見る。
+ */
+export const requireGroup = async (pool: string, user: string, group: string): Promise<void> => {
+  const groups = await listAll<{ GroupName: string }>(
+    "AdminListGroupsForUser",
+    { UserPoolId: pool, Username: user },
+    "Groups",
+    "Limit",
+  );
+  if (!groups.some((found) => found.GroupName === group)) {
+    throw new Error(`利用者 ${user} が群 ${group} に居ない。${ASK_DEVOPS}`);
+  }
+};
 
 /**
  * capture-workbench（7080）のセッションの file。`dev:up` が `WORKBENCH_SESSION_FILE` で渡し、workbench が書く

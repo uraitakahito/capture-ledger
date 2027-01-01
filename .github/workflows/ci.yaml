@@ -324,7 +324,7 @@ jobs:
   # 手元の Cognito の代役 (Floci) が実際に出すトークンを、capture-ledger の resolver が確かめる往復
   # (test/idp-floci.test.ts。CAPTURE-185)。単体の試験はトークンの形をその場で組むので、
   # Floci (と、その先の Cognito) が形を変えても緑のまま —— それを見るのはここだけ。
-  # image は docker-compose.yml の idp と同じ digest にする (amd64 も同じ index に在る)。
+  # image は共有の IdP (idp.box。docs の「共有の IdP」のページ) と同じ digest にする (amd64 も同じ index に在る)。
   idp:
     # main の ruleset の必須の check (CAPTURE-522)。名を変える時は ruleset も替える (来ない名を待って、どの PR も merge できなくなる)
     name: Floci のトークンを確かめる

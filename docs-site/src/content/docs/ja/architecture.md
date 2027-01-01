@@ -129,7 +129,6 @@ capture-ledger はホストで動き、`127.0.0.1` のホストポートを使�
 | `postgres`            | 5432           | 5432         |                        |
 | `openfga`             | 8080           | 8090         |                        |
 | `opensearch`          | 9200           | 9200         | profile `search`       |
-| `idp`                 | 4566           | 4566         |                        |
 | `browserhive-1`・`-2` | 50051          | 50051・50052 |                        |
 | `chromium-1`・`-2`    | 9222           | 9222・9223   |                        |
 | `replayweb-player`    | 8080           | 8899         |                        |

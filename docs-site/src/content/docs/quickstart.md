@@ -243,11 +243,12 @@ what happens when the gateway changes, and what the range does not cover:
 
 Once `connect` has run, set up the local IdP (identity provider) and restart the API — it reads its
 settings once, at startup. The IdP is [Floci](https://github.com/floci-io/floci), a local stand-in for
-Amazon Cognito that §3's stack runs as the service `idp`
-([The dev IdP](/capture-ledger/development-environment/#the-dev-idp-floci)):
+Amazon Cognito. It is not in §3's stack: it is the shared IdP `idp.box` (`127.0.0.1:8814`), which the common DevOps
+keeps with the pool and your user already in it ([The shared IdP](/capture-ledger/shared-idp/),
+[The dev IdP](/capture-ledger/development-environment/#the-dev-idp-floci)):
 
 ```sh
-pnpm run idp:bootstrap   # pool, app clients and your user; writes the last row into .env.local
+pnpm run idp:bootstrap   # this repo's app clients in the shared pool; writes the last row into .env.local
 pnpm run idp:grant       # lets the flow's app client and your user start crawls in acme
 ```
 
@@ -269,7 +270,7 @@ someone makes one, in capture-workbench's Schedules tab —
 Identify with a JWT. The headers from §6 do nothing on an API set up for JWTs.
 
 ```sh
-TOKEN=$(pnpm run --silent idp:token)   # a person: your user from idp:bootstrap, in acme. An AI agent: pnpm run crawl (box below)
+TOKEN=$(pnpm run --silent idp:token)   # a person: your user in the shared pool, in acme. An AI agent: pnpm run crawl (box below)
 curl -X POST http://127.0.0.1:7070/api/crawls \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -H "idempotency-key: $(uuidgen)" \
@@ -281,7 +282,7 @@ curl -X POST http://127.0.0.1:7070/api/crawls \
 the page alone.
 
 :::caution[An AI agent starts crawls with its own app client]
-With no flags, `idp:token` gets a token for the human user that `idp:bootstrap` created. When an AI agent (a tool such as
+With no flags, `idp:token` gets a token for the human user (the one named in `.dev/idp.env`). When an AI agent (a tool such as
 Claude Code) starts a crawl that way, the crawl is recorded under the same `sub` as the human, and the list in
 capture-workbench cannot tell who started it. An AI agent uses the CLI that starts crawls with the AI agent's app client `ai`.
 
@@ -297,9 +298,9 @@ secret nor the token. The `ai` scope only starts and reads: it cannot create sch
 person). The session name comes from `--session-name`, `CAPTURE_LEDGER_SESSION_NAME` or castlist
 (`CAPTURE_LEDGER_CASTLIST_URL`), in that order, and is kept on the row as declared.
 
-Do not open `.dev/idp.env` or `.dev/idp-ai.env`, and do not run `idp:token` without flags. Only when the CLI cannot be
-used, get a token as the dedicated user `ai-cli` (`pnpm run idp:grant --user ai-cli`, then
-`TOKEN=$(pnpm run --silent idp:token --user ai-cli --org acme)`).
+Do not open `.dev/idp.env` or `.dev/idp-ai.env`, and do not run `idp:token` without flags. When the CLI cannot be
+used, do not fall back to a person's token: report it (users in the shared pool are made only by the common DevOps, and
+`idp:token` sets passwords only for the listed test users).
 :::
 
 To try a site capture script, seed `https://laws.e-gov.go.jp/` and add `"variables":{"query":"個人情報"}` to the body.

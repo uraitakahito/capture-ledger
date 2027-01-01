@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 /**
- * 手元の Floci（Cognito の代役）に、capture-ledger が受けるプール一式を用意する。**本番には無い**
+ * 共有の IdP（Floci の `idp.box`。Cognito の代役）の共有のプールに、capture-ledger の物を足す。**本番には無い**
  * （本番の Cognito のプールは AWS の側で作る）。
  *
  *   pnpm run idp:bootstrap
  *
- * 作る物（在れば使い回す。何度打っても同じ形になる）:
+ * **足すのは自分の物だけ**（CAPTURE-618。在れば使い回し、設定が違えば直す。何度打っても同じ形になる）:
  *
- *   - プール `capture-ledger-dev`
  *   - resource server `capture-ledger` と scope `crawl`・`crawl.start`（在る resource server に足りなければ足す）
- *   - app client 5 つ
+ *   - app client 5 つ（名は頭に `capture-ledger-` を付ける。共有のプールでほかの製品の client と取り違えないため）
  *       workbench  public。authorization code と PKCE（戻り先は 7080 の /callback、サインアウトの後の戻り先は
  *                  7080 の /login。在る client の設定が違えば直す —— t-6nje）
  *       deck       public。workbench と同じ形で、戻り先は 7090（capture-deck。CAPTURE-607）
@@ -17,21 +16,20 @@
  *       windmill   secret つき。client credentials（M2M）。scope `crawl`（どの route も通る）
  *       ai         secret つき。client credentials。scope `crawl.start` だけ（始める・読む）・token の期限 10 分。
  *                  AI の担当がクロールを始める CLI 用（CAPTURE-450）
- *   - 群 `acme`（群の名前が組織の名前）と、利用者 `$(whoami)`（`acme` に入れる）
+ *
+ * **作らない物**（共通の DevOps が作る。無ければ止まり、頼む 1 行を出す）: プール `shared-dev`・群 `acme`・
+ * 人の利用者 `$(whoami)` とそのパスワード。人の利用者は `sub` を読むだけ。
  *
  * 書く物:
  *
  *   - `.env.local` に `CAPTURE_LEDGER_OIDC_ISSUER` と `CAPTURE_LEDGER_OIDC_CLIENT_IDS`（API が読む）
- *   - `.dev/idp.env`（引き渡しファイル）に、client の ID・Windmill の secret・利用者のパスワード
+ *   - `.dev/idp.env`（引き渡しファイル）に、client の ID・Windmill の secret・人の利用者の名と `sub`。
+ *     **人のパスワードは書かない**（置き場は共有の秘密の file。`idp.ts` の `passwordFileOf`）
  *   - `.dev/idp-ai.env`（AI の担当の引き渡しファイル）に、ai の client の ID と secret だけ
  *
- * ## プールは Floci が起き直すと消える
- *
- * Floci はメモリに持つ（compose の既定）。`stack:up` で作り直されるとプールが消え、`iss` が
- * 替わる。`dev:up` はこの段を毎回打つので揃う。`stack:up` だけを打ったら `dev:up --from idp`。
- * 利用者のパスワードは、引き渡しファイルに在れば作り直しても替えない（`passwordToSet`。CAPTURE-604）。
+ * プールは共有の IdP が保存の形で持つので、dev の作り直しでは替わらない（前は compose の Floci がメモリに持ち、
+ * `stack:up` のたびに消えていた）。
  */
-import { randomBytes } from "node:crypto";
 import { userInfo } from "node:os";
 
 import { guardEnv, upsertEnvLocal } from "./env.js";
@@ -49,9 +47,13 @@ import {
   START_SCOPE,
   TOKEN_PATH,
   WORKBENCH_CLIENT,
+  clientNameOf,
   cognito,
-  passwordToSet,
-  readHandoff,
+  findPool,
+  listAll,
+  pickClient,
+  requireGroup,
+  subOf,
   syncClient,
   writeHandoff,
   type AppClient,
@@ -59,32 +61,11 @@ import {
 
 guardEnv();
 
-const POOL_NAME = "capture-ledger-dev";
-
-interface PoolSummary {
-  Id: string;
-  Name: string;
-}
 interface ClientSummary {
   ClientId: string;
   ClientName: string;
 }
 type Client = AppClient;
-
-/** Cognito の既定のパスワードの決まり（大文字・小文字・数字・記号・8 字以上）を満たす。 */
-const newPassword = () => `Dev-${randomBytes(12).toString("base64url")}9a!`;
-
-const ensurePool = async (): Promise<string> => {
-  const { UserPools } = await cognito<{ UserPools: PoolSummary[] }>("ListUserPools", {
-    MaxResults: 60,
-  });
-  const found = UserPools.find((pool) => pool.Name === POOL_NAME);
-  if (found !== undefined) return found.Id;
-  const { UserPool } = await cognito<{ UserPool: { Id: string } }>("CreateUserPool", {
-    PoolName: POOL_NAME,
-  });
-  return UserPool.Id;
-};
 
 /** resource server の scope。`CRAWL_SCOPE`・`START_SCOPE` の、頭の `capture-ledger/` を除いた所。 */
 const SCOPES = [
@@ -125,12 +106,18 @@ const ensureResourceServer = async (pool: string) => {
   });
 };
 
-const ensureClient = async (pool: string, name: string, settings: object): Promise<Client> => {
-  const { UserPoolClients } = await cognito<{ UserPoolClients: ClientSummary[] }>(
+/**
+ * app client を名で探し、無ければ作る。名は頭に `CLIENT_NAME_PREFIX` を付けて探す・作る（ほかの製品の client を
+ * 取り違えない）。同じ名が 2 つ在れば止まる（どちらを使うか決められない）。
+ */
+const ensureClient = async (pool: string, role: string, settings: object): Promise<Client> => {
+  const name = clientNameOf(role);
+  const clients = await listAll<ClientSummary>(
     "ListUserPoolClients",
-    { UserPoolId: pool, MaxResults: 60 },
+    { UserPoolId: pool },
+    "UserPoolClients",
   );
-  const found = UserPoolClients.find((client) => client.ClientName === name);
+  const found = pickClient(clients, name);
   if (found !== undefined) {
     const { UserPoolClient } = await cognito<{ UserPoolClient: Client }>("DescribeUserPoolClient", {
       UserPoolId: pool,
@@ -146,52 +133,8 @@ const ensureClient = async (pool: string, name: string, settings: object): Promi
   return UserPoolClient;
 };
 
-const ensureGroup = async (pool: string, group: string) => {
-  try {
-    await cognito("CreateGroup", { UserPoolId: pool, GroupName: group });
-  } catch (err) {
-    if (!(err instanceof CognitoError) || err.type !== "GroupExistsException") throw err;
-  }
-};
-
-/**
- * 利用者を用意し、`sub` を返す。パスワードは、引き渡しファイルに在ればそれを使い続ける —— 利用者をいま作り直した
- * とき（`idp` を作り直した後など）も同じ。ファイルに無いときだけ決める（`passwordToSet`。CAPTURE-604）。
- */
-const ensureUser = async (pool: string, name: string, known: string | undefined) => {
-  try {
-    await cognito("AdminCreateUser", {
-      UserPoolId: pool,
-      Username: name,
-      MessageAction: "SUPPRESS",
-    });
-  } catch (err) {
-    if (!(err instanceof CognitoError) || err.type !== "UsernameExistsException") throw err;
-  }
-  const password = passwordToSet(known, newPassword);
-  await cognito("AdminSetUserPassword", {
-    UserPoolId: pool,
-    Username: name,
-    Password: password,
-    Permanent: true,
-  });
-  await cognito("AdminAddUserToGroup", {
-    UserPoolId: pool,
-    Username: name,
-    GroupName: DEV_ORGANIZATION,
-  });
-  const { UserAttributes } = await cognito<{ UserAttributes: { Name: string; Value: string }[] }>(
-    "AdminGetUser",
-    { UserPoolId: pool, Username: name },
-  );
-  const sub = UserAttributes.find((attr) => attr.Name === "sub")?.Value;
-  if (sub === undefined) throw new Error(`利用者 ${name} の sub が読めない`);
-  return { password, sub };
-};
-
 const main = async () => {
-  const before = readHandoff();
-  const pool = await ensurePool();
+  const pool = await findPool();
   await ensureResourceServer(pool);
   // 在る client にも設定を合わせる (前の bootstrap が作った client に、サインアウトの後の戻り先を足す —— t-6nje)
   const workbench = await syncClient(
@@ -212,13 +155,10 @@ const main = async () => {
   if (windmill.ClientSecret === undefined) throw new Error("windmill の client に secret が無い");
   const ai = await syncClient(pool, await ensureClient(pool, "ai", AI_CLIENT), AI_CLIENT);
   if (ai.ClientSecret === undefined) throw new Error("ai の client に secret が無い");
-  await ensureGroup(pool, DEV_ORGANIZATION);
+  // 人の利用者は読むだけ（作るのも、群に入れるのも、パスワードを置くのも共通の DevOps）
   const user = userInfo().username;
-  const { password, sub } = await ensureUser(
-    pool,
-    user,
-    before["IDP_USER"] === user ? before["IDP_USER_PASSWORD"] : undefined,
-  );
+  const sub = await subOf(pool, user);
+  await requireGroup(pool, user, DEV_ORGANIZATION);
 
   const issuer = `${IDP_ENDPOINT}/${pool}`;
   // `名前=ID`。API は名前を、その client から来たクロールの行に残す (src/config/identity.ts の clientsFromList)
@@ -247,7 +187,6 @@ const main = async () => {
     IDP_AI_CLIENT_ID: ai.ClientId,
     IDP_ORGANIZATION: DEV_ORGANIZATION,
     IDP_USER: user,
-    IDP_USER_PASSWORD: password,
     IDP_USER_SUB: sub,
   });
   // AI の担当の引き渡し。クロールを始める CLI が読む。人のパスワードと Windmill の secret は入れない
@@ -266,7 +205,7 @@ const main = async () => {
       `  client: workbench ${workbench.ClientId} / deck ${deck.ClientId} / cli ${cli.ClientId} / windmill ${windmill.ClientId} / ai ${ai.ClientId}\n` +
       `  利用者 ${user}（群 ${DEV_ORGANIZATION}・sub ${sub}）\n` +
       `${env.path} に CAPTURE_LEDGER_OIDC_ISSUER・CAPTURE_LEDGER_OIDC_CLIENT_IDS を書いた\n` +
-      `${handoff} に secret とパスワードを書いた（${IDP_HANDOFF}。値は印字しない）\n` +
+      `${handoff} に client の ID と secret を書いた（${IDP_HANDOFF}。値は印字しない。人のパスワードは書かない）\n` +
       `${aiHandoff} に ai の client の secret を書いた（${IDP_AI_HANDOFF}。値は印字しない）\n`,
   );
 };

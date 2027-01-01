@@ -422,12 +422,15 @@ or digit, and is at most 32 characters (`ai`, `windmill`; not `AI` or `ai_cli`).
 name that breaks the rule, an empty ID, two `=`, or one ID under two names) stops the API from starting.
 
 The production IdP is Amazon Cognito. Locally,
-[Floci](https://github.com/floci-io/floci), a Cognito emulator, stands in for it: the compose
-service `idp`, published on `127.0.0.1:4566` (`http://idp.capture-ledger:4566` from containers).
-`pnpm run dev:up` sets it up in its `idp` and `grant` steps; by hand it is:
+[Floci](https://github.com/floci-io/floci), a Cognito emulator, stands in for it: the **shared IdP**
+`idp.box`, published on `127.0.0.1:8814` (`http://idp.box:4566` from containers). It is not part of this
+stack: the shared environment keeps it, with its pool on disk, for every product that signs people in
+(capture-ledger, authzdesk, glossary-server), and the common DevOps runs it
+([The shared IdP](/capture-ledger/shared-idp/)). `pnpm run dev:up` adds this repository's app clients to it in its
+`idp` and `grant` steps; by hand it is:
 
 ```bash
-pnpm run idp:bootstrap                 # pool, app clients and your user; writes .env.local
+pnpm run idp:bootstrap                 # this repo's resource server and app clients; writes .env.local
 pnpm run idp:grant                     # submitter on acme for the windmill client and your user
 pnpm run api                           # restart it: it reads .env.local once, at startup
 TOKEN=$(pnpm run --silent idp:token)   # a person. An AI agent uses pnpm run crawl (see the caution below)
@@ -440,9 +443,11 @@ With no flags, `idp:token` gets a token for the human user. An AI agent (a tool 
 The reason and the steps are in [the quickstart, "Start one"](/capture-ledger/quickstart/#start-one).
 :::
 
-`idp:bootstrap` creates the pool `capture-ledger-dev`, the resource server `capture-ledger` with
-the scopes `crawl` and `crawl.start`, the group `acme` and a user named after `$(whoami)` in that group (the group's
-name is the organization's name), and these app clients:
+`idp:bootstrap` adds **only this repository's things** to the shared pool `shared-dev`: the resource server
+`capture-ledger` with the scopes `crawl` and `crawl.start`, and these app clients (their names in the pool start with
+`capture-ledger-`, such as `capture-ledger-workbench`, so they are not mistaken for another product's clients). It does not
+create the pool, the group `acme` (the group's name is the organization's name) or your user named after `$(whoami)`; the
+common DevOps does, and `idp:bootstrap` stops with a line to ask them if one is missing.
 
 | App client  | Kind   | Used by                                                                                                                                                                                                                                 |
 | ----------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -452,10 +457,10 @@ name is the organization's name), and these app clients:
 | `windmill`  | secret | The crawl flow in capture-scheduler (client credentials). Scope `crawl` (every route)                                                                                                                                                   |
 | `ai`        | secret | The tool an AI agent uses to start crawls (client credentials). Scope `crawl.start` only (start and read); 10-minute tokens                                                                                                             |
 
-It writes `CAPTURE_LEDGER_OIDC_ISSUER` (`http://127.0.0.1:4566/<poolId>`) and
+It writes `CAPTURE_LEDGER_OIDC_ISSUER` (`http://127.0.0.1:8814/<poolId>`) and
 `CAPTURE_LEDGER_OIDC_CLIENT_IDS` to `.env.local` — **do not write them by hand**; the pool ID is
 part of `iss` — and a handoff file, `.dev/idp.env` (the client IDs, the windmill secret, your
-user's password and `sub`), which capture-scheduler's `windmill:capture-ledger-token` reads, plus
+user's name and `sub`; not your password), which capture-scheduler's `windmill:capture-ledger-token` reads, plus
 the AI agent's handoff file, `.dev/idp-ai.env` (only the `ai` client's ID and secret).
 Running it again reuses what is already there.
 
@@ -465,9 +470,12 @@ is what puts it in the `Authorization` header.
 **Subjects are `sub` values, not names.** A person's `sub` is an ID Floci generates (Cognito does
 the same); a machine's `sub` is its app client ID. OpenFGA grants and the `owner` tuple use that
 value, which is why `idp:grant` reads the handoff file (and asks Floci) instead of granting a name.
-`idp:token` prints the user, `sub` and groups on stderr. `pnpm run --silent idp:token --user NAME --org GROUP`
-gets a token for another user (created if missing; `--org` repeats). For that user to start crawls,
-run `pnpm run idp:grant --user NAME` (it creates the user if missing, puts it in `acme`, and grants its `sub`).
+`idp:token` prints the user, `sub` and groups on stderr. It reads your password from the file the common DevOps
+keeps, `~/.config/idp/<user>.password` (`CAPTURE_LEDGER_IDP_PASSWORD_FILE` points elsewhere). `pnpm run --silent idp:token --user NAME --org GROUP`
+gets a token for one of the test users `capture-scheduler-e2e` and `capture-scheduler-exemptions-check`, setting a fresh
+password each time; it stops for a user that is missing or not in the group, and for anyone else's user. For a user to
+start crawls, run `pnpm run idp:grant --user NAME` (it grants the user's `sub`; it does not create the user). The
+`grant` step also grants the test user `capture-scheduler-e2e` when the pool has it.
 
 Organizations come from the `cognito:groups` claim. **Machine tokens carry no groups**, so for a
 token whose `sub` is its `client_id` the API takes the organizations where that subject has
@@ -480,14 +488,11 @@ Floci's admin API accepts its default key (`test`/`test`) unconditionally, so an
 reach it can create users and get tokens for them. That is accepted for the local stack only; the
 host publish is on `127.0.0.1` alone.
 
-Floci keeps its pools **in memory**. When the container is recreated (by `stack:up`, for
-example), the pool is gone, `iss` changes, and every token from before stops verifying. If you
-ran only `stack:up`, run `pnpm run dev:up --from idp`. `pnpm run dev:status` says on its
-IdP row whether Floci answers and whether the pool in `.env.local` still exists.
-Your user's password stays the same when the pool is made again, as long as `.dev/idp.env` has it
-(CAPTURE-604), so a password your browser saved keeps working. To change it, delete the
-`IDP_USER_PASSWORD` line from `.dev/idp.env` (`sed -i '' '/^IDP_USER_PASSWORD=/d' .dev/idp.env` does it
-without opening the file) and run `pnpm run idp:bootstrap`.
+The shared IdP keeps its pool **on disk** (CAPTURE-618), so recreating this stack no longer changes `iss`, the
+client IDs or anyone's `sub`. `stack:up` does not touch it. `pnpm run dev:status` says on its IdP row whether the
+shared IdP answers and whether the pool in `.env.local` still exists. If the shared IdP does not answer, ask the
+common DevOps (`roster ask devops`); `dev:up` does not start it. Test tools must not point at it to create pools:
+run `test/idp-floci.test.ts` against a throwaway Floci.
 :::
 
 ### Scopes, and the AI agent's app client
@@ -570,7 +575,7 @@ When the API starts, its **last line** says where it listens, how callers identi
 whether crawl level reports can get through (`src/api/startup-notes.ts`).
 
 ```text
-Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:4566/us-east-1_example); crawl level reports: ready
+Archive API listening on 127.0.0.1:7070, 192.168.67.1:7070 — identity: JWT (http://127.0.0.1:8814/us-east-1_example); crawl level reports: ready
 ```
 
 | `crawl level reports` | Meaning                                                                                                                                                                                                                        |

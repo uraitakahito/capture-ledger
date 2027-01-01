@@ -238,11 +238,12 @@ capture-scheduler の引き渡しが古いので、向こうで `pnpm run windmi
 
 `connect` を打ったら、手元の IdP（Identity Provider —— 身元を証明するサービス）を用意し、API を起こし直します。
 設定は起動のときに 1 度だけ読みます。IdP は [Floci](https://github.com/floci-io/floci) で、
-Amazon Cognito の手元の代役です。§3 のスタックがサービス `idp` として動かしています
-（[開発用の IdP](/capture-ledger/ja/development-environment/#開発用の-idpfloci)）。
+Amazon Cognito の手元の代役です。§3 のスタックには入っていません。共通の DevOps が持つ共有の IdP `idp.box`（`127.0.0.1:8814`）で、
+プールと自分の利用者はもう在ります（[共有の IdP](/capture-ledger/ja/shared-idp/)・
+[開発用の IdP](/capture-ledger/ja/development-environment/#開発用の-idpfloci)）。
 
 ```sh
-pnpm run idp:bootstrap   # プール・app client・自分の利用者を作り、表の最後の行を .env.local に書く
+pnpm run idp:bootstrap   # 共有のプールにこの repo の app client を足し、表の最後の行を .env.local に書く
 pnpm run idp:grant       # flow の app client と自分の利用者に、acme のクロールを許す
 ```
 
@@ -263,7 +264,7 @@ capture-scheduler のクイックスタートの最後にある `pnpm run doctor
 JWT で名乗ります。§6 のヘッダは、JWT の設定の API には効きません。
 
 ```sh
-TOKEN=$(pnpm run --silent idp:token)   # 人が打つとき: idp:bootstrap が作った自分の利用者（acme）。AI の担当は下の枠の pnpm run crawl
+TOKEN=$(pnpm run --silent idp:token)   # 人が打つとき: 共有のプールの自分の利用者（acme）。AI の担当は下の枠の pnpm run crawl
 curl -X POST http://127.0.0.1:7070/api/crawls \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
   -H "idempotency-key: $(uuidgen)" \
@@ -274,7 +275,7 @@ curl -X POST http://127.0.0.1:7070/api/crawls \
 `seeds` は起点の URL を名指しします。既定はリンクを 2 段まで辿ることで、`maxDepth: 0` でそのページだけを取ります。
 
 :::caution[AI の担当は、自分の app client で始めます]
-`idp:token` は、何も付けないと `idp:bootstrap` が作った人の利用者でトークンを取ります。AI の担当（Claude Code などの
+`idp:token` は、何も付けないと人の利用者（`.dev/idp.env` に名のある利用者）でトークンを取ります。AI の担当（Claude Code などの
 道具）がこれで始めると、クロールが人と同じ `sub` で残り、capture-workbench の一覧で誰が始めたかを見分けられません。
 AI の担当は、AI の担当の app client `ai` で始める CLI を使います。
 
@@ -290,9 +291,9 @@ CLI は `.dev/idp-ai.env` から client の ID と secret を読み、token を�
 セッションの名前は `--session-name`・`CAPTURE_LEDGER_SESSION_NAME`・castlist（`CAPTURE_LEDGER_CASTLIST_URL`）の順に決め、
 申告として行に残ります。
 
-`.dev/idp.env` と `.dev/idp-ai.env` を開いたり、`idp:token` を何も付けずに打ったりしません。CLI が使えない時だけ、
-専用の利用者 `ai-cli` で取ります（`pnpm run idp:grant --user ai-cli` の後に
-`TOKEN=$(pnpm run --silent idp:token --user ai-cli --org acme)`）。
+`.dev/idp.env` と `.dev/idp-ai.env` を開いたり、`idp:token` を何も付けずに打ったりしません。CLI が使えない時も、
+人のトークンに替えず、知らせます（共有のプールの利用者を作るのは共通の DevOps だけで、`idp:token` がパスワードを置くのは
+決まった試験の利用者だけです）。
 :::
 
 サイト用の capture scripts を試すなら、起点を `https://laws.e-gov.go.jp/` にし、本文に `"variables":{"query":"個人情報"}` を足します。

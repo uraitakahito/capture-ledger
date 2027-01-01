@@ -4,6 +4,37 @@
   // CI（ci.yaml の contract-sync と check・site.yaml）の中で、通信に依らず手元で流せる物。
   // 入れない物: migration と smoke（Postgres）・idp（Floci）・image・audit（通信に依る）・release-version。このうち package.json の check に在る script は src/tools/check-ci-parity.ts の NOT_IN_PUSH に理由つきで書き、check:ci-parity がこの一覧と check の顔ぶれを突き合わせる（並びは見ない）。package.json の check は audit を含むので呼ばず、1 つずつ書く。
   // 要る用意（worktree を作ったら、roster push の前に）: git submodule update --init --recursive（.upstream/ を openapi-diff・store-name・site が読む）・pnpm install（docs-site も workspace の中）・PATH に fga。無いと、コードに依らず確かめが落ちる。
+  // 共有の環境の宣言（CAPTURE-618）。共有の IdP（Floci の idp.box）の守り。正は組織の設定で、持ち主（engineering）の
+  // DevOps Engineer メンバーが roster infra adopt dev-idp で取り込む。手順は docs の「共有の IdP」のページ。
+  // 終わりの 5 つは、プール・利用者・群・resource server を消す要求と、全てを消す reset を、shell から直に送る命令の
+  // うっかり止め（node の script の中から送る物は見えない）。
+  "infra": {
+    "dev-idp": {
+      "guard": "tpm",
+      "owner": "engineering",
+      "match": [
+        "--name idp.box",
+        "container start idp.box",
+        "container stop idp.box",
+        "container kill idp.box",
+        "container delete idp.box",
+        "container rm idp.box",
+        "container volume delete idp-data*",
+        "container volume rm idp-data*",
+        "-v idp-data*",
+        "container v delete idp-data*",
+        "container v rm idp-data*",
+        "DeleteUserPool",
+        "AdminDeleteUser",
+        "DeleteGroup",
+        "DeleteResourceServer",
+        "_floci/state/reset",
+      ],
+      "start": ["idp.box"],
+      "healthz": "http://127.0.0.1:8814/_floci/init",
+      "healthzSeconds": 30,
+    },
+  },
   "push": {
     "checks": [
       {

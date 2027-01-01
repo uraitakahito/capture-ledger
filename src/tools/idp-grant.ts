@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 /**
- * 手元の Floci の主体に、組織のクロールの許可を与える。
+ * 共有の IdP（Floci の `idp.box`）の主体に、組織のクロールの許可を与える。
  *
- *   pnpm run idp:grant                  # idp:bootstrap が作った利用者と Windmill の client と AI の担当の client
- *   pnpm run idp:grant --user e2e       # Floci の利用者 e2e も (無ければ作り、群 acme に入れる)
+ *   pnpm run idp:grant                  # 人の利用者と Windmill の client と AI の担当の client と、
+ *                                       # プールに在れば試験の利用者 capture-scheduler-e2e
+ *   pnpm run idp:grant --user <名前>    # 共有のプールの利用者 <名前> も
+ *
+ * 利用者は作らず、群にも入れない（CAPTURE-618。共通の DevOps が作る）。`--user` の利用者が居なければ止まる。
+ * 試験の利用者を既定に入れるのは、dev の作り直しで capture-ledger の OpenFGA の tuple が消えても、段 grant が
+ * 付け直すため（前は、作り直すたびに人が `--user e2e` を打っていた）。
  *
  * 許可（OpenFGA の `submitter`）は **名前ではなく `sub`** に付く。Cognito（と代役の Floci）の
  * `sub` は、人なら Floci が付けた ID、機械（client credentials）なら app client の ID。
@@ -11,7 +16,7 @@
  */
 import { spawnSync } from "node:child_process";
 
-import { CognitoError, DEV_ORGANIZATION, cognito, readHandoff } from "./idp.js";
+import { CognitoError, DEV_ORGANIZATION, E2E_USER, cognito, readHandoff, subOf } from "./idp.js";
 import { ROOT } from "./root.js";
 
 const handoff = readHandoff();
@@ -38,29 +43,30 @@ for (let at = 0; at < argv.length; at++) {
   }
 }
 
-/** 利用者を用意し (無ければ作り、群に入れる)、sub を返す。パスワードは決めない —— 取るのは idp:token。 */
-const subOf = async (name: string): Promise<string> => {
+/** 試験の利用者の `sub`。プールに居なければ飛ばす（居ない dev もある）。 */
+const e2eSub = async (): Promise<string | undefined> => {
   try {
-    await cognito("AdminCreateUser", {
-      UserPoolId: pool,
-      Username: name,
-      MessageAction: "SUPPRESS",
-    });
+    const { UserAttributes } = await cognito<{ UserAttributes: { Name: string; Value: string }[] }>(
+      "AdminGetUser",
+      { UserPoolId: pool, Username: E2E_USER },
+    );
+    return UserAttributes.find((attr) => attr.Name === "sub")?.Value;
   } catch (err) {
-    if (!(err instanceof CognitoError) || err.type !== "UsernameExistsException") throw err;
+    if (err instanceof CognitoError && err.type === "UserNotFoundException") {
+      process.stdout.write(`試験の利用者 ${E2E_USER} は共有のプールに居ないので飛ばす\n`);
+      return undefined;
+    }
+    throw err;
   }
-  await cognito("AdminAddUserToGroup", { UserPoolId: pool, Username: name, GroupName: org });
-  const { UserAttributes } = await cognito<{ UserAttributes: { Name: string; Value: string }[] }>(
-    "AdminGetUser",
-    { UserPoolId: pool, Username: name },
-  );
-  const sub = UserAttributes.find((attr) => attr.Name === "sub")?.Value;
-  if (sub === undefined) throw new Error(`利用者 ${name} の sub が読めない`);
-  return sub;
 };
 
 const main = async () => {
-  const subjects = [...(defaults as string[]), ...(await Promise.all(users.map(subOf)))];
+  const e2e = users.includes(E2E_USER) ? undefined : await e2eSub();
+  const subjects = [
+    ...(defaults as string[]),
+    ...(e2e === undefined ? [] : [e2e]),
+    ...(await Promise.all(users.map((name) => subOf(pool, name)))),
+  ];
   for (const subject of subjects) {
     const result = spawnSync("pnpm", ["run", "--silent", "fga:grant", "submitter", subject, org], {
       cwd: ROOT,
