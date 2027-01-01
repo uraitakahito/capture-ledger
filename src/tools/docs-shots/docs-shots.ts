@@ -100,7 +100,7 @@ const REPLAYWEB_PLAYER_ORIGIN = "http://127.0.0.1:8899";
 /** 見本のトークン。代役だけが知っていて、alice・acme として通す。 */
 const SAMPLE_TOKEN = "sample-token-alice-acme";
 /** 画面に出すだけ。取りには行かない。 */
-const ISSUER = "http://127.0.0.1:4566/us-east-1_example";
+const ISSUER = "http://127.0.0.1:8814/us-east-1_example";
 const LOOPBACK = { host: "127.0.0.1", port: 7070 };
 const LAN = { host: "0.0.0.0", port: 7070 };
 
