@@ -19,7 +19,7 @@ description: robots.txt の例外。authzdesk がその組織の例外の編集�
 | `path_pattern`                                | robots.txt と同じ書き方の path の型（`*` と末尾の `$`）。既定は `/`（ホストの全て）                                    |
 | `scope`                                       | `seeds`（起点だけ）か `links`（辿ったリンクも）。CHECK                                                                 |
 | `applies_to`                                  | `all`（どのクロールにも）か `human`（人が始めたクロールにだけ）。既定は `all`。CHECK                                   |
-| `user_agent`                                  | このホストで名乗る名。`BrowserHive/<版>` と、任意の括弧の注 1 つ。browser の名に見せかける字は登録の時に断る           |
+| `user_agent`                                  | このホストで名乗る名。`BrowserHive/<バージョン>` と、任意の括弧の注 1 つ。browser の名に見せかける字は登録の時に断る   |
 | `reason`                                      | 理由。1〜500 字                                                                                                        |
 | `daily_limit`・`link_limit`                   | この行で外して撮る枚数の上限。24 時間で（既定 100）と、1 クロールの辿ったリンクで（既定 20）。どちらも 1 以上（CHECK） |
 | `created_by`・`created_by_name`・`created_at` | 登録した主体（トークンの `sub`）・その時の読める名前（分からなければ NULL）・時刻                                      |

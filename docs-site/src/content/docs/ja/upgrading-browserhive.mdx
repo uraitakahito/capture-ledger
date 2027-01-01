@@ -1,11 +1,11 @@
 ---
 title: BrowserHive の更新
-description: capture-ledger を新しい BrowserHive の版へ上げる手順と、そこで起きうる問題。
+description: capture-ledger を新しい BrowserHive のバージョンへ上げる手順と、そこで起きうる問題。
 ---
 
 import { browserhivePin } from "../../../lib/extract";
 
-capture-ledger は `main` ではなく **特定の BrowserHive の版**に固定されています。
+capture-ledger は `main` ではなく **特定の BrowserHive のバージョン**に固定されています。
 現在のピンは **{browserhivePin()}** です。
 
 これは `.upstream/browserhive` submodule から来ています。ビルド時に `git describe --tags`
@@ -50,13 +50,13 @@ pnpm run check
 ```
 
 Chromium は自動的に追随します。submodule の submodule なので、
-**BrowserHive 自身が検証した版**がそのまま手に入ります。以前 capture-ledger は
+**BrowserHive 自身が検証したバージョン**がそのまま手に入ります。以前 capture-ledger は
 これを独立に `main` で追跡しており、それがスタック崩壊の原因になりました —
 上流が開発用 Dockerfile を `attic/` へ移した瞬間、すべてのビルドが止まりました。
 
-## 版の選び方
+## バージョンの選び方
 
-:::danger[その版がビルドできるか先に確認する]
+:::danger[そのバージョンがビルドできるか先に確認する]
 スタックは submodule から BrowserHive の `Dockerfile.prod` をビルドするので、
 Dockerfile が壊れているコミットを掴むとスタックごと立ちません。実際に一度
 起きています。**2 度とも同じファイル**です: `8a66b72` から `b772480` の間は
@@ -99,11 +99,11 @@ API の追加だけの変更 (オプショナルなリクエストフィール�
 ### manifest の照合が通すもの
 
 段の登録・reconcile・1 ページのログのエンドポイント・取り込みの経緯のエンドポイント・失敗の時点の絵のエンドポイントは、どれも `.result.json` を `readManifest`
-（`src/archive/manifest.ts`）で読み、写した `CaptureResultReport` に Ajv で照らします。版を上げると、
+（`src/archive/manifest.ts`）で読み、写した `CaptureResultReport` に Ajv で照らします。バージョンを上げると、
 ここで次のことが効きます。
 
 - **写しが知らない項目は通します。** 新しい BrowserHive の manifest も読めるので、写しを上げる前に
-  BrowserHive の版が上がっても、capture-ledger は止まりません。写しが知らない enum の値は通しません。
+  BrowserHive のバージョンが上がっても、capture-ledger は止まりません。写しが知らない enum の値は通しません。
   写しを上げるまで、段の登録と reconcile はその manifest を飛ばし、1 ページのログのエンドポイントと
   取り込みの経緯のエンドポイントは `manifest-invalid` と答え、失敗の時点の絵のエンドポイントは 404 と答えます。
 - **契約が既定値を持つ項目は、欠けていれば補います**（`useDefaults`）。後から `@default`
