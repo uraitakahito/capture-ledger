@@ -55,7 +55,7 @@ container の中の `127.0.0.1` は container 自身なので、container の中
 | プール（試験の物も）                                                                                          | 試験は共有の IdP にプールを作らない（作る試験は使い捨ての Floci で流す）              | —                                                           |
 
 - どの道具も、access key `test` で呼ぶか、`Authorization` を付けずに呼びます（どちらも既定の account `000000000000` に落ちる）。数字 12 桁の鍵で呼ぶと、空の別の account に見えます。
-- 人の利用者を 1 つにすると、CEO はどの製品でも同じ `sub` になり、authzdesk の `user:idp/<sub>` の権限が、ほかの製品から訊いても当たります。
+- 人の利用者を 1 人に 1 つにすると、その人はどの製品でも同じ `sub` になり、authzdesk の `user:idp/<sub>` の権限が、ほかの製品から訊いても当たります。
 
 ## 共通の DevOps の手
 
@@ -64,11 +64,13 @@ guard の宣言に当たる命令は `roster infra run dev-idp -- <命令>` で�
 
 ### 立てる（初めの 1 度）
 
+宣言 `dev-idp` を組織の設定に取り込んだ後は、`--name idp.box` と `-v idp-data*` に当たる行を `roster infra run dev-idp --` を付けて打ちます。
+
 ```sh
 container image pull docker.io/floci/floci:2.4.0@sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c
 container volume create idp-data-v1
-mkdir -p -m 700 ~/.config/idp
-container run -d --name idp.box -p 127.0.0.1:8814:4566 -v idp-data-v1:/app/data \
+mkdir -p -m 700 ~/.config/idp ~/.config/idp/backup
+roster infra run dev-idp -- container run -d --name idp.box -p 127.0.0.1:8814:4566 -v idp-data-v1:/app/data \
   -e FLOCI_STORAGE_MODE=persistent -e FLOCI_BASE_URL=http://127.0.0.1:8814 \
   -m 512M -c 1 docker.io/floci/floci:2.4.0@sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c
 curl -s http://127.0.0.1:8814/_floci/init   # "ready":true を見る（この URL は ready の前でも 200 を返す）
@@ -94,15 +96,16 @@ POOL=$(echo '{"PoolName":"shared-dev"}' | cog CreateUserPool | jq -r .UserPool.I
 jq -n --arg p "$POOL" '{UserPoolId:$p,GroupName:"acme"}' | cog CreateGroup
 ```
 
-人の利用者（CEO の `takahito`）。パスワードの file は、終わりに改行を付けずに書きます（改行が混じると、ブラウザが覚えた字と合わない）。
+人の利用者（`U` に利用者の名。その人の macOS の利用者の名と同じにする。capture-ledger の道具が `$(whoami)` で引くため）。パスワードの file は、終わりに改行を付けずに書きます（改行が混じると、ブラウザが覚えた字と合わない）。
 
 ```sh
+U=<利用者>
 umask 077
-printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > ~/.config/idp/takahito.password
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito",MessageAction:"SUPPRESS"}' | cog AdminCreateUser
-jq -n --arg p "$POOL" --rawfile w ~/.config/idp/takahito.password \
-  '{UserPoolId:$p,Username:"takahito",Password:$w,Permanent:true}' | cog AdminSetUserPassword
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito",GroupName:"acme"}' | cog AdminAddUserToGroup
+printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > ~/.config/idp/<利用者>.password
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,MessageAction:"SUPPRESS"}' | cog AdminCreateUser
+jq -n --arg p "$POOL" --arg u "$U" --rawfile w ~/.config/idp/<利用者>.password \
+  '{UserPoolId:$p,Username:$u,Password:$w,Permanent:true}' | cog AdminSetUserPassword
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,GroupName:"acme"}' | cog AdminAddUserToGroup
 ```
 
 - ほかのプールから人を移す時は、前の `sub` を `AdminGetUser` で読み、`AdminCreateUser` の `UserAttributes` に `{"Name":"sub","Value":"<前の sub>"}` を渡すと、その `sub` で作れます（2.4.0 で確かめた）。前の権限の tuple が、そのまま当たります。
@@ -130,8 +133,8 @@ jq -n --arg p "$POOL" '{UserPoolId:$p,ClientName:"authzdesk-ui",
 
 ```sh
 echo '{"MaxResults":60}' | cog ListUserPools | jq '[.UserPools[].Name]'      # ["shared-dev"]
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito"}' | cog AdminGetUser | jq '.UserAttributes[]|select(.Name=="sub")'
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito"}' | cog AdminListGroupsForUser | jq '[.Groups[].GroupName]'
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u}' | cog AdminGetUser | jq '.UserAttributes[]|select(.Name=="sub")'
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u}' | cog AdminListGroupsForUser | jq '[.Groups[].GroupName]'
 curl -s "http://127.0.0.1:8814/$POOL/.well-known/jwks.json" | jq '.keys[].kid'
 ```
 
@@ -149,11 +152,12 @@ Windmill の flow のトークンの取り直しが止まります（出てい�
 
 ```sh
 roster infra run dev-idp -- container stop idp.box
-roster infra run dev-idp -- container run --rm -v idp-data-v1:/d:ro -v /Users/takahito/.config/idp/backup:/b \
+roster infra run dev-idp -- container run --rm -v idp-data-v1:/d:ro -v /Users/<利用者>/.config/idp/backup:/b \
   docker.io/library/alpine:3.20 tar czf /b/idp-data-<日付>.tgz -C /d .
 roster infra run dev-idp -- container start idp.box
 ```
 
+- `-v` の左は字で書く決まりなので、`<利用者>` は打つ時に字で埋めます。置き場が無ければ `mkdir -p -m 700 ~/.config/idp/backup`。
 - 取るのは、版を上げる前・人や client を足す前。変わるのは足す時だけなので、毎日は要りません。
 - **控えには署名の秘密の鍵（`cognito-pools.json`）とパスワードの hash が入ります。** `~/.config/idp/backup/`（700・file は 600）の外に置かない・上げない。
 - 戻す: 止めて container を消し、新しい volume（`idp-data-v2`）に控えを展開して、その volume で「立てる」の `container run` を打ちます。
@@ -176,7 +180,7 @@ roster infra run dev-idp -- container start idp.box
 | 製品                 | client                                                                                              | 作る物                                                                                                                                                                |
 | -------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | capture-ledger       | `capture-ledger-workbench`・`-deck`・`-cli`・`-windmill`・`-ai` と resource server `capture-ledger` | `pnpm run idp:bootstrap`（[開発環境](/capture-ledger/ja/development-environment/#開発用の-idpfloci)）                                                                 |
-| capture-scheduler    | capture-ledger の `windmill` の client（引き渡し `.dev/idp.env` から写す）。e2e は試験の利用者 2 人 | 無し（e2e の既定は `E2E_IDP_URL=http://127.0.0.1:8814`・`E2E_IDP_POOL=shared-dev`）                                                                                   |
+| capture-scheduler    | capture-ledger の `windmill` の client（引き渡し `.dev/idp.env` から写す）。e2e は試験の利用者 2 人 | 無し（e2e の既定は `E2E_IDP_URL=http://127.0.0.1:8814`・`E2E_IDP_POOL_NAME=shared-dev`）                                                                              |
 | capture-deck（7090） | capture-ledger の `deck` の client（`dev:up` が渡す）                                               | 無し                                                                                                                                                                  |
 | authzdesk（8805）    | `authzdesk-ui`（public・戻り先 `http://127.0.0.1:8805/auth/callback`）                              | 共通の DevOps（上の手）。authzdesk.box の env は、issuer `http://127.0.0.1:8814/<プール>`・backchannel `http://idp.box:4566/<プール>`・プールの ID・この client の ID |
 | glossary-server      | `glossary-server-<役>`（作る時に決める）                                                            | 自分の道具が自分の client だけを足すか、共通の DevOps に頼む                                                                                                          |

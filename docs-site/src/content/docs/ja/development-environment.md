@@ -446,8 +446,8 @@ AI の担当の引き渡しファイル `.dev/idp-ai.env`（`ai` の client の 
 機械の `sub` はその app client の ID です。OpenFGA の許可も `owner` tuple もこの値で書くので、
 `idp:grant` は名前に許可を与えず、引き渡しファイル（と Floci）から `sub` を読みます。`idp:token` は利用者・`sub`・群を
 標準エラーに出します。パスワードは、共通の DevOps が置く file `~/.config/idp/<利用者>.password` から読みます
-（`CAPTURE_LEDGER_IDP_PASSWORD_FILE` で替えられます）。名前が `capture-` で始まる試験の利用者
-（`capture-scheduler-e2e` など）のトークンは `pnpm run --silent idp:token --user 名前 --org 群` で取ります（その度に
+（`CAPTURE_LEDGER_IDP_PASSWORD_FILE` で替えられます）。試験の利用者
+（`capture-scheduler-e2e`・`capture-scheduler-exemptions-check`）のトークンは `pnpm run --silent idp:token --user 名前 --org 群` で取ります（その度に
 パスワードを置き直します）。居ない・群に居ない利用者と、ほかの製品の利用者では止まります。利用者がクロールを始めるには、
 `pnpm run idp:grant --user 名前` を打ちます（その `sub` に許可を与えます。利用者は作りません）。段 `grant` は、
 プールに試験の利用者 `capture-scheduler-e2e` が居れば、それにも許可を与えます。

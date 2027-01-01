@@ -12,7 +12,7 @@
  * `--org` の群に居なければ止まる。パスワードは:
  *
  *   - 人の利用者（`--user` を付けない時）: 共有の秘密の file（`idp.ts` の `passwordFileOf`）から読む。置き直さない。
- *   - 試験の利用者（名が `capture-` で始まる）: でたらめの字を決めて置き直す（今までどおり。どこにも残さない）。
+ *   - 試験の利用者（`idp.ts` の `TEST_USERS`）: でたらめの字を決めて置き直す（今までどおり。どこにも残さない）。
  *   - ほかの利用者: 止まる（ほかの製品の利用者と人のパスワードを置き直さない）。
  *
  * 機械（Windmill）のトークンは client credentials で取る物で、これとは別（capture-scheduler）。
@@ -22,9 +22,10 @@ import { randomBytes } from "node:crypto";
 import { Command, Option } from "commander";
 
 import {
-  TEST_USER_PREFIX,
+  TEST_USERS,
   cognito,
   passwordFileOf,
+  passwordSource,
   readHandoff,
   readPasswordFile,
   requireGroup,
@@ -62,7 +63,8 @@ const main = async () => {
   await subOf(pool, user);
   for (const group of opts.org) await requireGroup(pool, user, group);
   let password: string;
-  if (user === handoff["IDP_USER"]) {
+  const source = passwordSource(user, handoff["IDP_USER"]);
+  if (source === "file") {
     const file = passwordFileOf(user);
     const read = readPasswordFile(file);
     if (read === undefined || read === "") {
@@ -71,7 +73,7 @@ const main = async () => {
       );
     }
     password = read;
-  } else if (user.startsWith(TEST_USER_PREFIX)) {
+  } else if (source === "reset") {
     // 決めたパスワードはどこにも残さない。次に取るときも決め直す。
     password = `Dev-${randomBytes(12).toString("base64url")}9a!`;
     await cognito("AdminSetUserPassword", {
@@ -82,7 +84,7 @@ const main = async () => {
     });
   } else {
     throw new Error(
-      `${user} は人の利用者でも試験の利用者（名が ${TEST_USER_PREFIX} で始まる）でもない。` +
+      `${user} は人の利用者でも試験の利用者（${TEST_USERS.join("・")}）でもない。` +
         "ほかの製品の利用者のパスワードは置き直さない",
     );
   }

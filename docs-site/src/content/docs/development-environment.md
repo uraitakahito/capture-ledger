@@ -472,7 +472,7 @@ the same); a machine's `sub` is its app client ID. OpenFGA grants and the `owner
 value, which is why `idp:grant` reads the handoff file (and asks Floci) instead of granting a name.
 `idp:token` prints the user, `sub` and groups on stderr. It reads your password from the file the common DevOps
 keeps, `~/.config/idp/<user>.password` (`CAPTURE_LEDGER_IDP_PASSWORD_FILE` points elsewhere). `pnpm run --silent idp:token --user NAME --org GROUP`
-gets a token for a test user whose name starts with `capture-` (such as `capture-scheduler-e2e`), setting a fresh
+gets a token for one of the test users `capture-scheduler-e2e` and `capture-scheduler-exemptions-check`, setting a fresh
 password each time; it stops for a user that is missing or not in the group, and for anyone else's user. For a user to
 start crawls, run `pnpm run idp:grant --user NAME` (it grants the user's `sub`; it does not create the user). The
 `grant` step also grants the test user `capture-scheduler-e2e` when the pool has it.

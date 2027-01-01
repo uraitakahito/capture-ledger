@@ -68,15 +68,48 @@ export const IDP_POOL_NAME = optional("CAPTURE_LEDGER_IDP_POOL", "shared-dev");
  */
 export const CLIENT_NAME_PREFIX = "capture-ledger-";
 
-/**
- * 試験の利用者の名の頭（CAPTURE-618）。`idp:token` がパスワードを置き直してよいのは、この頭の利用者だけ
- * （人の利用者のパスワードは置き直さない）。web-capture の試験の利用者は `capture-scheduler-e2e` と
- * `capture-scheduler-exemptions-check`（作るのは共通の DevOps）。
- */
-export const TEST_USER_PREFIX = "capture-";
-
 /** `idp:grant` が、プールに在れば既定で許可を付ける試験の利用者（capture-scheduler の e2e の主体）。 */
 export const E2E_USER = "capture-scheduler-e2e";
+
+/**
+ * `idp:token` がパスワードを置き直してよい試験の利用者（CAPTURE-618。作るのは共通の DevOps）。名の頭で広く決めず、
+ * 一覧で決める —— 共有のプールには、ほかの製品の試験の利用者も居るので、その人たちのパスワードを置き直さない。
+ * ほかの製品が capture-ledger の `idp:token` を使う時に足す。
+ */
+export const TEST_USERS: readonly string[] = [E2E_USER, "capture-scheduler-exemptions-check"];
+
+/**
+ * `idp:token` が、利用者のパスワードをどこから得るか。人の利用者は共有の秘密の file から読む（置き直さない）、
+ * 試験の利用者は置き直す、ほかは断る。
+ */
+export const passwordSource = (
+  user: string,
+  humanUser: string | undefined,
+): "file" | "reset" | "refuse" => {
+  if (user === humanUser) return "file";
+  if (TEST_USERS.includes(user)) return "reset";
+  return "refuse";
+};
+
+/** この repo の app client の、共有のプールの中の名（`CLIENT_NAME_PREFIX` を付ける）。 */
+export const clientNameOf = (role: string): string => `${CLIENT_NAME_PREFIX}${role}`;
+
+/**
+ * 一覧から、名が `name` の app client を 1 つ選ぶ。無ければ undefined、同じ名が 2 つ以上なら止まる（どちらを使うか
+ * 決められない）。ほかの製品の client（頭の違う名）は選ばない。
+ */
+export const pickClient = <C extends { ClientName: string }>(
+  clients: C[],
+  name: string,
+): C | undefined => {
+  const same = clients.filter((client) => client.ClientName === name);
+  if (same.length > 1) {
+    throw new Error(
+      `共有のプールに app client ${name} が ${String(same.length)} つある（1 つのはず）`,
+    );
+  }
+  return same[0];
+};
 
 /**
  * 人の利用者のパスワードの file（共有の秘密の置き場。共通の DevOps が書く。folder は 700・file は 600）。

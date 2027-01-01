@@ -35,7 +35,6 @@ import { userInfo } from "node:os";
 import { guardEnv, upsertEnvLocal } from "./env.js";
 import {
   AI_CLIENT,
-  CLIENT_NAME_PREFIX,
   CRAWL_SCOPE,
   CognitoError,
   DECK_CLIENT,
@@ -48,9 +47,11 @@ import {
   START_SCOPE,
   TOKEN_PATH,
   WORKBENCH_CLIENT,
+  clientNameOf,
   cognito,
   findPool,
   listAll,
+  pickClient,
   requireGroup,
   subOf,
   syncClient,
@@ -110,19 +111,13 @@ const ensureResourceServer = async (pool: string) => {
  * 取り違えない）。同じ名が 2 つ在れば止まる（どちらを使うか決められない）。
  */
 const ensureClient = async (pool: string, role: string, settings: object): Promise<Client> => {
-  const name = `${CLIENT_NAME_PREFIX}${role}`;
+  const name = clientNameOf(role);
   const clients = await listAll<ClientSummary>(
     "ListUserPoolClients",
     { UserPoolId: pool },
     "UserPoolClients",
   );
-  const same = clients.filter((client) => client.ClientName === name);
-  if (same.length > 1) {
-    throw new Error(
-      `共有のプールに app client ${name} が ${String(same.length)} つある（1 つのはず）`,
-    );
-  }
-  const found = same[0];
+  const found = pickClient(clients, name);
   if (found !== undefined) {
     const { UserPoolClient } = await cognito<{ UserPoolClient: Client }>("DescribeUserPoolClient", {
       UserPoolId: pool,

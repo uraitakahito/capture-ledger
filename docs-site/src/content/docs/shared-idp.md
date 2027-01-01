@@ -58,7 +58,7 @@ default key `test`/`test`, and no header at all), so these are rules the tools a
 | Pools (test pools too)                                                                                             | Tests do not create pools on the shared IdP (a test that creates pools runs against a throwaway Floci) | —                                                                                         |
 
 - Every tool calls with the access key `test` or with no `Authorization` header (both fall back to the default account `000000000000`). A 12-digit key points at a different, empty account.
-- With one user per person, the CEO has the same `sub` in every product, and authzdesk's permissions on `user:idp/<sub>` hold when another product asks about them.
+- With one user per person, each person has the same `sub` in every product, and authzdesk's permissions on `user:idp/<sub>` hold when another product asks about them.
 
 ## The common DevOps steps
 
@@ -67,11 +67,13 @@ Commands the guard's declaration covers are run as `roster infra run dev-idp -- 
 
 ### Start it (once)
 
+Once the `dev-idp` declaration is in the organization's settings, run the lines that match `--name idp.box` and `-v idp-data*` through `roster infra run dev-idp --`.
+
 ```sh
 container image pull docker.io/floci/floci:2.4.0@sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c
 container volume create idp-data-v1
-mkdir -p -m 700 ~/.config/idp
-container run -d --name idp.box -p 127.0.0.1:8814:4566 -v idp-data-v1:/app/data \
+mkdir -p -m 700 ~/.config/idp ~/.config/idp/backup
+roster infra run dev-idp -- container run -d --name idp.box -p 127.0.0.1:8814:4566 -v idp-data-v1:/app/data \
   -e FLOCI_STORAGE_MODE=persistent -e FLOCI_BASE_URL=http://127.0.0.1:8814 \
   -m 512M -c 1 docker.io/floci/floci:2.4.0@sha256:5ee85db604c4aa74ac76e07ea5cc83086f37bb472bf3dbb97e34019e48efae9c
 curl -s http://127.0.0.1:8814/_floci/init   # look for "ready":true (this URL answers 200 even before it is ready)
@@ -98,16 +100,17 @@ POOL=$(echo '{"PoolName":"shared-dev"}' | cog CreateUserPool | jq -r .UserPool.I
 jq -n --arg p "$POOL" '{UserPoolId:$p,GroupName:"acme"}' | cog CreateGroup
 ```
 
-A person (the CEO, `takahito`). Write the password file without a trailing newline (a newline in it would not match
-what the browser saved).
+A person (`U` is the user name; make it the person's macOS user name, since capture-ledger's tools look it up with
+`$(whoami)`). Write the password file without a trailing newline (a newline in it would not match what the browser saved).
 
 ```sh
+U=<user>
 umask 077
-printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > ~/.config/idp/takahito.password
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito",MessageAction:"SUPPRESS"}' | cog AdminCreateUser
-jq -n --arg p "$POOL" --rawfile w ~/.config/idp/takahito.password \
-  '{UserPoolId:$p,Username:"takahito",Password:$w,Permanent:true}' | cog AdminSetUserPassword
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito",GroupName:"acme"}' | cog AdminAddUserToGroup
+printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > ~/.config/idp/<user>.password
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,MessageAction:"SUPPRESS"}' | cog AdminCreateUser
+jq -n --arg p "$POOL" --arg u "$U" --rawfile w ~/.config/idp/<user>.password \
+  '{UserPoolId:$p,Username:$u,Password:$w,Permanent:true}' | cog AdminSetUserPassword
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,GroupName:"acme"}' | cog AdminAddUserToGroup
 ```
 
 - To move a person from another pool, read their `sub` with `AdminGetUser` and pass `{"Name":"sub","Value":"<old sub>"}` in `AdminCreateUser`'s `UserAttributes`; the user is created with that `sub` (checked on 2.4.0), and permission tuples on it keep applying.
@@ -135,8 +138,8 @@ Check:
 
 ```sh
 echo '{"MaxResults":60}' | cog ListUserPools | jq '[.UserPools[].Name]'      # ["shared-dev"]
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito"}' | cog AdminGetUser | jq '.UserAttributes[]|select(.Name=="sub")'
-jq -n --arg p "$POOL" '{UserPoolId:$p,Username:"takahito"}' | cog AdminListGroupsForUser | jq '[.Groups[].GroupName]'
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u}' | cog AdminGetUser | jq '.UserAttributes[]|select(.Name=="sub")'
+jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u}' | cog AdminListGroupsForUser | jq '[.Groups[].GroupName]'
 curl -s "http://127.0.0.1:8814/$POOL/.well-known/jwks.json" | jq '.keys[].kid'
 ```
 
@@ -154,11 +157,12 @@ cannot sign in to any product and the Windmill flow cannot get new tokens (token
 
 ```sh
 roster infra run dev-idp -- container stop idp.box
-roster infra run dev-idp -- container run --rm -v idp-data-v1:/d:ro -v /Users/takahito/.config/idp/backup:/b \
+roster infra run dev-idp -- container run --rm -v idp-data-v1:/d:ro -v /Users/<user>/.config/idp/backup:/b \
   docker.io/library/alpine:3.20 tar czf /b/idp-data-<date>.tgz -C /d .
 roster infra run dev-idp -- container start idp.box
 ```
 
+- The left side of `-v` must be written literally, so fill in `<user>` when you type it. If the folder is missing, `mkdir -p -m 700 ~/.config/idp/backup`.
 - Take one before an upgrade and before adding people or clients. It only changes when something is added, so daily backups are not needed.
 - **A backup holds the signing private key (`cognito-pools.json`) and password hashes.** Keep it in `~/.config/idp/backup/` (700, files 600); never move or upload it.
 - To restore, stop and delete the container, unpack the backup into a new volume (`idp-data-v2`), and run the `container run` from "Start it" on that volume.
@@ -181,7 +185,7 @@ roster infra run dev-idp -- container start idp.box
 | Product             | Clients                                                                                                           | Who creates them                                                                                                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | capture-ledger      | `capture-ledger-workbench`, `-deck`, `-cli`, `-windmill`, `-ai` and the resource server `capture-ledger`          | `pnpm run idp:bootstrap` ([Development environment](/capture-ledger/development-environment/#the-dev-idp-floci))                                                                    |
-| capture-scheduler   | capture-ledger's `windmill` client (copied from the handoff file `.dev/idp.env`); its e2e uses the two test users | Nothing (the e2e defaults are `E2E_IDP_URL=http://127.0.0.1:8814` and `E2E_IDP_POOL=shared-dev`)                                                                                    |
+| capture-scheduler   | capture-ledger's `windmill` client (copied from the handoff file `.dev/idp.env`); its e2e uses the two test users | Nothing (the e2e defaults are `E2E_IDP_URL=http://127.0.0.1:8814` and `E2E_IDP_POOL_NAME=shared-dev`)                                                                               |
 | capture-deck (7090) | capture-ledger's `deck` client (passed by `dev:up`)                                                               | Nothing                                                                                                                                                                             |
 | authzdesk (8805)    | `authzdesk-ui` (public, callback `http://127.0.0.1:8805/auth/callback`)                                           | The common DevOps (the steps above). authzdesk.box's environment: issuer `http://127.0.0.1:8814/<pool>`, backchannel `http://idp.box:4566/<pool>`, the pool ID and this client's ID |
 | glossary-server     | `glossary-server-<role>` (decided when it is built)                                                               | Its own tool adds only its own clients, or it asks the common DevOps                                                                                                                |

@@ -4,7 +4,16 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findPool, listAll, readPasswordFile, requireGroup, subOf } from "../src/tools/idp.js";
+import {
+  clientNameOf,
+  findPool,
+  listAll,
+  passwordSource,
+  pickClient,
+  readPasswordFile,
+  requireGroup,
+  subOf,
+} from "../src/tools/idp.js";
 
 /**
  * 共有の IdP（CAPTURE-618）の道具の共通部分。プール・人・群は共通の DevOps が作るので、道具は探して読むだけで、
@@ -81,13 +90,13 @@ describe("findPool", () => {
 describe("subOf", () => {
   it("利用者の sub を返す", async () => {
     stubIdp(() => ({ UserAttributes: [{ Name: "sub", Value: "s-1" }] }));
-    await expect(subOf("pool", "takahito")).resolves.toBe("s-1");
+    await expect(subOf("pool", "alice")).resolves.toBe("s-1");
   });
 
   it("居なければ作らずに止まり、共通の DevOps に頼む字を出す", async () => {
     stubIdp(() => ({ status: 400, body: { __type: "UserNotFoundException", message: "nope" } }));
-    await expect(subOf("pool", "takahito")).rejects.toThrow(
-      /利用者 takahito が居ない.*roster ask devops/,
+    await expect(subOf("pool", "alice")).rejects.toThrow(
+      /利用者 alice が居ない.*roster ask devops/,
     );
     expect(calls.map((call) => call.action)).toEqual(["AdminGetUser"]);
   });
@@ -96,7 +105,7 @@ describe("subOf", () => {
 describe("requireGroup", () => {
   it("群は AdminListGroupsForUser（ページの大きさは Limit）で見て、居れば通る", async () => {
     stubIdp(() => ({ Groups: [{ GroupName: "acme" }] }));
-    await expect(requireGroup("pool", "takahito", "acme")).resolves.toBeUndefined();
+    await expect(requireGroup("pool", "alice", "acme")).resolves.toBeUndefined();
     expect(calls[0]?.action).toBe("AdminListGroupsForUser");
     expect(calls[0]?.body["Limit"]).toBe(60);
     expect(calls[0]?.body["MaxResults"]).toBeUndefined();
@@ -104,7 +113,7 @@ describe("requireGroup", () => {
 
   it("群に居なければ、入れずに止まる", async () => {
     stubIdp(() => ({ Groups: [{ GroupName: "contoso" }] }));
-    await expect(requireGroup("pool", "takahito", "acme")).rejects.toThrow(/群 acme に居ない/);
+    await expect(requireGroup("pool", "alice", "acme")).rejects.toThrow(/群 acme に居ない/);
     expect(calls.map((call) => call.action)).not.toContain("AdminAddUserToGroup");
   });
 });
@@ -129,5 +138,44 @@ describe("readPasswordFile", () => {
 
   it("file が無ければ undefined", () => {
     expect(readPasswordFile(join(dir, "none"))).toBeUndefined();
+  });
+});
+
+describe("pickClient", () => {
+  const clients = [
+    { ClientId: "c1", ClientName: "workbench" },
+    { ClientId: "c2", ClientName: "authzdesk-ui" },
+    { ClientId: "c3", ClientName: "capture-ledger-workbench" },
+  ];
+
+  it("頭 capture-ledger- の付いた名だけを選び、ほかの製品の client を取り違えない", () => {
+    expect(clientNameOf("workbench")).toBe("capture-ledger-workbench");
+    expect(pickClient(clients, clientNameOf("workbench"))?.ClientId).toBe("c3");
+  });
+
+  it("無ければ undefined（作るのは呼び手）", () => {
+    expect(pickClient(clients, clientNameOf("deck"))).toBeUndefined();
+  });
+
+  it("同じ名が 2 つあれば止まる", () => {
+    const twice = [...clients, { ClientId: "c4", ClientName: "capture-ledger-workbench" }];
+    expect(() => pickClient(twice, clientNameOf("workbench"))).toThrow(/2 つある/);
+  });
+});
+
+describe("passwordSource", () => {
+  it("人の利用者は file から読み、置き直さない", () => {
+    expect(passwordSource("alice", "alice")).toBe("file");
+  });
+
+  it("決まった試験の利用者だけ置き直す", () => {
+    expect(passwordSource("capture-scheduler-e2e", "alice")).toBe("reset");
+    expect(passwordSource("capture-scheduler-exemptions-check", "alice")).toBe("reset");
+  });
+
+  it("人でも試験の利用者でもない名は断る（頭が capture- でも、一覧に無ければ断る）", () => {
+    expect(passwordSource("bob", "alice")).toBe("refuse");
+    expect(passwordSource("capture-fidelity-e2e", "alice")).toBe("refuse");
+    expect(passwordSource("alice", undefined)).toBe("refuse");
   });
 });
