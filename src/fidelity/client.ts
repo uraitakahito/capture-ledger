@@ -143,6 +143,8 @@ export const answerOf = (
       browser: answer["browser"] ?? null,
       numbers: numbers ?? null,
       replay: replay ?? null,
+      // 再生した回ごとの判定と数。「違いあり」は 2 度再生して決めるので、1 度目が違った事が、ここに残る
+      attempts: Array.isArray(answer["attempts"]) ? answer["attempts"] : null,
       // 撮った時の絵を WACZ から読む時に、名指しのレコードかを確かめる (`fidelity/reads.ts`)
       capturedPicture:
         captured === undefined

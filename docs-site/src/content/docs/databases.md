@@ -254,6 +254,9 @@ either goes up, archives are checked again into new rows, and the old rows stay.
 An archive with no row has not been taken yet. `attempt_id` changes every time a row is taken, and every write is
 addressed to the current one, so an answer that arrives late cannot overwrite a newer attempt.
 
+A page that comes out as `differs` is replayed once more, and is `differs` only when both replays are. `details.attempts`
+keeps the result of each replay.
+
 The picture taken at capture time is not copied: `capture_offset` / `capture_length` say where it is inside the WACZ. The
 replayed picture and the picture of the differences are objects in the archive's bucket (`replay_key` / `diff_key`).
 
