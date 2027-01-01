@@ -106,9 +106,9 @@ A person (`U` is the user name; make it the person's macOS user name, since capt
 ```sh
 U=<user>
 umask 077
-printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > ~/.config/idp/<user>.password
+printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > "$HOME/.config/idp/$U.password"
 jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,MessageAction:"SUPPRESS"}' | cog AdminCreateUser
-jq -n --arg p "$POOL" --arg u "$U" --rawfile w ~/.config/idp/<user>.password \
+jq -n --arg p "$POOL" --arg u "$U" --rawfile w "$HOME/.config/idp/$U.password" \
   '{UserPoolId:$p,Username:$u,Password:$w,Permanent:true}' | cog AdminSetUserPassword
 jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,GroupName:"acme"}' | cog AdminAddUserToGroup
 ```

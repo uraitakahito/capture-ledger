@@ -101,9 +101,9 @@ jq -n --arg p "$POOL" '{UserPoolId:$p,GroupName:"acme"}' | cog CreateGroup
 ```sh
 U=<利用者>
 umask 077
-printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > ~/.config/idp/<利用者>.password
+printf '%s' "Dev-$(openssl rand -base64 18 | tr -d '/+=\n')9a!" > "$HOME/.config/idp/$U.password"
 jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,MessageAction:"SUPPRESS"}' | cog AdminCreateUser
-jq -n --arg p "$POOL" --arg u "$U" --rawfile w ~/.config/idp/<利用者>.password \
+jq -n --arg p "$POOL" --arg u "$U" --rawfile w "$HOME/.config/idp/$U.password" \
   '{UserPoolId:$p,Username:$u,Password:$w,Permanent:true}' | cog AdminSetUserPassword
 jq -n --arg p "$POOL" --arg u "$U" '{UserPoolId:$p,Username:$u,GroupName:"acme"}' | cog AdminAddUserToGroup
 ```
